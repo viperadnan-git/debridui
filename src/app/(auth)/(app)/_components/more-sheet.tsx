@@ -5,6 +5,7 @@ import {
     HelpCircle,
     LogOut,
     type LucideIcon,
+    Monitor,
     Moon,
     Puzzle,
     SettingsIcon,
@@ -15,75 +16,102 @@ import Link from "next/link";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAuth } from "@/features/auth/components/auth-provider";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 
-type Item = { label: string; href: string; icon: LucideIcon; description?: string };
+type Item = { label: string; href: string; icon: LucideIcon; description: string };
 
-const PRIMARY: Item[] = [
-    { label: "Settings", href: "/settings", icon: SettingsIcon, description: "App preferences & account" },
+const ITEMS: Item[] = [
+    { label: "Settings", href: "/settings", icon: SettingsIcon, description: "App preferences" },
     { label: "Addons", href: "/addons", icon: Puzzle, description: "Browse & install addons" },
     { label: "Accounts", href: "/accounts", icon: UsersIcon, description: "Manage debrid accounts" },
+    { label: "Help", href: "/help", icon: HelpCircle, description: "Guides & FAQ" },
 ];
 
-const SECONDARY: Item[] = [{ label: "Help", href: "/help", icon: HelpCircle }];
+const THEMES = [
+    { value: "light", label: "Light", icon: Sun },
+    { value: "dark", label: "Dark", icon: Moon },
+    { value: "system", label: "System", icon: Monitor },
+];
 
 export function MoreSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
-    const { theme, setTheme } = useTheme();
-    const { logout, isLoggingOut } = useAuth();
+    const { theme, resolvedTheme, setTheme } = useTheme();
+    const { session, logout, isLoggingOut } = useAuth();
     const [confirmLogout, setConfirmLogout] = useState(false);
 
     const close = () => onOpenChange(false);
-    const isDark = theme === "dark";
+    const name = session?.user?.name || session?.user?.email || "User";
+    const email = session?.user?.email;
 
     return (
         <>
             <Drawer open={open} onOpenChange={onOpenChange}>
                 <DrawerContent>
-                    <DrawerHeader className="px-5 pt-2 pb-4 text-left! md:text-left">
-                        <DrawerTitle className="text-xs tracking-widest uppercase text-muted-foreground font-light text-left">
-                            More
-                        </DrawerTitle>
-                        <DrawerDescription className="sr-only">Additional navigation and settings</DrawerDescription>
+                    <DrawerHeader className="sr-only">
+                        <DrawerTitle>Settings</DrawerTitle>
+                        <DrawerDescription>Account, navigation and preferences</DrawerDescription>
                     </DrawerHeader>
 
-                    <div className="overflow-y-auto pb-[max(env(safe-area-inset-bottom),1rem)]">
-                        <ul className="px-2">
-                            {PRIMARY.map((item) => (
+                    <div className="overflow-y-auto px-2 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)]">
+                        {/* Who's signed in — standard first row of an account sheet */}
+                        <Link
+                            href="/settings/account"
+                            onClick={close}
+                            className="flex items-center gap-4 px-3 py-3 rounded-sm hover:bg-muted/40 active:bg-muted/50 transition-colors">
+                            <Avatar className="size-11 shrink-0 rounded-sm border border-border/50">
+                                <AvatarImage src={session?.user?.image || ""} alt={name} />
+                                <AvatarFallback className="text-sm">{getInitials(name)}</AvatarFallback>
+                            </Avatar>
+                            <span className="flex-1 min-w-0">
+                                <span className="block text-base font-light truncate">{name}</span>
+                                <span className="block text-xs text-muted-foreground truncate">
+                                    {email ?? "Manage account"}
+                                </span>
+                            </span>
+                            <ChevronRight className="size-4 text-muted-foreground shrink-0" />
+                        </Link>
+
+                        <div className="my-2 mx-3 h-px bg-border/50" />
+
+                        <ul>
+                            {ITEMS.map((item) => (
                                 <MoreRow key={item.href} item={item} onNavigate={close} />
                             ))}
                         </ul>
 
-                        <div className="my-2 mx-5 h-px bg-border/50" />
+                        <div className="my-2 mx-3 h-px bg-border/50" />
 
-                        <ul className="px-2">
-                            {SECONDARY.map((item) => (
-                                <MoreRow key={item.href} item={item} onNavigate={close} />
-                            ))}
-
-                            <li>
-                                <button
-                                    type="button"
-                                    onClick={() => setTheme(isDark ? "light" : "dark")}
-                                    className="w-full flex items-center gap-4 px-3 py-3 rounded-sm cursor-pointer hover:bg-muted/40 active:bg-muted/50 transition-colors">
-                                    <span className="flex size-9 items-center justify-center bg-muted/40 rounded-sm shrink-0">
-                                        {isDark ? (
-                                            <Sun className="size-4" strokeWidth={1.5} />
-                                        ) : (
-                                            <Moon className="size-4" strokeWidth={1.5} />
-                                        )}
+                        <ul>
+                            <li className="flex items-center gap-4 px-3 py-3">
+                                <span className="flex size-9 items-center justify-center bg-muted/40 rounded-sm shrink-0">
+                                    {resolvedTheme === "dark" ? (
+                                        <Moon className="size-4" strokeWidth={1.5} />
+                                    ) : (
+                                        <Sun className="size-4" strokeWidth={1.5} />
+                                    )}
+                                </span>
+                                <span className="flex-1 min-w-0">
+                                    <span className="block text-sm font-light">Appearance</span>
+                                    <span className="block text-xs text-muted-foreground">
+                                        {THEMES.find((t) => t.value === theme)?.label ?? "System"} theme
                                     </span>
-                                    <span className="flex-1 text-left">
-                                        <span className="block text-sm font-light">Appearance</span>
-                                        <span className="block text-xs text-muted-foreground">
-                                            {isDark ? "Dark" : "Light"} theme
-                                        </span>
-                                    </span>
-                                    <span className="text-xs tracking-widest uppercase text-muted-foreground">
-                                        {isDark ? "Light" : "Dark"}
-                                    </span>
-                                </button>
+                                </span>
+                                <ToggleGroup
+                                    type="single"
+                                    variant="outline"
+                                    size="sm"
+                                    value={theme}
+                                    onValueChange={(v) => v && setTheme(v)}
+                                    aria-label="Theme">
+                                    {THEMES.map(({ value, label, icon: Icon }) => (
+                                        <ToggleGroupItem key={value} value={value} aria-label={label} className="px-3">
+                                            <Icon className="size-4" strokeWidth={1.5} />
+                                        </ToggleGroupItem>
+                                    ))}
+                                </ToggleGroup>
                             </li>
 
                             <li>
@@ -141,9 +169,7 @@ function MoreRow({ item, onNavigate }: { item: Item; onNavigate: () => void }) {
                 </span>
                 <span className="flex-1 min-w-0">
                     <span className="block text-sm font-light truncate">{item.label}</span>
-                    {item.description && (
-                        <span className="block text-xs text-muted-foreground truncate">{item.description}</span>
-                    )}
+                    <span className="block text-xs text-muted-foreground truncate">{item.description}</span>
                 </span>
                 <ChevronRight className="size-4 text-muted-foreground shrink-0" />
             </Link>
