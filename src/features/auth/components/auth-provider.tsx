@@ -24,7 +24,6 @@ interface AuthContextType {
     isLoading: boolean;
     isLoggingOut: boolean;
     switchAccount: (accountId: string) => void;
-    refetchAccounts: () => void;
     logout: () => Promise<void>;
 }
 
@@ -60,7 +59,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const { data: session, isPending: isSessionPending, error: sessionError } = authClient.useSession();
-    const { data: userAccounts = [], isLoading: isAccountsLoading, refetch } = useUserAccounts();
+    const { data: userAccounts = [], isLoading: isAccountsLoading } = useUserAccounts();
     const isRestoring = useIsRestoring();
     const { data: serverSettings } = useUserSettings();
 
@@ -160,7 +159,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
             isLoading: isSessionPending || isAccountsLoading,
             isLoggingOut,
             switchAccount,
-            refetchAccounts: refetch,
             logout,
         }),
         [
@@ -172,7 +170,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
             isAccountsLoading,
             isLoggingOut,
             switchAccount,
-            refetch,
             logout,
         ]
     );

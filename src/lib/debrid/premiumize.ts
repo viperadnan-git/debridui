@@ -225,9 +225,6 @@ export default class PremiumizeClient extends BaseClient {
             throw new DebridError(data.message || "Failed to get user information", AccountType.PREMIUMIZE);
         }
 
-        const premiumExpiry = data.premium_until ? new Date(data.premium_until * 1000) : new Date();
-        const isPremium = premiumExpiry > new Date();
-
         return {
             id: `${AccountType.PREMIUMIZE}:${data.customer_id}`,
             apiKey,
@@ -235,8 +232,7 @@ export default class PremiumizeClient extends BaseClient {
             name: `${data.customer_id}`,
             email: "••••",
             language: "en",
-            isPremium,
-            premiumExpiresAt: premiumExpiry,
+            premiumExpiresAt: data.premium_until ? new Date(data.premium_until * 1000) : null,
         };
     }
 

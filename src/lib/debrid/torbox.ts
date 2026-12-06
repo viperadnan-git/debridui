@@ -52,6 +52,8 @@ interface TorBoxCachedTorrent {
     hash: string;
 }
 
+const TORBOX_PLANS: Record<number, string> = { 1: "Essential", 2: "Pro", 3: "Standard" };
+
 interface TorBoxUser {
     id: number;
     created_at: string;
@@ -59,7 +61,7 @@ interface TorBoxUser {
     email: string;
     plan: number;
     total_downloaded: number;
-    customer_id: string;
+    customer: string;
     premium_expires_at?: string;
     cooldown_until?: string;
     auth_id: string;
@@ -195,8 +197,6 @@ export default class TorBoxClient extends BaseClient {
         }
 
         const user = data.data;
-        const premiumExpiry = user.premium_expires_at ? new Date(user.premium_expires_at) : new Date();
-        const isPremium = user.is_subscribed && premiumExpiry > new Date();
 
         return {
             id: `${AccountType.TORBOX}:${user.email}`,
@@ -205,8 +205,9 @@ export default class TorBoxClient extends BaseClient {
             name: user.email,
             email: user.email,
             language: "en", // Default language
-            isPremium,
-            premiumExpiresAt: premiumExpiry,
+            // is_subscribed is auto-renew only
+            premiumExpiresAt: user.plan > 0 && user.premium_expires_at ? new Date(user.premium_expires_at) : null,
+            planName: TORBOX_PLANS[user.plan],
         };
     }
 

@@ -27,6 +27,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
 
     const { data: userInfo } = useDebridUserInfo(account);
     const timeLeft = userInfo?.premiumExpiresAt ? formatTimeRemaining(userInfo.premiumExpiresAt) : null;
+    const isPremium = !!timeLeft;
 
     // `rerender-defer-reads` - Use callbacks to avoid subscribing to switchAccount identity
     const handleSwitch = useCallback(() => {
@@ -122,9 +123,9 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                             <div
                                 className={cn(
                                     "text-xs sm:text-sm truncate",
-                                    userInfo.isPremium && "text-green-600 dark:text-green-500"
+                                    isPremium && "text-green-600 dark:text-green-500"
                                 )}>
-                                {userInfo.isPremium ? "Premium" : "Free"}
+                                {isPremium ? (userInfo.planName ?? "Premium") : "Free"}
                             </div>
                         </div>
                         <div className="min-w-0 pl-2.5 sm:pl-3 border-l border-border/50">

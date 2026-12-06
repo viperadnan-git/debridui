@@ -191,11 +191,7 @@ export default class RealDebridClient extends BaseClient {
             avatar: string;
             type: "premium" | "free";
             premium: number;
-            expiration: string;
         }>(response);
-
-        const premiumExpiresAt = new Date(data.expiration);
-        const isPremium = data.type === "premium" && premiumExpiresAt > new Date();
 
         return {
             id: `${AccountType.REALDEBRID}:${data.username}`,
@@ -204,8 +200,8 @@ export default class RealDebridClient extends BaseClient {
             name: data.username,
             email: data.email,
             language: data.locale,
-            isPremium,
-            premiumExpiresAt,
+            // `expiration` is now + 1h on free accounts
+            premiumExpiresAt: data.premium > 0 ? new Date(Date.now() + data.premium * 1000) : null,
         };
     }
 

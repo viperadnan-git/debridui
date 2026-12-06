@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Plus, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -7,11 +8,13 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AccountCard } from "@/features/accounts/components/account-card";
+import { USER_ACCOUNTS_KEY } from "@/features/accounts/hooks/use-user-accounts";
 import { useAuth } from "@/features/auth/components/auth-provider";
 
 export default function AccountsPage() {
     const router = useRouter();
-    const { userAccounts, currentAccount, refetchAccounts } = useAuth();
+    const { userAccounts, currentAccount } = useAuth();
+    const queryClient = useQueryClient();
     const [isRefreshing, setIsRefreshing] = useState(false);
 
     const currentAccountId = currentAccount?.id;
@@ -22,9 +25,13 @@ export default function AccountsPage() {
 
     const handleRefresh = useCallback(async () => {
         setIsRefreshing(true);
-        await refetchAccounts();
+        await Promise.all([
+            queryClient.refetchQueries({ queryKey: USER_ACCOUNTS_KEY }),
+            // active only: skips cached entries of removed accounts
+            queryClient.refetchQueries({ type: "active", predicate: ({ queryKey }) => queryKey[1] === "getUser" }),
+        ]);
         setIsRefreshing(false);
-    }, [refetchAccounts]);
+    }, [queryClient]);
 
     return (
         <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6 lg:space-y-8 pb-16">

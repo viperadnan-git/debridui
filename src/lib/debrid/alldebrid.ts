@@ -147,9 +147,6 @@ export default class AllDebridClient extends BaseClient {
         AllDebridClient.validateResponse(data);
 
         const { user } = data.data;
-        const premiumExpiry = (user.premiumUntil || 0) * 1000;
-        const premiumExpiresAt = new Date(premiumExpiry);
-        const isPremium = premiumExpiresAt && premiumExpiresAt > new Date();
 
         return {
             id: `${AccountType.ALLDEBRID}:${user.username}`,
@@ -157,9 +154,8 @@ export default class AllDebridClient extends BaseClient {
             type: AccountType.ALLDEBRID,
             name: user.username,
             email: user.email,
-            language: user.language,
-            isPremium,
-            premiumExpiresAt,
+            language: user.lang,
+            premiumExpiresAt: user.premiumUntil ? new Date(user.premiumUntil * 1000) : null,
         };
     }
 

@@ -166,8 +166,7 @@ export default class DebridLinkClient extends BaseClient {
         const data = await response.json().catch(() => ({ success: false, error: response.statusText }));
         if (!data.success) throw DebridLinkClient.toError(data);
 
-        const { username, email, accountType, premiumLeft } = data.value;
-        const isPremium = accountType > 0 || premiumLeft > 0;
+        const { username, email, premiumLeft } = data.value;
 
         return {
             id: `${AccountType.DEBRIDLINK}:${username}`,
@@ -176,8 +175,7 @@ export default class DebridLinkClient extends BaseClient {
             name: username,
             email: email || username,
             language: "en", // not exposed by /account/infos
-            isPremium,
-            premiumExpiresAt: new Date(Date.now() + (premiumLeft || 0) * 1000),
+            premiumExpiresAt: premiumLeft > 0 ? new Date(Date.now() + premiumLeft * 1000) : null,
         };
     }
 

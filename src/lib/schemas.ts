@@ -37,8 +37,9 @@ export const fullAccountSchema = accountSchema.extend({
     name: z.string().trim().min(1),
     email: z.string().trim().min(1),
     language: z.string().trim().min(1),
-    isPremium: z.boolean(),
-    premiumExpiresAt: z.date(),
+    // null = no premium
+    premiumExpiresAt: z.date().nullable(),
+    planName: z.string().optional(),
 });
 
 // Addon schemas
