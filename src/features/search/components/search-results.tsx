@@ -1,183 +1,132 @@
 "use client";
 
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { EmptyState } from "@/components/empty-state";
+import { useState } from "react";
 import { CommandGroup, CommandList } from "@/components/ui/command";
-import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { FileContextMenu } from "@/features/files/components/file-context-menu";
 import type { SearchState } from "@/features/search/hooks/use-search-logic";
+import { titleKey } from "@/features/search/lib/search-pick";
 import type { DebridFile } from "@/lib/debrid/types";
 import type { TraktSearchResult } from "@/lib/trakt";
 import { SearchFileItem } from "./search-file-item";
-import { SearchHistorySection } from "./search-history-section";
-import { SearchMediaItem } from "./search-media-item";
+import { SearchFilters } from "./search-filters";
+import { NothingFound, SearchFailed } from "./search-states";
+import { SearchTitleItem } from "./search-title-item";
+import { TitleDetailsSkeleton } from "./title-details";
 
 interface SearchResultsProps {
     query: string;
     search: SearchState;
     onFileSelect: (file: DebridFile) => void;
+    /** Another kind of result was chosen */
+    onFilter: () => void;
     onMediaSelect: (result: TraktSearchResult) => void;
-    onHistoryItemClick?: () => void;
 }
 
-function ResultHeading({
-    label,
-    count,
-    detail,
-    loading,
-}: {
-    label: string;
-    count?: number;
-    detail?: string;
-    loading?: boolean;
-}) {
-    return (
-        <div className="flex items-center gap-2">
-            <h2 className="text-sm font-medium">{label}</h2>
-            {detail ? <span className="text-xs text-muted-foreground">· {detail}</span> : null}
-            {loading ? (
-                <Spinner className="size-3 text-muted-foreground/60" />
-            ) : count !== undefined ? (
-                <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums">
-                    · {String(count).padStart(2, "0")}
-                </span>
-            ) : null}
+/** The list is what scrolls, so cmdk keeps the highlighted row in view */
+export const SEARCH_LIST = "max-h-none min-h-0 scroll-py-2 overscroll-contain p-2";
+
+const groupHeading = (label: string) => <h2 className="text-base font-semibold text-foreground">{label}</h2>;
+
+export function TitlesSkeleton() {
+    return Array.from({ length: 6 }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
+        <div key={i} className="flex items-center gap-4 p-2">
+            <TitleDetailsSkeleton />
         </div>
-    );
+    ));
 }
 
-function SectionSkeleton({ rows = 3 }: { rows?: number }) {
-    return (
-        <div className="divide-y divide-border/30">
-            {Array.from({ length: rows }, (_, i) => `skeleton-${i}`).map((id) => (
-                <div key={id} className="flex items-start gap-3 sm:gap-4 px-4 lg:px-5 py-3.5 lg:py-4">
-                    <Skeleton className="w-16 h-24 sm:w-20 sm:h-28 shrink-0 rounded-lg" />
-                    <div className="flex-1 min-w-0 space-y-2 pt-1">
-                        <Skeleton className="h-4 sm:h-5 w-3/4" />
-                        <Skeleton className="h-3 w-1/3" />
-                        <Skeleton className="h-3 w-full" />
-                        <Skeleton className="h-3 w-2/3" />
-                    </div>
-                </div>
-            ))}
-        </div>
-    );
-}
+const FILTERS = { titles: "Films and series", files: "Files" };
 
-export function SearchResults({ query, search, onFileSelect, onMediaSelect, onHistoryItemClick }: SearchResultsProps) {
+export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSelect }: SearchResultsProps) {
     const {
         linkedResult,
         linkedSource,
-        fileResults = [],
-        traktResults = [],
+        fileResults: files = [],
+        titles,
+        isFileError,
+        isTraktError,
         isTraktSearching,
+        isLinkResolving,
         isSettled,
-        hasFileResults,
-        hasTraktResults,
         hasAnyResults,
-        totalCount,
     } = search;
-    const trimmedQuery = query.trim();
+    const [filter, setFilter] = useState<keyof typeof FILTERS>("titles");
 
-    if (trimmedQuery.length <= 2) {
+    const counts = {
+        titles: isTraktSearching || isLinkResolving ? undefined : titles.length + (linkedResult ? 1 : 0),
+        files: files.length,
+    };
+    // Files show when asked for, or when no title matches
+    const shown = files.length > 0 && (filter === "files" || counts.titles === 0) ? "files" : "titles";
+
+    // Rows are named by position, so the first stays highlighted when others take its place
+    const titleRow = (result: TraktSearchResult, row: number) => {
+        const media = result.movie ?? result.show;
         return (
-            <div className="space-y-6 py-4">
-                <SearchHistorySection onItemClick={onHistoryItemClick} />
-                <EmptyState
-                    icon={<MagnifyingGlassIcon weight="bold" />}
-                    title="Start searching"
-                    description={
-                        trimmedQuery.length > 0
-                            ? "Type at least 3 characters"
-                            : "Type to discover movies, TV shows, and your files"
-                    }
+            media && (
+                <SearchTitleItem
+                    key={titleKey(result)}
+                    media={media}
+                    type={result.movie ? "movie" : "show"}
+                    value={`row-${row}`}
+                    onSelect={() => onMediaSelect(result)}
                 />
-            </div>
+            )
         );
-    }
-
-    // These are the options of its list; everything with a button of its own stays outside
-    const options = (
-        <>
-            {linkedResult && (
-                <CommandGroup heading={<ResultHeading label="From link" detail={linkedSource} />}>
-                    <div className="space-y-1">
-                        <SearchMediaItem result={linkedResult} onSelect={onMediaSelect} />
-                    </div>
-                </CommandGroup>
-            )}
-
-            {/* Your Files */}
-            {hasFileResults && (
-                <CommandGroup heading={<ResultHeading label="Your Files" count={fileResults.length} />}>
-                    <FileContextMenu files={fileResults}>
-                        <div className="space-y-1">
-                            {fileResults.map((file) => (
-                                <SearchFileItem key={file.id} file={file} onSelect={onFileSelect} />
-                            ))}
-                        </div>
-                    </FileContextMenu>
-                </CommandGroup>
-            )}
-
-            {/* Movies & Shows */}
-            {(hasTraktResults || (isTraktSearching && !hasAnyResults)) && (
-                <CommandGroup
-                    heading={
-                        <ResultHeading
-                            label="Movies & Shows"
-                            count={hasTraktResults ? traktResults.length : undefined}
-                            loading={isTraktSearching && !hasTraktResults}
-                        />
-                    }>
-                    {hasTraktResults ? (
-                        <div className="space-y-1">
-                            {traktResults.map((result) => {
-                                const media = result.movie || result.show;
-                                const type = result.movie ? "movie" : "show";
-                                return (
-                                    <SearchMediaItem
-                                        key={`${type}-${media?.ids?.trakt}`}
-                                        result={result}
-                                        onSelect={onMediaSelect}
-                                    />
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <SectionSkeleton rows={3} />
-                    )}
-                </CommandGroup>
-            )}
-        </>
-    );
+    };
 
     return (
-        <div className="space-y-4 py-2">
-            <CommandList label="Results" className="max-h-none overflow-visible">
-                <div className="space-y-4">{options}</div>
-            </CommandList>
-
-            {/* Summary footer */}
-            {isSettled && hasAnyResults && (
-                <div className="flex items-center justify-center gap-3 pt-2">
-                    <Separator className="data-horizontal:w-12" />
-                    <span className="text-xs text-muted-foreground tabular-nums">
-                        End · {String(totalCount).padStart(2, "0")} results
-                    </span>
-                    <Separator className="data-horizontal:w-12" />
+        <>
+            {files.length > 0 && (
+                <div className="shrink-0 px-3 pt-2 pb-1">
+                    <SearchFilters
+                        labels={FILTERS}
+                        counts={counts}
+                        filter={shown}
+                        setFilter={(next) => {
+                            setFilter(next);
+                            onFilter();
+                        }}
+                    />
                 </div>
             )}
 
-            {isSettled && !hasAnyResults && (
-                <EmptyState
-                    icon={<MagnifyingGlassIcon weight="bold" />}
-                    title="No results found"
-                    description="Try different keywords or check your spelling"
+            {isSettled && (isFileError || isTraktError) && (
+                <SearchFailed
+                    parts={[isTraktError && "Titles", isFileError && "Your files"]}
+                    onRetry={search.retry}
+                    className="mx-2 mt-2 w-auto shrink-0"
                 />
             )}
-        </div>
+
+            {/* Holds only options; everything with a button of its own stays outside. Each list starts at its top */}
+            <CommandList key={shown} label={FILTERS[shown]} className={SEARCH_LIST}>
+                {shown === "files" ? (
+                    <FileContextMenu files={files}>
+                        <div>
+                            {files.map((file, i) => (
+                                <SearchFileItem key={file.id} value={`row-${i}`} file={file} onSelect={onFileSelect} />
+                            ))}
+                        </div>
+                    </FileContextMenu>
+                ) : (
+                    <>
+                        {linkedResult && (
+                            <CommandGroup heading={groupHeading(`From ${linkedSource}`)} className="p-0 pb-3">
+                                {titleRow(linkedResult, 0)}
+                            </CommandGroup>
+                        )}
+                        {isTraktSearching ? (
+                            <TitlesSkeleton />
+                        ) : (
+                            titles.map((result, i) => titleRow(result, i + (linkedResult ? 1 : 0)))
+                        )}
+                    </>
+                )}
+            </CommandList>
+
+            {isSettled && !hasAnyResults && !isFileError && !isTraktError && <NothingFound query={query} />}
+        </>
     );
 }

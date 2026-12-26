@@ -1,6 +1,5 @@
 "use client";
 
-import { StarIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { memo, useMemo, useState } from "react";
@@ -11,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArtPlaceholder } from "@/features/media/components/art-placeholder";
+import { Rating } from "@/features/media/components/rating";
 import { useTraktPersonMovies, useTraktPersonShows } from "@/features/media/hooks/use-trakt";
 import { getPosterUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktPersonMovieCredit, TraktPersonShowCredit } from "@/lib/trakt";
@@ -67,15 +67,7 @@ const CreditCard = memo(function CreditCard({
 
                         <div className="flex items-center gap-2 text-xs text-white/70">
                             {media.year && <span>{media.year}</span>}
-                            {!!media.rating && (
-                                <>
-                                    <span className="text-white/30">·</span>
-                                    <span className="flex items-center gap-1">
-                                        <StarIcon className="size-3.5 fill-brand text-brand -translate-y-px" />
-                                        {media.rating.toFixed(1)}
-                                    </span>
-                                </>
-                            )}
+                            <Rating imdb={media.imdbRating} fallback={media.rating} />
                         </div>
 
                         {role && <p className="text-xs text-white/70 mt-1 line-clamp-1">{role}</p>}

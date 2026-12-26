@@ -3,7 +3,6 @@
 import { WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,8 +12,8 @@ import { ArtPlaceholder } from "@/features/media/components/art-placeholder";
 import { MediaCard } from "@/features/media/components/media-card";
 import { MediaRow } from "@/features/media/components/media-row";
 import { useTraktMostSearched } from "@/features/media/hooks/use-trakt";
+import { ClearHistoryButton } from "@/features/search/components/clear-history-button";
 import {
-    useClearSearchHistory,
     useRecordSearchPick,
     useRemoveFromSearchHistory,
     useSearchHistory,
@@ -24,52 +23,30 @@ import type { SearchHistory } from "@/lib/db/schema";
 import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
 import type { TraktMediaItem } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
-import { SECTION_ACTION, SearchSection } from "./search-section";
+import { SearchSection } from "./search-section";
 
 /** As the poster rows on Home */
 const POSTER_WIDTH = "w-30 sm:w-36 lg:w-40 2xl:w-48";
 
 export function Recent() {
     const { data: history, isLoading } = useSearchHistory();
-    const { mutate: clearAll } = useClearSearchHistory();
-    const [confirmOpen, setConfirmOpen] = useState(false);
 
     return (
-        <>
-            <MediaRow
-                title="Recent"
-                isLoading={isLoading}
-                skeleton={
-                    <div className={cn("py-1", POSTER_WIDTH)}>
-                        <Skeleton className="aspect-2/3 rounded-lg" />
-                    </div>
-                }
-                action={
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={isLoading}
-                        onClick={() => setConfirmOpen(true)}
-                        className={SECTION_ACTION}>
-                        Clear all
-                    </Button>
-                }>
-                {history?.map((entry) => (
-                    <ScrollCarouselItem key={`${entry.provider}-${entry.providerId}`}>
-                        <RecentPoster entry={entry} />
-                    </ScrollCarouselItem>
-                ))}
-            </MediaRow>
-            <ConfirmDialog
-                open={confirmOpen}
-                onOpenChange={setConfirmOpen}
-                title="Clear search history?"
-                description="This removes every title from your recent searches. It cannot be undone."
-                confirmText="Clear all"
-                variant="destructive"
-                onConfirm={() => clearAll({})}
-            />
-        </>
+        <MediaRow
+            title="Recent"
+            isLoading={isLoading}
+            skeleton={
+                <div className={cn("py-1", POSTER_WIDTH)}>
+                    <Skeleton className="aspect-2/3 rounded-lg" />
+                </div>
+            }
+            action={<ClearHistoryButton disabled={isLoading} />}>
+            {history?.map((entry) => (
+                <ScrollCarouselItem key={`${entry.provider}-${entry.providerId}`}>
+                    <RecentPoster entry={entry} />
+                </ScrollCarouselItem>
+            ))}
+        </MediaRow>
     );
 }
 

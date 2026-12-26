@@ -69,12 +69,10 @@ export function AccountPicker() {
                             </span>
                             {/* No width of its own, so a long email is cut instead of widening the tile */}
                             <span className="grid">
-                                <span className="flex items-center gap-1.5 font-medium">
+                                <span className="w-0 min-w-full truncate font-medium">{account.name}</span>
+                                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                                     {formatAccountType(account.type)}
                                     <PremiumMark account={account} />
-                                </span>
-                                <span className="w-0 min-w-full truncate text-xs text-muted-foreground">
-                                    {account.name}
                                 </span>
                             </span>
                         </label>

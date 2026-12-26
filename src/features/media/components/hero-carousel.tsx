@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightIcon, FilmSlateIcon, PlayIcon, StarIcon, TelevisionSimpleIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, FilmSlateIcon, PlayIcon, TelevisionSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { ArtPlaceholder } from "./art-placeholder";
 import { HeroCarouselSkeleton } from "./hero-carousel-skeleton";
 import { HeroLogo } from "./hero-logo";
 import { MediaTitle } from "./media-title";
+import { Rating } from "./rating";
 import { WatchButton } from "./watch-button";
 
 interface HeroSlideProps {
@@ -95,13 +96,11 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                         </div>
                     </div>
                     <div className="flex flex-col items-end gap-2 landscape:col-start-2 landscape:row-start-1 landscape:row-end-4">
-                        {!!media.rating && (
-                            <p className="flex items-center gap-1.5 text-4xl lg:text-5xl font-medium leading-none tabular-nums">
-                                <StarIcon className="size-4 lg:size-5 fill-brand text-brand" aria-hidden />
-                                <span className="sr-only">Rating</span>
-                                {media.rating.toFixed(1)}
-                            </p>
-                        )}
+                        <Rating
+                            imdb={media.imdbRating}
+                            fallback={media.rating}
+                            className="text-4xl leading-none font-medium lg:text-5xl [&_svg]:h-4 [&_svg]:w-auto lg:[&_svg]:h-5"
+                        />
                         {media.certification && (
                             <p className="rounded-sm border border-foreground/50 px-1.5 py-0.5 text-xs">
                                 {media.certification}

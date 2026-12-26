@@ -94,7 +94,7 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 - Home shows every addon catalog first, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them. A heading ends with a faint film or series icon (`type`), without the addon's name.
 - Every Home card is `space-y-2 py-1`, with text on one line each (`truncate`). Don't reserve a second title line: when it is empty, the gap to the next row looks bigger.
 - A Trakt row's heading links to the whole list at `/discover/<id>`. Lists are defined once in `src/features/media/utils/lists.ts`, and drawn by `MediaGrid`, which asks for more as the end comes near.
-- `Rating` shows the IMDb score where the data has one, and the star score otherwise. Don't fetch ratings per title for lists.
+- Every score is drawn by `Rating`: the IMDb one with its logo where the data has it, else the Trakt one with a star. Pass it `imdb` wherever there is a title. Movie and show pages may request ratings, as they show everything about a title. Nothing else may: lists use the score they came with, which is IMDb's only in addon catalogs.
 - People are round and titles are rectangular: `PersonCard` wherever a person is a link, with centred text.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
 - Anything on top of artwork sits in a `dark` wrapper: title logos are mostly white.
@@ -115,16 +115,27 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 
 ### Search page
 
-`src/app/(auth)/(app)/search/`. The Cmd+K dialog is separate, in `src/features/search/components/`.
+`src/app/(auth)/(app)/search/`. The Cmd+K dialog is [separate](#search-dialog).
 
 - It has the column of Files and Links (`PAGE_COLUMN`); only the artwork behind it runs edge to edge.
 - Spacing, as on Home: 12px between the field and the filters and between cards, 16px above the first section (less on Home, so the hero is as far from it as rows are from each other) and under a heading row (32px), 36px between sections and 48px from `lg`. Sections use `SearchSection`.
 - Results are single-column lists only: no featured best match.
 - The title opened last is the artwork behind the app header and the field (`SearchStage`); with no recent searches, the most searched title is. The field floats over it and stays on screen.
 - Recent searches are posters only. A mouse gets a remove button on hover, touch gets it by holding the poster.
-- Trakt gives every search result the same score and ignores filters there, so keep its order. A pasted link puts its title first.
+- Trakt gives every search result the same score and ignores filters there, so keep its order. A pasted link puts its title first, under "From IMDb" or whichever site it is from.
 - People come first only when the query is exactly a person's name (`isPersonFirst`).
+- Titles come first. Files are one tap away in both searches, behind the Files filter with its count, which appears only when some match, and show by themselves only when no title matches.
+- A file can be anything, so its row shows only the name, size, age and unfinished status, nothing read from the name.
 - Say which part of a search failed; never show a failure as "nothing found".
+
+### Search dialog
+
+`src/features/search/components/`. Opens with Cmd+K, or from the field in the app header, which the Search page leaves out as it has its own.
+
+- Titles are detailed rows: poster, facts, two lines of plot, then certification, network, episodes and status where Trakt has them. Recent ones show what the search history keeps.
+- Both searches share the field, rows, messages and hooks in `src/features/search/`. Only the row around them differs: a `CommandItem` here, a link on the page.
+- cmdk keeps the highlight and scrolls to it. So leave `Command` uncontrolled, let `CommandList` be what scrolls, and name rows by position (`row-0`): the first stays highlighted when results replace each other.
+- One height whatever it holds, so it never jumps while typing. Screens under 32rem high lose the key hints.
 
 ## Files and links
 

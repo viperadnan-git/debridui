@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Command, CommandDialog } from "@/components/ui/command";
 import { SearchContent } from "./search-content";
 
@@ -10,18 +9,19 @@ interface SearchDialogProps {
 }
 
 export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
-    const [highlighted, setHighlighted] = useState("");
     const handleClose = () => {
         onOpenChange(false);
     };
 
     return (
         <CommandDialog
+            title="Search"
+            description="Search films, series and your files"
             open={open}
             onOpenChange={onOpenChange}
-            className="w-11/12 sm:w-5/6 sm:max-w-none md:max-w-2xl lg:max-w-4xl p-0">
-            <Command label="Search" shouldFilter={false} value={highlighted} onValueChange={setHighlighted}>
-                <SearchContent onClose={handleClose} onHighlight={setHighlighted} />
+            className="top-(--inset) h-[min(46rem,100dvh-2*var(--inset))] grid-rows-[minmax(0,1fr)] [--inset:clamp(1rem,9dvh,6rem)] sm:max-w-[min(48rem,100%-2rem)]">
+            <Command label="Search" shouldFilter={false} className="p-0">
+                <SearchContent onClose={handleClose} />
             </Command>
         </CommandDialog>
     );

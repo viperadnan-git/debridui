@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { titleKey } from "@/features/search/lib/search-pick";
 import type { DebridFile } from "@/lib/debrid/types";
 import { parseMediaLink } from "@/lib/media/external-links";
 import { debridRetry } from "@/lib/query-client";
@@ -38,7 +39,8 @@ export interface SearchState {
     linkedResult?: TraktSearchResult;
     linkedSource?: string;
     fileResults?: DebridFile[];
-    traktResults?: TraktSearchResult[];
+    /** Without the linked title */
+    titles: TraktSearchResult[];
     isFileSearching: boolean;
     isTraktSearching: boolean;
     isLinkResolving: boolean;
@@ -48,10 +50,7 @@ export interface SearchState {
     retry: () => void;
     /** Every source that will answer has answered — gates the empty state and the footer */
     isSettled: boolean;
-    hasFileResults: boolean;
-    hasTraktResults: boolean;
     hasAnyResults: boolean;
-    totalCount: number;
 }
 
 export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions): SearchState {
@@ -101,14 +100,15 @@ export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions)
     });
 
     const linkedResult = linkMatches?.[0];
-    const hasFileResults = !!fileResults?.length;
-    const hasTraktResults = !!traktResults?.length;
+    const titles = (traktResults ?? []).filter(
+        (result) => !linkedResult || titleKey(result) !== titleKey(linkedResult)
+    );
 
     return {
         linkedResult,
         linkedSource: link?.source,
         fileResults,
-        traktResults,
+        titles,
         isFileSearching,
         isTraktSearching,
         isLinkResolving,
@@ -120,9 +120,6 @@ export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions)
         },
         // Waiting on the link too, so the empty state cannot flash before it resolves
         isSettled: !isFileSearching && !isTraktSearching && !(link && isLinkResolving),
-        hasFileResults,
-        hasTraktResults,
-        hasAnyResults: !!linkedResult || hasFileResults || hasTraktResults,
-        totalCount: (linkedResult ? 1 : 0) + (fileResults?.length || 0) + (traktResults?.length || 0),
+        hasAnyResults: !!linkedResult || !!fileResults?.length || titles.length > 0,
     };
 }

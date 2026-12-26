@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDownIcon, PlayIcon, StarIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, PlayIcon } from "@phosphor-icons/react";
 import { memo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -11,6 +11,7 @@ import type { TraktEpisode, TraktMedia } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
 import { animateHeight } from "@/lib/utils/animate-height";
 import { ArtPlaceholder } from "./art-placeholder";
+import { Rating } from "./rating";
 import { Sources } from "./sources";
 import { WatchButton } from "./watch-button";
 
@@ -103,13 +104,7 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                                     {formatLocalizedDate(episode.first_aired)}
                                 </span>
                             )}
-                            {!isUpcoming && !!episode.rating && (
-                                <span className="flex items-center gap-1">
-                                    <StarIcon className="size-3 fill-brand text-brand" aria-hidden />
-                                    <span className="sr-only">Rating</span>
-                                    {episode.rating.toFixed(1)}
-                                </span>
-                            )}
+                            {!isUpcoming && <Rating fallback={episode.rating} />}
                         </span>
                     </span>
                     <CaretDownIcon

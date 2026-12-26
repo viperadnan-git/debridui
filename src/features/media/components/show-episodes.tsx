@@ -1,6 +1,5 @@
 "use client";
 
-import { StarIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { memo, useCallback, useMemo, useState } from "react";
@@ -18,6 +17,7 @@ import type { TMDBEpisodeGroupEpisode } from "@/lib/tmdb";
 import { type TraktEpisode, type TraktImages, type TraktMedia, type TraktSeason, traktClient } from "@/lib/trakt";
 import { formatYear } from "@/lib/utils";
 import { EpisodeCard, EpisodeSkeleton } from "./episode-card";
+import { Rating } from "./rating";
 import { SeasonPicker } from "./season-picker";
 
 interface ShowEpisodesProps {
@@ -41,13 +41,7 @@ function EpisodesHeading({ count, isLoading, season }: { count?: number; isLoadi
                 {season?.first_aired && !!season.rating && (
                     <Separator orientation="vertical" className="h-3.5 data-vertical:self-center" />
                 )}
-                {!!season?.rating && (
-                    <span className="flex items-center gap-1">
-                        <StarIcon className="size-3.5 fill-brand text-brand" aria-hidden />
-                        <span className="sr-only">Season rating</span>
-                        {season.rating.toFixed(1)}
-                    </span>
-                )}
+                <Rating fallback={season?.rating} />
             </div>
         </div>
     );
@@ -69,7 +63,7 @@ function EpisodeList({
         <ItemGroup className="-mx-4 w-auto animate-in gap-1 fade-in-0 duration-300">
             {episodes.map((episode) => (
                 <EpisodeCard
-                    key={episode.ids.tmdb}
+                    key={episode.number}
                     episode={episode}
                     imdbId={imdbId}
                     showMedia={showMedia}

@@ -1,17 +1,18 @@
 "use client";
 
-import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { Spinner } from "@/components/ui/spinner";
+import { InputGroupInput } from "@/components/ui/input-group";
 import { useTraktMedia, useTraktMostSearched } from "@/features/media/hooks/use-trakt";
+import { SEARCH_INPUT, SearchField } from "@/features/search/components/search-field";
+import { SearchFilters } from "@/features/search/components/search-filters";
 import { useSearchHistory } from "@/features/search/hooks/use-search-history";
 import { MIN_QUERY_LENGTH, usePeopleSearch, useSearchLogic } from "@/features/search/hooks/use-search-logic";
+import { useSearchQuery } from "@/features/search/hooks/use-search-query";
 import { SEARCH_INPUT_ID, takeFocusRequest } from "@/features/search/lib/search-focus";
 import { cn } from "@/lib/utils";
-import { type Filter, groupResults, SearchFilters } from "./search-filters";
+import { FILTERS, type Filter, groupResults } from "./search-groups";
 import { SearchResults } from "./search-results";
 import { SearchStage } from "./search-stage";
 import { MostSearched, Recent, TILES } from "./search-start";
@@ -19,8 +20,7 @@ import { MostSearched, Recent, TILES } from "./search-start";
 export function SearchView() {
     const initialQuery = useSearchParams().get("q") ?? "";
     const inputRef = useRef<HTMLInputElement>(null);
-    const [query, setQuery] = useState(initialQuery);
-    const [debouncedQuery, setDebouncedQuery] = useState(initialQuery.trim());
+    const { query, setQuery, debouncedQuery } = useSearchQuery(initialQuery);
     const [filter, setFilter] = useState<Filter>("all");
 
     // Every search starts with all its results
@@ -35,19 +35,14 @@ export function SearchView() {
         if (takeFocusRequest() || window.matchMedia("(min-width: 768px)").matches) inputRef.current?.focus();
     }, []);
 
-    // Mirrors the query to `?q=` with replaceState, so the progress bar doesn't run on every keystroke
+    // Mirrors the query to `?q=` with replaceState, so the progress bar doesn't run on every search
     useEffect(() => {
-        const timer = setTimeout(() => {
-            const trimmed = query.trim();
-            setDebouncedQuery(trimmed);
-            const url = new URL(window.location.href);
-            if ((url.searchParams.get("q") ?? "") === trimmed) return;
-            if (trimmed) url.searchParams.set("q", trimmed);
-            else url.searchParams.delete("q");
-            window.history.replaceState(window.history.state, "", url);
-        }, 300);
-        return () => clearTimeout(timer);
-    }, [query]);
+        const url = new URL(window.location.href);
+        if ((url.searchParams.get("q") ?? "") === debouncedQuery) return;
+        if (debouncedQuery) url.searchParams.set("q", debouncedQuery);
+        else url.searchParams.delete("q");
+        window.history.replaceState(window.history.state, "", url);
+    }, [debouncedQuery]);
 
     const search = useSearchLogic({ query: debouncedQuery });
     const people = usePeopleSearch(debouncedQuery);
@@ -65,10 +60,6 @@ export function SearchView() {
     const top = useTraktMostSearched(TILES).data?.[0];
     const images = hasRecent ? backdrop?.images : (top?.movie ?? top?.show)?.images;
 
-    const length = query.trim().length;
-    const isBusy =
-        length >= MIN_QUERY_LENGTH && (query.trim() !== debouncedQuery || !search.isSettled || people.isLoading);
-
     return (
         <>
             <form
@@ -81,14 +72,14 @@ export function SearchView() {
                     e.preventDefault();
                     inputRef.current?.blur();
                 }}>
-                <InputGroup className="h-(--field-h) bg-popover shadow-md shadow-black/25 ring-1 ring-foreground/10">
-                    <InputGroupAddon className="pl-4.5">
-                        {isBusy ? (
-                            <Spinner aria-label="Searching" className="size-5" />
-                        ) : (
-                            <MagnifyingGlassIcon weight="bold" className="size-5" />
-                        )}
-                    </InputGroupAddon>
+                <SearchField
+                    query={query}
+                    isLoading={query.trim() !== debouncedQuery || !search.isSettled || people.isLoading}
+                    onClear={() => {
+                        setQuery("");
+                        inputRef.current?.focus();
+                    }}
+                    className="h-(--field-h) bg-popover shadow-md shadow-black/25 ring-1 ring-foreground/10">
                     <InputGroupInput
                         ref={inputRef}
                         id={SEARCH_INPUT_ID}
@@ -99,32 +90,25 @@ export function SearchView() {
                         placeholder="Films, series, people or files"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        className="h-full pl-3! text-base md:text-base [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                        className={cn(
+                            SEARCH_INPUT,
+                            "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                        )}
                     />
-                    {query !== "" && (
-                        <InputGroupAddon align="inline-end">
-                            {length > 0 && length < MIN_QUERY_LENGTH && (
-                                <span className="font-normal">Type at least {MIN_QUERY_LENGTH} characters</span>
-                            )}
-                            <InputGroupButton
-                                size="icon-sm"
-                                aria-label="Clear search"
-                                className="max-md:size-11"
-                                onClick={() => {
-                                    setQuery("");
-                                    inputRef.current?.focus();
-                                }}>
-                                <XIcon weight="bold" />
-                            </InputGroupButton>
-                        </InputGroupAddon>
-                    )}
-                </InputGroup>
+                </SearchField>
             </form>
 
             {/* One stage for both views, so typing leaves its artwork alone */}
             <SearchStage images={images}>
                 {isSearch ? (
-                    <SearchFilters filter={filter} setFilter={setFilter} counts={groups.counts} />
+                    <div className="-mx-4 overflow-x-auto px-4 pt-3 pb-1 scrollbar-none lg:mx-0 lg:px-0">
+                        <SearchFilters
+                            labels={{ ...FILTERS, files: groups.files.length ? FILTERS.files : undefined }}
+                            counts={groups.counts}
+                            filter={filter}
+                            setFilter={setFilter}
+                        />
+                    </div>
                 ) : (
                     hasRecent && (
                         // Takes back the room the posters keep for the focus ring

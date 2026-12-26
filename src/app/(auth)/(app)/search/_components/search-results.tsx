@@ -1,27 +1,26 @@
 "use client";
 
-import { MagnifyingGlassIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { ScrollCarousel, ScrollCarouselItem } from "@/components/scroll-carousel";
-import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Item } from "@/components/ui/item";
 import { FileContextMenu } from "@/features/files/components/file-context-menu";
 import { PersonCard } from "@/features/media/components/person-card";
+import { FileDetails } from "@/features/search/components/file-details";
+import { NothingFound, SearchFailed } from "@/features/search/components/search-states";
 import type { SearchState } from "@/features/search/hooks/use-search-logic";
 import { isPersonFirst } from "@/features/search/lib/person-first";
+import { getFileHref } from "@/features/search/lib/search-pick";
 import type { DebridFile } from "@/lib/debrid/types";
 import type { TraktPersonFull } from "@/lib/trakt";
-import { cn, formatRelativeTime, formatSize } from "@/lib/utils";
-import { FILTERS, type Filter, type SearchGroups } from "./search-filters";
-import { SECTION_ACTION, SearchSection } from "./search-section";
-import { TitleList, TitlesSkeleton } from "./title-results";
-
-/** Files shown among the other results; the filter shows the rest */
-const FILES_SHOWN = 3;
+import { cn } from "@/lib/utils";
+import { FILTERS, type Filter, type SearchGroups } from "./search-groups";
+import { SearchSection } from "./search-section";
+import { RESULT_LIST, RESULT_ROW, TitleList, TitlesSkeleton } from "./title-results";
 
 interface SearchResultsProps {
     query: string;
@@ -34,7 +33,7 @@ interface SearchResultsProps {
 
 export function SearchResults({ query, search, people: peopleSearch, groups, filter, setFilter }: SearchResultsProps) {
     const { titles, films, series, people, files, counts, isTitlesLoading } = groups;
-    const { isFileError, isTraktError } = search;
+    const { isFileError, isTraktError, linkedResult, linkedSource, titles: otherTitles } = search;
     const isLoading = isTitlesLoading || search.isFileSearching;
     const isFailed = isFileError || isTraktError || peopleSearch.isError;
     const isPending = filter === "all" ? isLoading : counts[filter] === undefined;
@@ -60,24 +59,13 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
     return (
         <div className={cn("space-y-6 pt-2", PAGE_COLUMN)}>
             {isFailed && !isLoading && (
-                <Alert>
-                    <WarningCircleIcon weight="fill" />
-                    <AlertTitle className="flex items-center justify-between gap-4">
-                        {[isTraktError && "Titles", peopleSearch.isError && "People", isFileError && "Your files"]
-                            .filter(Boolean)
-                            .join(" and ")}{" "}
-                        could not be searched
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => {
-                                search.retry();
-                                if (peopleSearch.isError) peopleSearch.refetch();
-                            }}>
-                            Try again
-                        </Button>
-                    </AlertTitle>
-                </Alert>
+                <SearchFailed
+                    parts={[isTraktError && "Titles", peopleSearch.isError && "People", isFileError && "Your files"]}
+                    onRetry={() => {
+                        search.retry();
+                        if (peopleSearch.isError) peopleSearch.refetch();
+                    }}
+                />
             )}
 
             {filter === "all" && (
@@ -89,31 +77,36 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
                     ) : (
                         personFirst && peopleRow
                     )}
-                    {!isTitlesLoading && files.length > 0 && (
-                        <SearchSection
-                            title="Your files"
-                            action={
-                                files.length > FILES_SHOWN && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className={SECTION_ACTION}
-                                        onClick={() => setFilter("files")}>
-                                        Show all {files.length}
-                                    </Button>
-                                )
-                            }>
-                            <FileList files={files.slice(0, FILES_SHOWN)} />
+                    {!isTitlesLoading && linkedResult && (
+                        <SearchSection title={`From ${linkedSource}`}>
+                            <TitleList results={[linkedResult]} />
                         </SearchSection>
                     )}
                     {!isTitlesLoading && (
                         <>
-                            {titles.length > 0 && (
+                            {otherTitles.length > 0 && (
                                 <SearchSection title="Films and series">
-                                    <TitleList results={titles} />
+                                    <TitleList results={otherTitles} />
                                 </SearchSection>
                             )}
                             {!personFirst && peopleRow}
+                            {files.length > 0 &&
+                                (titles.length > 0 ? (
+                                    <Button
+                                        variant="secondary"
+                                        size="lg"
+                                        className="w-full max-md:h-11"
+                                        onClick={() => {
+                                            setFilter("files");
+                                            window.scrollTo({ top: 0 });
+                                        }}>
+                                        Show {files.length} {files.length === 1 ? "match" : "matches"} in your files
+                                    </Button>
+                                ) : (
+                                    <SearchSection title="Your files">
+                                        <FileList files={files} />
+                                    </SearchSection>
+                                ))}
                         </>
                     )}
                 </div>
@@ -130,39 +123,21 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
                 </div>
             )}
 
-            {filter === "files" && (isPending ? <FileSkeleton /> : !!files.length && <FileList files={files} />)}
+            {filter === "files" && files.length > 0 && <FileList files={files} />}
 
-            {isEmpty && !isFailed && (
-                <EmptyState
-                    icon={<MagnifyingGlassIcon weight="bold" />}
-                    title={
-                        filter === "all" ? `Nothing found for “${query}”` : `No ${FILTERS[filter].toLowerCase()} found`
-                    }
-                    description={
-                        filter === "all" ? "Check the spelling, or paste a link from IMDb or Trakt." : undefined
-                    }>
-                    {filter !== "all" && (
+            {isEmpty &&
+                !isFailed &&
+                (filter === "all" ? (
+                    <NothingFound query={query} />
+                ) : (
+                    <EmptyState
+                        icon={<MagnifyingGlassIcon weight="bold" />}
+                        title={`No ${FILTERS[filter].toLowerCase()} found`}>
                         <Button variant="secondary" size="sm" onClick={() => setFilter("all")}>
                             Show all results
                         </Button>
-                    )}
-                </EmptyState>
-            )}
-        </div>
-    );
-}
-
-/** The frame of the Files page */
-const FILE_LIST = "overflow-hidden max-md:-mx-4 max-md:border-y md:rounded-lg md:border border-border/50 bg-card";
-const FILE_ROW = "flex flex-col gap-0.5 px-4 py-2 md:px-3";
-
-function FileSkeleton() {
-    return (
-        <div className={FILE_LIST}>
-            <div className={FILE_ROW}>
-                <Skeleton className="h-5 w-2/3" />
-                <Skeleton className="h-4 w-24" />
-            </div>
+                    </EmptyState>
+                ))}
         </div>
     );
 }
@@ -170,26 +145,19 @@ function FileSkeleton() {
 function FileList({ files }: { files: DebridFile[] }) {
     return (
         <FileContextMenu files={files}>
-            <div className={cn(FILE_LIST, "divide-y divide-border/50")}>
+            <div className={RESULT_LIST}>
                 {files.map((file) => (
-                    <Link
+                    <Item
                         key={file.id}
+                        variant="muted"
                         data-file-id={file.id}
-                        href={`/files?q=${encodeURIComponent(`id:${file.id}`)}`}
+                        render={<Link href={getFileHref(file.id)} />}
                         className={cn(
-                            FILE_ROW,
-                            "transition-colors outline-none hover:bg-foreground/5 focus-visible:bg-foreground/10 data-menu-open:bg-foreground/5"
+                            RESULT_ROW,
+                            "bg-card [content-visibility:auto] [contain-intrinsic-size:auto_5rem] data-menu-open:bg-muted"
                         )}>
-                        <span className="truncate text-sm">{file.name}</span>
-                        <span className="flex items-center justify-between gap-3 text-xs text-muted-foreground tabular-nums">
-                            <span>{formatSize(file.size)}</span>
-                            {file.status && file.status !== "completed" ? (
-                                <span className="capitalize">{file.status}</span>
-                            ) : (
-                                <span>{formatRelativeTime(file.completedAt || file.createdAt)}</span>
-                            )}
-                        </span>
-                    </Link>
+                        <FileDetails file={file} />
+                    </Item>
                 ))}
             </div>
         </FileContextMenu>

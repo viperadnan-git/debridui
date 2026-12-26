@@ -41,7 +41,8 @@ export function AppHeader() {
                 <div className="flex items-center gap-2 min-w-0 overflow-hidden">
                     <Breadcrumbs />
                 </div>
-                <SearchButton />
+                {/* The Search page has the field itself */}
+                {pathname !== "/search" && <SearchButton />}
             </div>
         </header>
     );
