@@ -1,8 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
-import { memo, useCallback, useMemo, useState } from "react";
+import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
+import { memo, useMemo } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { Badge } from "@/components/ui/badge";
 import { ItemGroup } from "@/components/ui/item";
@@ -19,6 +19,13 @@ import { formatYear } from "@/lib/utils";
 import { EpisodeCard, EpisodeSkeleton } from "./episode-card";
 import { Rating } from "./rating";
 import { SeasonPicker } from "./season-picker";
+
+const PARAMS = {
+    /** A number, or `latest` */
+    season: parseAsString,
+    group: parseAsString.withDefault("default"),
+    part: parseAsInteger.withDefault(0),
+};
 
 interface ShowEpisodesProps {
     media?: TraktMedia;
@@ -146,14 +153,8 @@ const EpisodesSection = memo(function EpisodesSection({
 });
 
 export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowEpisodesProps) {
-    const router = useRouter();
     const queryClient = useQueryClient();
-    const searchParams = useSearchParams();
-    const seasonParam = searchParams.get("season");
-    const groupParam = searchParams.get("group");
-    const partParam = searchParams.get("part");
-    const [selectedGroup, setSelectedGroup] = useState<string>(groupParam || "default");
-    const [selectedGroupIndex, setSelectedGroupIndex] = useState<number>(partParam ? parseInt(partParam, 10) : 0);
+    const [{ season: seasonParam, group: selectedGroup, part: selectedGroupIndex }, setParams] = useQueryStates(PARAMS);
     const { data: seasons, isLoading: seasonsLoading } = useTraktShowSeasons(mediaId);
 
     const { data: history, isLoading: historyLoading } = usePlaybackHistory();
@@ -167,47 +168,11 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
     const { data: episodeGroups } = useTMDBSeriesEpisodeGroups(media?.ids?.tmdb ?? 0);
     const { data: groupDetails } = useTMDBEpisodeGroupDetails(selectedGroup !== "default" ? selectedGroup : "");
 
-    const handleSeasonChange = useCallback(
-        (season: number) => {
-            const params = new URLSearchParams(searchParams.toString());
-            params.set("season", season.toString());
-            router.replace(`?${params.toString()}`, { scroll: false });
-        },
-        [searchParams, router]
-    );
-
-    const handleGroupChange = useCallback(
-        (group: string) => {
-            setSelectedGroup(group);
-            setSelectedGroupIndex(0);
-            // The menu sits under the list, which starts over
-            document.getElementById("seasons")?.scrollIntoView();
-            const params = new URLSearchParams(searchParams.toString());
-            if (group === "default") {
-                params.delete("group");
-                params.delete("part");
-            } else {
-                params.set("group", group);
-                params.delete("part");
-            }
-            router.replace(`?${params.toString()}`, { scroll: false });
-        },
-        [searchParams, router]
-    );
-
-    const handleGroupIndexChange = useCallback(
-        (index: number) => {
-            setSelectedGroupIndex(index);
-            const params = new URLSearchParams(searchParams.toString());
-            if (index === 0) {
-                params.delete("part");
-            } else {
-                params.set("part", index.toString());
-            }
-            router.replace(`?${params.toString()}`, { scroll: false });
-        },
-        [searchParams, router]
-    );
+    const handleGroupChange = (group: string) => {
+        // The menu sits under the list, which starts over
+        document.getElementById("seasons")?.scrollIntoView();
+        setParams({ group, part: null });
+    };
 
     // Filter out "specials" group (order 0)
     const filteredGroups = useMemo(() => groupDetails?.groups.filter((g) => g.order !== 0), [groupDetails]);
@@ -244,7 +209,7 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
                                     label: seasonName(number),
                                 }))}
                                 value={String(selectedSeason)}
-                                onValueChange={(season) => handleSeasonChange(Number(season))}
+                                onValueChange={(season) => setParams({ season })}
                                 onPrefetch={prefetchSeason}
                             />
                         )
@@ -278,7 +243,7 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
                                 label: group.name,
                             }))}
                             value={String(selectedGroupIndex)}
-                            onValueChange={(index) => handleGroupIndexChange(Number(index))}
+                            onValueChange={(index) => setParams({ part: Number(index) })}
                         />
                     )}
                     <EpisodesHeading count={groupEpisodes?.length} />

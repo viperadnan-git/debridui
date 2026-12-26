@@ -24,7 +24,7 @@ function TraktListPage({ list }: { list: TraktListId }) {
     return (
         <div className="space-y-3 pb-12 md:space-y-4 lg:px-6">
             <PageHeader back={{ onClick: () => router.back() }} title={title} />
-            {(data || !isError) && <MediaGrid items={data} caption={caption} />}
+            {(data || !isError) && <MediaGrid items={data} caption={caption} hideRating={!!caption} />}
             {isError ? (
                 <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
                     Couldn't load this list.

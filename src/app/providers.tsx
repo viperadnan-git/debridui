@@ -4,6 +4,7 @@ import { ProgressProvider } from "@bprogress/next/app";
 import { IconContext } from "@phosphor-icons/react";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { ThemeProvider } from "next-themes";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Haptics } from "@/components/haptics";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,7 +20,9 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
             <ProgressProvider height="4px" color="var(--brand)" options={{ showSpinner: false }} shallowRouting>
                 <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
                     <IconContext.Provider value={ICONS}>
-                        <TooltipProvider delay={300}>{children}</TooltipProvider>
+                        <TooltipProvider delay={300}>
+                            <NuqsAdapter>{children}</NuqsAdapter>
+                        </TooltipProvider>
                     </IconContext.Provider>
                 </PersistQueryClientProvider>
                 <Haptics />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { parseAsString, useQueryState } from "nuqs";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ExplorerList } from "@/components/explorer-list";
@@ -11,6 +11,7 @@ import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useFileExplorer } from "@/features/files/hooks/use-file-explorer";
 import { useSelectionStore } from "@/features/files/stores/selection";
 import { loadSelectedFileNodes } from "@/features/files/utils/file";
+import { usePageParam } from "@/hooks/use-page-param";
 import { TouchSelectingContext } from "@/hooks/use-touch-select";
 import { PAGE_SIZE } from "@/lib/constants";
 import type { DebridFile } from "@/lib/debrid/types";
@@ -25,14 +26,13 @@ import { QuickSettings } from "./quick-settings";
 import { SortControls } from "./sort-controls";
 
 export const FileExplorer = memo(function FileExplorer() {
-    const { files, isLoading, isError, isRefetching, refetch, currentPage, totalPages, setPage } = useFileExplorer();
-    const searchParams = useSearchParams();
-    const queryParam = searchParams.get("q") || "";
+    const { files, isLoading, isError, isRefetching, refetch, currentPage, totalPages } = useFileExplorer();
+    const { currentPage: page, setPage } = usePageParam();
+    const [queryParam] = useQueryState("q", parseAsString.withDefault(""));
     const isIdSearch = queryParam.trim().startsWith("id:");
 
     const [searchResults, setSearchResults] = useState<DebridFile[] | null>(null);
     const [isSearching, setIsSearching] = useState(false);
-    const [searchPage, setSearchPage] = useState(1);
 
     const selectedFileIds = useSelectionStore((state) => state.selectedFileIds);
     const selectAll = useSelectionStore((state) => state.selectAll);
@@ -44,22 +44,16 @@ export const FileExplorer = memo(function FileExplorer() {
     const handleSearchResults = useCallback((results: DebridFile[] | null, searching: boolean) => {
         setSearchResults(results);
         setIsSearching(searching);
-        setSearchPage(1); // Reset to first page on new search
     }, []);
+
+    const searchTotalPages = Math.ceil((searchResults?.length ?? 0) / PAGE_SIZE);
+    const shownPage = queryParam ? Math.max(1, Math.min(page, searchTotalPages)) : currentPage;
+    const shownTotalPages = queryParam ? searchTotalPages : totalPages;
 
     const activeData = useMemo((): DebridFile[] => {
         if (!queryParam) return files;
-        if (!searchResults) return [];
-
-        const startIndex = (searchPage - 1) * PAGE_SIZE;
-        const endIndex = startIndex + PAGE_SIZE;
-        return searchResults.slice(startIndex, endIndex);
-    }, [queryParam, searchResults, files, searchPage]);
-
-    const searchTotalPages = useMemo(() => {
-        if (!searchResults) return 0;
-        return Math.ceil(searchResults.length / PAGE_SIZE);
-    }, [searchResults]);
+        return searchResults?.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE) ?? [];
+    }, [queryParam, searchResults, files, shownPage]);
 
     const handleSelectAll = useCallback(
         (checked: boolean) => {
@@ -97,24 +91,6 @@ export const FileExplorer = memo(function FileExplorer() {
         return selectedCount === activeData.length ? true : "indeterminate";
     }, [activeData, selectedCount]);
 
-    const handlePageChange = useCallback(
-        (page: number) => {
-            if (page === currentPage) return;
-            window.scrollTo(0, 0);
-            setPage(page);
-        },
-        [currentPage, setPage]
-    );
-
-    const handleSearchPageChange = useCallback(
-        (page: number) => {
-            if (page === searchPage) return;
-            window.scrollTo(0, 0);
-            setSearchPage(page);
-        },
-        [searchPage]
-    );
-
     return (
         <AddContent
             header={
@@ -138,7 +114,7 @@ export const FileExplorer = memo(function FileExplorer() {
                 isAllSelected={headerCheckboxState}
                 onSelectAll={handleSelectAll}
                 selectedCount={selectedCount}
-                currentPage={queryParam ? searchPage : currentPage}
+                currentPage={shownPage}
                 onRefresh={() => refetch()}
                 isRefreshing={isRefetching}>
                 {activeData.length > 0 && !isSearching && (
@@ -180,25 +156,8 @@ export const FileExplorer = memo(function FileExplorer() {
                 )}
             </ExplorerList>
 
-            {!isSearching && !isLoading && (
-                <>
-                    {queryParam && searchTotalPages > 1 && (
-                        <ListPagination
-                            currentPage={searchPage}
-                            totalPages={searchTotalPages}
-                            onPageChange={handleSearchPageChange}
-                            disabled={isLoading}
-                        />
-                    )}
-                    {!queryParam && totalPages > 1 && (
-                        <ListPagination
-                            currentPage={currentPage}
-                            totalPages={totalPages}
-                            onPageChange={handlePageChange}
-                            disabled={isLoading}
-                        />
-                    )}
-                </>
+            {!isSearching && !isLoading && shownTotalPages > 1 && (
+                <ListPagination currentPage={shownPage} totalPages={shownTotalPages} onPageChange={setPage} />
             )}
 
             <FileSelectionBar

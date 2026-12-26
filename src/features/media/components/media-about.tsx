@@ -10,28 +10,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
 import type { TraktMedia } from "@/lib/trakt";
 import { cn, formatLocalizedDate } from "@/lib/utils";
+import { SiteLogo } from "./site-logo";
 
 const displayName = (type: "region" | "language", code?: string) =>
     code && new Intl.DisplayNames("en", { type }).of(type === "region" ? code.toUpperCase() : code);
 
 const listFormat = new Intl.ListFormat("en");
-
-const simpleIcon = (name: string) => `https://cdn.simpleicons.org/${name}`;
-
-// Metacritic and Letterboxd are near black there, so they get another colour of their brand
-const LOGOS = {
-    imdb: "https://wsrv.nl/?url=https://upload.wikimedia.org/wikipedia/commons/6/69/IMDB_Logo_2016.svg&w=96&output=webp",
-    tmdb: simpleIcon("themoviedatabase"),
-    trakt: simpleIcon("trakt"),
-    rottenTomatoes: simpleIcon("rottentomatoes"),
-    metacritic: simpleIcon("metacritic/ffbd3f"),
-    letterboxd: simpleIcon("letterboxd/00e054"),
-    tvdb: "https://wsrv.nl/?url=https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tvdb.png&w=96&output=webp",
-};
-
-function Logo({ name, className }: { name: keyof typeof LOGOS; className: string }) {
-    return <img src={LOGOS[name]} alt="" loading="lazy" className={cn("shrink-0 object-contain", className)} />;
-}
 
 interface MediaAboutProps {
     media: TraktMedia;
@@ -99,23 +83,23 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
         { label: "Website", icon: <GlobeIcon />, href: media.homepage },
         {
             label: "IMDb",
-            icon: <Logo name="imdb" className="size-4" />,
+            icon: <SiteLogo name="imdb" className="size-4" />,
             // Its score is already a link
             href: !ratingsLoading && !ratings?.imdb?.link && ids?.imdb && `https://www.imdb.com/title/${ids.imdb}`,
         },
         {
             label: "TMDB",
-            icon: <Logo name="tmdb" className="size-4" />,
+            icon: <SiteLogo name="tmdb" className="size-4" />,
             href: ids?.tmdb && `https://www.themoviedb.org/${type === "movie" ? "movie" : "tv"}/${ids.tmdb}`,
         },
         {
             label: "TVDB",
-            icon: <Logo name="tvdb" className="size-4" />,
+            icon: <SiteLogo name="tvdb" className="size-4" />,
             href: type === "show" && ids?.tvdb && `https://thetvdb.com/dereferrer/series/${ids.tvdb}`,
         },
         {
             label: "Trakt",
-            icon: <Logo name="trakt" className="size-4" />,
+            icon: <SiteLogo name="trakt" className="size-4" />,
             href: ids?.trakt && `https://trakt.tv/${traktType}/${ids.trakt}`,
         },
         {
@@ -175,7 +159,7 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
                                             rel="noopener noreferrer"
                                             className="group/score block rounded-sm focus-ring">
                                             <span className="flex h-8 items-center gap-2 font-heading text-2xl font-semibold tabular-nums">
-                                                <Logo name={logo} className="size-6" />
+                                                <SiteLogo name={logo} className="size-6" />
                                                 {value}
                                             </span>
                                             <span className="text-muted-foreground transition-colors group-hover/score:text-foreground">

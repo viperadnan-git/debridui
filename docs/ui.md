@@ -74,11 +74,12 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - The app layout sets page padding, so `px-4` on a page doubles it.
 - Phones get a back button from the app layout; pages must not add their own.
 - Rows that scroll sideways reach the edge of the screen, so it is clear there is more.
-- The page, order and search of a list live in the URL, so back and refresh keep them.
+- The page, order and search of a list live in the URL through [nuqs](https://nuqs.dev), so back and refresh keep them.
 
 ### Artwork and titles
 
-- People are round and titles are rectangular.
+- People are squarish cards (4:5) and titles are posters (2:3).
+- Trakt's `fanart` of a person is often one film's poster, title and all. Use the headshot.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
 - Home shows every addon catalog, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them.
 - Only movie and show pages may request ratings. Lists use the score they came with.

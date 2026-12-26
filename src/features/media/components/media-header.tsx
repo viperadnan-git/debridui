@@ -26,12 +26,15 @@ interface MediaHeaderProps {
 // Phones and tablets get these from the cast row and About instead
 const CREDITS = "max-lg:hidden [--credit-axis:5rem]";
 
-// Always dark: title logos are mostly white artwork. Pulled up behind the app header.
+/** Always dark: title logos are mostly white artwork, and so is the app header it is pulled up behind */
+export const HERO_FRAME =
+    "dark relative -mx-4 -mt-[calc(var(--page-top)+var(--header-h))] bg-background text-foreground";
+
 function HeroFrame({ art, children }: { art: ReactNode; children: ReactNode }) {
     return (
-        <div className="dark relative -mx-4 -mt-[calc(var(--page-top)+var(--header-h))] bg-background text-foreground">
+        <div className={HERO_FRAME}>
             {art}
-            <div className="relative mx-auto flex max-w-328 flex-col justify-end px-4 pb-2 portrait:pt-[78vw] md:portrait:pt-[64vw] landscape:min-h-[80svh] landscape:pt-24 landscape:pb-8 lg:px-8">
+            <div className="relative mx-auto flex max-w-328 flex-col justify-end px-4 pb-8 portrait:pt-[78vw] md:portrait:pt-[64vw] landscape:min-h-[80svh] landscape:pt-24 lg:px-8">
                 {children}
             </div>
         </div>
@@ -118,11 +121,12 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                     <div className="absolute inset-0 animate-in overflow-hidden fade-in-0 duration-700">
                         <picture>
                             {poster && <source media="(orientation: portrait)" srcSet={poster} />}
-                            {/* Portrait fades out the lower poster, where many print the title */}
+                            {/* Portrait fades out the lower poster, where many print the title. Its height is in
+                                whole pixels, or the faded edge shows as a thin line */}
                             <img
                                 src={image}
                                 alt=""
-                                className="w-full object-cover portrait:aspect-2/3 portrait:object-top portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:aspect-4/5 landscape:h-full landscape:object-[50%_20%]"
+                                className="w-full object-cover portrait:h-[round(down,150vw,1px)] portrait:object-top portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:h-[round(down,(100vw-4.5rem)*1.25,1px)] landscape:h-full landscape:object-[50%_20%]"
                                 decoding="async"
                             />
                         </picture>

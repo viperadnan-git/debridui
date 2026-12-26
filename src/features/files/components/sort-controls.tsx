@@ -1,8 +1,6 @@
 "use client";
 
 import { ArrowsDownUpIcon, CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -23,32 +21,16 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { useFileSort } from "@/features/files/hooks/use-file-sort";
 import { SORT_OPTIONS } from "@/features/files/utils/file";
 
 export function SortControls() {
-    const router = useRouter();
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
-
-    const sortBy = searchParams.get("sort_by") || "date";
-    const sortOrder = (searchParams.get("sort_order") as "asc" | "desc") || "desc";
+    const { sortBy, sortOrder, setSort } = useFileSort();
     const isDefault = sortBy === "date" && sortOrder === "desc";
     const currentLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? "Sort";
 
-    const searchParamsString = searchParams.toString();
-    const updateURLParams = useCallback(
-        (newSortBy: string, newSortOrder: "asc" | "desc") => {
-            const params = new URLSearchParams(searchParamsString);
-            params.set("sort_by", newSortBy);
-            params.set("sort_order", newSortOrder);
-            params.delete("page");
-            router.push(`${pathname}?${params.toString()}`);
-        },
-        [searchParamsString, pathname, router]
-    );
-
-    const handleSortChange = (newSortBy: string) => updateURLParams(newSortBy, sortOrder);
-    const handleOrderChange = () => updateURLParams(sortBy, sortOrder === "asc" ? "desc" : "asc");
+    const handleSortChange = (newSortBy: string) => setSort(newSortBy, sortOrder);
+    const handleOrderChange = () => setSort(sortBy, sortOrder === "asc" ? "desc" : "asc");
 
     return (
         <>
@@ -90,7 +72,7 @@ export function SortControls() {
                         <DropdownMenuLabel>Order</DropdownMenuLabel>
                         <DropdownMenuRadioGroup
                             value={sortOrder}
-                            onValueChange={(v) => updateURLParams(sortBy, v as "asc" | "desc")}>
+                            onValueChange={(v) => setSort(sortBy, v as "asc" | "desc")}>
                             <DropdownMenuRadioItem closeOnClick value="desc">
                                 <CaretDownIcon weight="bold" className="text-muted-foreground" />
                                 Descending

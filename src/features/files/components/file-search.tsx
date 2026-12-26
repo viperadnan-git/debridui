@@ -2,21 +2,22 @@
 
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter, useSearchParams } from "next/navigation";
+import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { memo, useEffect, useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import type { DebridFile } from "@/lib/debrid/types";
 import { debridRetry } from "@/lib/query-client";
 
+// A new search starts at page 1
+const PARAMS = { q: parseAsString.withDefault(""), page: parseAsInteger };
+
 interface FileSearchProps {
     onSearchResults: (results: DebridFile[] | null, isSearching: boolean) => void;
 }
 
 export const FileSearch = memo(function FileSearch({ onSearchResults }: FileSearchProps) {
-    const searchParams = useSearchParams();
-    const router = useRouter();
-    const queryParam = searchParams.get("q") || "";
+    const [{ q: queryParam }, setParams] = useQueryStates(PARAMS);
     const [searchQuery, setSearchQuery] = useState<string>(queryParam);
     const { client, currentAccount } = useAuthGuaranteed();
 
@@ -43,18 +44,9 @@ export const FileSearch = memo(function FileSearch({ onSearchResults }: FileSear
     useEffect(() => {
         if (searchQuery === queryParam) return;
 
-        const timer = setTimeout(() => {
-            const params = new URLSearchParams(searchParams.toString());
-            if (searchQuery) {
-                params.set("q", searchQuery);
-            } else {
-                params.delete("q");
-            }
-            params.delete("page");
-            router.replace(`?${params.toString()}`, { scroll: false });
-        }, 750);
+        const timer = setTimeout(() => setParams({ q: searchQuery, page: null }), 750);
         return () => clearTimeout(timer);
-    }, [searchQuery, queryParam, searchParams, router]);
+    }, [searchQuery, queryParam, setParams]);
 
     // Update local state when URL param changes
     useEffect(() => {

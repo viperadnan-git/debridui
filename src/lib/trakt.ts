@@ -128,7 +128,10 @@ export interface TraktPersonFull extends TraktPerson {
         twitter?: string;
         facebook?: string;
         instagram?: string;
+        tiktok?: string;
+        youtube?: string;
         wikipedia?: string;
+        wikipedia_language?: string;
     };
     biography?: string;
     birthday?: string;
@@ -155,35 +158,14 @@ export interface TraktPersonShowCredit {
 
 export interface TraktPersonMovieCredits {
     cast?: TraktPersonMovieCredit[];
-    crew?: {
-        production?: TraktPersonMovieCredit[];
-        art?: TraktPersonMovieCredit[];
-        crew?: TraktPersonMovieCredit[];
-        "costume & make-up"?: TraktPersonMovieCredit[];
-        directing?: TraktPersonMovieCredit[];
-        writing?: TraktPersonMovieCredit[];
-        sound?: TraktPersonMovieCredit[];
-        camera?: TraktPersonMovieCredit[];
-        editing?: TraktPersonMovieCredit[];
-        "visual effects"?: TraktPersonMovieCredit[];
-    };
+    /** By department */
+    crew?: Record<string, TraktPersonMovieCredit[]>;
 }
 
 export interface TraktPersonShowCredits {
     cast?: TraktPersonShowCredit[];
-    crew?: {
-        production?: TraktPersonShowCredit[];
-        art?: TraktPersonShowCredit[];
-        crew?: TraktPersonShowCredit[];
-        "costume & make-up"?: TraktPersonShowCredit[];
-        directing?: TraktPersonShowCredit[];
-        writing?: TraktPersonShowCredit[];
-        sound?: TraktPersonShowCredit[];
-        camera?: TraktPersonShowCredit[];
-        editing?: TraktPersonShowCredit[];
-        "visual effects"?: TraktPersonShowCredit[];
-        "created by"?: TraktPersonShowCredit[];
-    };
+    /** By department */
+    crew?: Record<string, TraktPersonShowCredit[]>;
 }
 
 export interface TraktCastMember {

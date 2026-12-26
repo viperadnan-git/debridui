@@ -3,6 +3,7 @@
 import { Suspense } from "react";
 import { useTraktMedia, useTraktRelated } from "@/features/media/hooks/use-trakt";
 import type { TraktIdType, TraktMedia } from "@/lib/trakt";
+import { LoadError } from "./load-error";
 import { MediaAbout } from "./media-about";
 import { MediaFooter } from "./media-footer";
 import { MediaHeader, MediaHeaderSkeleton } from "./media-header";
@@ -20,16 +21,9 @@ interface MediaDetailViewProps {
 
 // Shared detail page body for all media routes (/movies, /shows, /title).
 export function MediaDetailView({ id, type, idType }: MediaDetailViewProps) {
-    const { media, type: resolvedType, error } = useTraktMedia({ id, type, idType });
+    const { media, type: resolvedType, error, refetch } = useTraktMedia({ id, type, idType });
 
-    if (error) {
-        return (
-            <div className="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-center">
-                <p className="text-xl font-medium">This title could not be loaded</p>
-                <p className="text-sm text-muted-foreground">{error.message}</p>
-            </div>
-        );
-    }
+    if (error && !media) return <LoadError subject="title" error={error} onRetry={refetch} />;
 
     // Type still resolving (external-id lookup): no layout to anchor yet.
     if (!resolvedType) return <MediaHeaderSkeleton />;

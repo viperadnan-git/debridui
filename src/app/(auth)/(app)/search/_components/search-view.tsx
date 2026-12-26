@@ -1,7 +1,7 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
+import { useEffect, useRef } from "react";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { useTraktMedia, useTraktMostSearched } from "@/features/media/hooks/use-trakt";
@@ -17,32 +17,28 @@ import { SearchResults } from "./search-results";
 import { SearchStage } from "./search-stage";
 import { MostSearched, Recent, TILES } from "./search-start";
 
+const PARAMS = {
+    q: parseAsString.withDefault(""),
+    show: parseAsStringLiteral(Object.keys(FILTERS) as Filter[]).withDefault("all"),
+};
+
 export function SearchView() {
-    const initialQuery = useSearchParams().get("q") ?? "";
+    const [{ q, show }, setParams] = useQueryStates(PARAMS);
     const inputRef = useRef<HTMLInputElement>(null);
-    const { query, setQuery, debouncedQuery } = useSearchQuery(initialQuery);
-    const [filter, setFilter] = useState<Filter>("all");
+    const { query, setQuery, debouncedQuery } = useSearchQuery(q);
 
     // Every search starts with all its results
-    const [filteredQuery, setFilteredQuery] = useState(debouncedQuery);
-    if (filteredQuery !== debouncedQuery) {
-        setFilteredQuery(debouncedQuery);
-        setFilter("all");
-    }
+    const filter = debouncedQuery === q ? show : "all";
+    const setFilter = (next: Filter) => setParams({ show: next });
 
     // On phones the page opens without the keyboard, unless it was asked for
     useEffect(() => {
         if (takeFocusRequest() || window.matchMedia("(min-width: 768px)").matches) inputRef.current?.focus();
     }, []);
 
-    // Mirrors the query to `?q=` with replaceState, so the progress bar doesn't run on every search
     useEffect(() => {
-        const url = new URL(window.location.href);
-        if ((url.searchParams.get("q") ?? "") === debouncedQuery) return;
-        if (debouncedQuery) url.searchParams.set("q", debouncedQuery);
-        else url.searchParams.delete("q");
-        window.history.replaceState(window.history.state, "", url);
-    }, [debouncedQuery]);
+        if (debouncedQuery !== q) setParams({ q: debouncedQuery, show: null });
+    }, [debouncedQuery, q, setParams]);
 
     const search = useSearchLogic({ query: debouncedQuery });
     const people = usePeopleSearch(debouncedQuery);

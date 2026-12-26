@@ -27,10 +27,10 @@ export const PeopleSection = memo(function PeopleSection({ mediaId, type }: Peop
                           // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
                           <ScrollCarouselItem key={i}>
                               <div className="w-28 space-y-2 py-1 sm:w-32">
-                                  <Skeleton className="aspect-square rounded-full" />
+                                  <Skeleton className="aspect-4/5 rounded-lg" />
                                   <div className="h-[3lh] space-y-1 text-sm leading-snug">
-                                      <Skeleton className="mx-auto h-4 w-4/5" />
-                                      <Skeleton className="mx-auto h-4 w-3/5" />
+                                      <Skeleton className="h-4 w-4/5" />
+                                      <Skeleton className="h-4 w-3/5" />
                                   </div>
                               </div>
                           </ScrollCarouselItem>

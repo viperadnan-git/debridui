@@ -112,8 +112,11 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
                 </div>
             )}
 
-            {(filter === "films" || filter === "series") &&
-                (isPending ? <TitlesSkeleton /> : <TitleList results={filter === "films" ? films : series} />)}
+            {filter !== "all" && isPending && <TitlesSkeleton />}
+
+            {(filter === "films" || filter === "series") && !isPending && (
+                <TitleList results={filter === "films" ? films : series} />
+            )}
 
             {filter === "people" && (
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">

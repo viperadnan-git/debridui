@@ -1,40 +1,23 @@
 "use client";
+
 import { useParams } from "next/navigation";
-import { memo } from "react";
-import { EmptyState } from "@/components/empty-state";
-import { MediaFooter } from "@/features/media/components/media-footer";
+import { LoadError } from "@/features/media/components/load-error";
 import { useTraktPerson } from "@/features/media/hooks/use-trakt";
-import { FilmographyTabs } from "./_components/filmography";
-import { PersonHeader } from "./_components/person-header";
+import { Filmography } from "./_components/filmography";
+import { PersonHeader, PersonHeaderSkeleton } from "./_components/person-header";
 
-const PersonPage = memo(function PersonPage() {
-    const params = useParams();
-    const slug = params.slug as string;
+export default function PersonPage() {
+    const { slug } = useParams<{ slug: string }>();
+    const { data: person, error, refetch } = useTraktPerson(slug);
 
-    const { data: person, isLoading, error } = useTraktPerson(slug);
-
-    if (error) {
-        return (
-            <div className="w-full lg:px-6 max-w-6xl mx-auto">
-                <EmptyState
-                    title={<h1>Person not found</h1>}
-                    description="The person you're looking for doesn't exist or has been removed."
-                />
-            </div>
-        );
-    }
+    if (error && !person) return <LoadError subject="person" error={error} onRetry={refetch} />;
 
     return (
-        <div className="w-full lg:px-6 max-w-6xl mx-auto">
-            <PersonHeader person={person} isLoading={isLoading} />
-
-            <div className="mt-8 mb-10 sm:mb-12">
-                <FilmographyTabs slug={slug} />
+        <div className="space-y-10 sm:space-y-12">
+            {person ? <PersonHeader person={person} /> : <PersonHeaderSkeleton />}
+            <div className="mx-auto w-full max-w-7xl space-y-10 sm:space-y-12 lg:px-4">
+                <Filmography slug={slug} person={person} />
             </div>
-
-            <MediaFooter />
         </div>
     );
-});
-
-export default PersonPage;
+}

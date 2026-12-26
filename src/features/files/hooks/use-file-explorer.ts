@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
+import { parseAsString, useQueryState } from "nuqs";
 import { useEffect, useMemo } from "react";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { useFileSort } from "@/features/files/hooks/use-file-sort";
 import { sortTorrentFiles } from "@/features/files/utils/file";
 import { usePageParam } from "@/hooks/use-page-param";
 import { ACTIVE_REFETCH_INTERVAL, IDLE_REFETCH_INTERVAL, PAGE_SIZE } from "@/lib/constants";
@@ -9,11 +10,12 @@ import { debridRetry } from "@/lib/query-client";
 
 export function useFileExplorer() {
     const { client, currentAccount } = useAuthGuaranteed();
-    const searchParams = useSearchParams();
-    const { currentPage, setPage } = usePageParam();
+    const [query] = useQueryState("q", parseAsString.withDefault(""));
+    const { currentPage: page, setPage } = usePageParam();
+    // During a search the page is that of its results
+    const currentPage = query ? 1 : page;
 
-    const sortBy = searchParams.get("sort_by") || "date";
-    const sortOrder = (searchParams.get("sort_order") as "asc" | "desc") || "desc";
+    const { sortBy, sortOrder } = useFileSort();
 
     const offset = (currentPage - 1) * PAGE_SIZE;
     const limit = PAGE_SIZE;

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { ArtPlaceholder } from "./art-placeholder";
 import { HeroCarouselSkeleton } from "./hero-carousel-skeleton";
 import { HeroLogo } from "./hero-logo";
+import { mediaKey } from "./media-tile";
 import { MediaTitle } from "./media-title";
 import { Rating } from "./rating";
 import { WatchButton } from "./watch-button";
@@ -195,9 +196,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                 onScroll={({ currentTarget: el }) => setCurrent(Math.round(el.scrollLeft / el.clientWidth))}
                 className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain outline-none scrollbar-none motion-safe:scroll-smooth">
                 {items.map((item, index) => (
-                    <div
-                        key={(item.movie ?? item.show)?.ids?.trakt ?? `hero-${index}`}
-                        className="w-full shrink-0 snap-start snap-always">
+                    <div key={mediaKey(item, index)} className="w-full shrink-0 snap-start snap-always">
                         <HeroSlide item={item} index={index} isActive={index === current} />
                     </div>
                 ))}
@@ -214,7 +213,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                     return (
                         <Button
                             variant="ghost"
-                            key={media?.ids?.trakt ?? `thumb-${index}`}
+                            key={mediaKey(item, index)}
                             onClick={() => showSlide(index)}
                             aria-label={`Show ${media?.title}`}
                             aria-current={isActive || undefined}

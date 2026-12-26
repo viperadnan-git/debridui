@@ -1,6 +1,6 @@
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getTraktList, type TraktListId } from "@/features/media/utils/lists";
-import { type TraktIdType, traktClient } from "@/lib/trakt";
+import { TraktError, type TraktIdType, traktClient } from "@/lib/trakt";
 
 // Cache duration constants
 const CACHE_DURATION = {
@@ -128,7 +128,7 @@ export function useTraktMedia({
     });
 
     if (type) {
-        return { media: direct.data, type, isLoading: direct.isLoading, error: direct.error };
+        return { media: direct.data, type, isLoading: direct.isLoading, error: direct.error, refetch: direct.refetch };
     }
 
     const result = lookup.data?.[0];
@@ -139,7 +139,8 @@ export function useTraktMedia({
         media,
         type: resolvedType,
         isLoading: lookup.isLoading,
-        error: lookup.error ?? (notFound ? new Error("Title not found") : null),
+        error: lookup.error ?? (notFound ? new TraktError("Title not found", 404) : null),
+        refetch: lookup.refetch,
     };
 }
 
