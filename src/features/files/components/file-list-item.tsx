@@ -5,6 +5,7 @@ import { memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useTouchSelect } from "@/features/files/hooks/use-touch-select";
 import type { DebridFile } from "@/lib/debrid/types";
 import { cn, formatRelativeTime, formatSize, formatSpeed } from "@/lib/utils";
 import { FileStatusBadge } from "./file-status-badge";
@@ -146,6 +147,7 @@ export const FileListItem = memo(function FileListItem({
     onToggleExpand,
     className,
 }: FileListItemProps) {
+    const touchSelect = useTouchSelect(() => onToggleSelect(isSelected !== true));
     const showProgress = !!file.progress && file.status !== "completed";
     const progressStyle = progressStyles[file.status] ?? defaultProgressStyle;
 
@@ -155,11 +157,14 @@ export const FileListItem = memo(function FileListItem({
             <div
                 data-file-id={file.id}
                 className={cn(
-                    "relative isolate flex items-center gap-1 sm:gap-2 md:gap-3 px-1 sm:px-2 md:px-4 py-1.5 sm:py-2 md:py-3 border-b border-border/50 transition-colors duration-300 bg-muted/30 data-menu-open:bg-muted/40 max-md:select-none",
+                    "relative isolate flex items-center gap-1 sm:gap-2 md:gap-3 px-1 sm:px-2 md:px-4 py-1.5 sm:py-2 md:py-3 border-b border-border/50 transition-colors duration-300 bg-muted/30 data-menu-open:bg-muted/40 max-md:select-none mobile-touch:ps-4",
                     canExpand && "cursor-pointer hover:bg-card",
+                    isSelected === "indeterminate" && "mobile-touch:bg-primary/5",
+                    isSelected === true && "mobile-touch:bg-primary/10",
                     className
                 )}
-                onClick={canExpand ? onToggleExpand : undefined}>
+                onClick={canExpand ? onToggleExpand : undefined}
+                {...touchSelect}>
                 {showProgress && file.progress! < 100 && (
                     <div
                         aria-hidden
@@ -170,7 +175,7 @@ export const FileListItem = memo(function FileListItem({
                         style={{ width: `${file.progress}%` }}
                     />
                 )}
-                <div className="shrink-0 px-1">
+                <div className="shrink-0 px-1 mobile-touch:not-focus-within:sr-only">
                     <Checkbox
                         checked={isSelected}
                         onCheckedChange={onToggleSelect}

@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
     output: "standalone",
     reactCompiler: true,
+    // Test on a phone over the LAN, e.g. http://macbook.local:3000
+    allowedDevOrigins: ["*.local"],
     env: {
         NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
     },

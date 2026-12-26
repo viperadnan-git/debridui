@@ -28,10 +28,10 @@ export function FileListHeader({
     return (
         <div
             className={cn(
-                "flex items-center gap-1 sm:gap-2 md:gap-3 px-1 sm:px-2 md:px-4 py-1 sm:py-1.5 md:py-2 border-b border-border/50 bg-muted/20 text-xs sm:text-sm font-medium text-muted-foreground",
+                "relative flex items-center gap-1 sm:gap-2 md:gap-3 px-1 sm:px-2 md:px-4 py-1 sm:py-1.5 md:py-2 border-b border-border/50 bg-muted/20 text-xs sm:text-sm font-medium text-muted-foreground mobile-touch:ps-4",
                 className
             )}>
-            <div className="shrink-0 px-1">
+            <div className="shrink-0 px-1 mobile-touch:hidden">
                 <Checkbox
                     aria-label="Select all files on this page"
                     checked={isAllSelected}
@@ -46,9 +46,10 @@ export function FileListHeader({
             </div>
 
             <div className="flex flex-1 items-center min-w-0 justify-between gap-2 pr-1 sm:pr-2">
-                <span>
-                    {selectedCount > 0 ? <span className="text-foreground">{selectedCount} Selected</span> : title}
+                <span className={cn(selectedCount > 0 && "max-md:hidden text-foreground")}>
+                    {selectedCount > 0 ? `${selectedCount} Selected` : title}
                 </span>
+                {selectedCount > 0 && <span className="md:hidden">{title}</span>}
                 {onRefresh && (
                     <Button
                         onClick={onRefresh}

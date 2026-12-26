@@ -33,7 +33,7 @@ export const createAccountSchema = accountSchema.extend({
 });
 
 export const fullAccountSchema = accountSchema.extend({
-    id: z.string().trim().min(1).default(crypto.randomUUID()),
+    id: z.string().trim().min(1),
     name: z.string().trim().min(1),
     email: z.string().trim().min(1),
     language: z.string().trim().min(1),

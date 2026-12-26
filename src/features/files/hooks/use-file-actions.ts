@@ -37,15 +37,15 @@ export async function retryTorrentsWithCleanup(client: DebridClient, accountId: 
     return results;
 }
 
-export function useFileLinkActions(fileIds: string | string[], options?: { fileName?: string }) {
+/** Takes a torrent id, or a function resolving the selected node ids */
+export function useFileLinkActions(target: string | (() => Promise<string[]>), options?: { fileName?: string }) {
     const { client, currentAccount } = useAuthGuaranteed();
-    const ids = Array.isArray(fileIds) ? fileIds : [fileIds];
 
     const fetchLinks = async () => {
-        if (Array.isArray(fileIds)) {
-            return fetchSelectedDownloadLinks(ids, client, currentAccount.id);
+        if (typeof target === "function") {
+            return fetchSelectedDownloadLinks(await target(), client, currentAccount.id);
         }
-        return fetchTorrentDownloadLinks(fileIds, client, currentAccount.id);
+        return fetchTorrentDownloadLinks(target, client, currentAccount.id);
     };
 
     const copyMutation = useToastMutation(

@@ -54,34 +54,26 @@ export function PreviewDialog() {
 
     // Keyboard navigation
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen || isSingleMode) return;
 
         const handleKeyDown = (e: KeyboardEvent) => {
             switch (e.key) {
                 case "ArrowLeft":
-                    if (!isSingleMode) {
-                        e.preventDefault();
-                        navigatePrevious();
-                        previousButtonRef.current?.focus();
-                    }
+                    e.preventDefault();
+                    navigatePrevious();
+                    previousButtonRef.current?.focus();
                     break;
                 case "ArrowRight":
-                    if (!isSingleMode) {
-                        e.preventDefault();
-                        navigateNext();
-                        nextButtonRef.current?.focus();
-                    }
-                    break;
-                case "Escape":
                     e.preventDefault();
-                    closePreview();
+                    navigateNext();
+                    nextButtonRef.current?.focus();
                     break;
             }
         };
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, isSingleMode, navigateNext, navigatePrevious, closePreview]);
+    }, [isOpen, isSingleMode, navigateNext, navigatePrevious]);
 
     const handleDownload = useCallback(() => {
         if (linkInfo) {

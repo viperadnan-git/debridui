@@ -369,6 +369,11 @@ isActive ? "scale-105" : "scale-100"
 - Selected: `ring-2 ring-primary ring-offset-1 ring-offset-background`
 - Focus: `focus-visible:ring-3 focus-visible:ring-ring/50`
 
+### Touch Selection
+
+- File explorer on phones (`mobile-touch:` variant): no checkboxes. Long-press selects, then taps toggle (`useTouchSelect`)
+- Selected rows there use `bg-primary/10`; partially selected ones use `bg-primary/5`
+
 ### Metadata
 
 - Prefer inline text with `·` separators over badges

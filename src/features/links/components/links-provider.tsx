@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { v7 as uuidv7 } from "uuid";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { WEB_DOWNLOADS_PAGE_SIZE } from "@/lib/constants";
 import type { WebDownload, WebDownloadAddResult } from "@/lib/debrid/types";
@@ -83,7 +84,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
                 for (const r of results) {
                     if (r.success) {
                         newLinks.push({
-                            id: crypto.randomUUID(),
+                            id: uuidv7(), // crypto.randomUUID is missing on plain-HTTP origins
                             name: r.name || r.link.split("/").pop() || r.link,
                             originalLink: r.link,
                             downloadLink: r.downloadLink,

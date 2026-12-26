@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useFileSelectionState, useSelectionStore } from "@/features/files/stores/selection";
-import { collectNodeIds, getTorrentFilesWithCache, processFileNodes } from "@/features/files/utils/file";
+import { loadSelectedFileNodes } from "@/features/files/utils/file";
 import type { DebridFile } from "@/lib/debrid/types";
 import { ExpandedRow } from "./expanded-row";
 import { FileListItem } from "./file-list-item";
@@ -27,11 +27,8 @@ export function FileListRow({ file, autoExpand = false }: FileListRowProps) {
             toggleFileSelection(file.id);
             return;
         }
-        // Providers that do not inline files have nothing cached until the row is expanded,
-        // so a collapsed row must fetch before its links can be selected
-        const nodes = await getTorrentFilesWithCache(file.id, client, currentAccount.id, file.files).catch(() => []);
-        const processed = processFileNodes({ fileNodes: nodes });
-        toggleFileSelection(file.id, collectNodeIds(processed), processed);
+        toggleFileSelection(file.id, useSelectionStore.getState().registeredNodesByFile.get(file.id));
+        await loadSelectedFileNodes([file], client, currentAccount.id);
     };
 
     return (

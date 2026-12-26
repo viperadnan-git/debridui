@@ -6,6 +6,7 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListPagination } from "@/components/list-pagination";
 import { useFileExplorer } from "@/features/files/hooks/use-file-explorer";
+import { TouchSelectingContext } from "@/features/files/hooks/use-touch-select";
 import { useSelectionStore } from "@/features/files/stores/selection";
 import { PAGE_SIZE } from "@/lib/constants";
 import type { DebridFile } from "@/lib/debrid/types";
@@ -126,9 +127,11 @@ export const FileExplorer = memo(function FileExplorer() {
                         {activeData.length > 0 && !isSearching && (
                             <FileContextMenu files={activeData}>
                                 <div>
-                                    {activeData.map((file) => (
-                                        <FileListRow key={file.id} file={file} autoExpand={isIdSearch} />
-                                    ))}
+                                    <TouchSelectingContext value={selectedCount > 0}>
+                                        {activeData.map((file) => (
+                                            <FileListRow key={file.id} file={file} autoExpand={isIdSearch} />
+                                        ))}
+                                    </TouchSelectingContext>
                                 </div>
                             </FileContextMenu>
                         )}
@@ -157,7 +160,11 @@ export const FileExplorer = memo(function FileExplorer() {
                     </>
                 )}
 
-                <FileSelectionBar files={activeData} />
+                <FileSelectionBar
+                    files={activeData}
+                    isAllSelected={headerCheckboxState === true}
+                    onToggleAll={() => handleSelectAll(headerCheckboxState !== true)}
+                />
             </div>
         </div>
     );

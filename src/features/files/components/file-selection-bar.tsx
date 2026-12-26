@@ -4,15 +4,20 @@ import { Copy, Download, ListMusic, Lock, LockOpen, RotateCcw, Trash2 } from "lu
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { SelectionBar, SelectionBarAction } from "@/components/selection-bar";
+import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { canAirlock, useFileLinkActions, useFileMutationActions } from "@/features/files/hooks/use-file-actions";
 import { useSelectionStore } from "@/features/files/stores/selection";
+import { loadSelectedFileNodes } from "@/features/files/utils/file";
 import type { DebridFile } from "@/lib/debrid/types";
 
 interface FileSelectionBarProps {
     files: DebridFile[];
+    isAllSelected: boolean;
+    onToggleAll: () => void;
 }
 
-export function FileSelectionBar({ files }: FileSelectionBarProps) {
+export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSelectionBarProps) {
+    const { client, currentAccount } = useAuthGuaranteed();
     const { selectedFileIds, selectedNodesByFile, registeredNodesByFile, clearAll } = useSelectionStore(
         useShallow((state) => ({
             selectedFileIds: state.selectedFileIds,
@@ -36,7 +41,18 @@ export function FileSelectionBar({ files }: FileSelectionBarProps) {
         });
     }, [selectedFileIds, selectedNodesByFile, registeredNodesByFile]);
 
-    const hasNodes = selectedNodeIdsArray.length > 0;
+    // Unfinished files have no links to load
+    const readyFiles = files.filter(
+        (f) => selectedFileIds.has(f.id) && (f.status === "completed" || f.status === "seeding")
+    );
+    const hasLinks = selectedNodeIdsArray.length > 0 || readyFiles.length > 0;
+
+    // Select all only marks files, so their links are loaded when an action needs them
+    const resolveNodeIds = async () => {
+        await loadSelectedFileNodes(readyFiles, client, currentAccount.id);
+        const { selectedNodesByFile } = useSelectionStore.getState();
+        return files.flatMap((file) => Array.from(selectedNodesByFile.get(file.id) ?? []));
+    };
 
     const { fullySelectedFiles, canRetry } = useMemo(() => {
         const fullySelectedFiles = files.filter((file) => fullySelectedFileIds.includes(file.id));
@@ -50,7 +66,7 @@ export function FileSelectionBar({ files }: FileSelectionBarProps) {
     }, [files, fullySelectedFileIds]);
 
     const { deleteMutation, retryMutation, airlockMutation, supportsAirlock } = useFileMutationActions();
-    const { copyMutation, downloadMutation, playlistMutation } = useFileLinkActions(selectedNodeIdsArray);
+    const { copyMutation, downloadMutation, playlistMutation } = useFileLinkActions(resolveNodeIds);
 
     // Toggle direction follows the selection: unlock only when every eligible file is already airlocked
     const airlockTargets = useMemo(
@@ -66,11 +82,14 @@ export function FileSelectionBar({ files }: FileSelectionBarProps) {
                 { count: fullySelectedFiles.length, unit: "file" },
             ]}
             onClear={clearAll}
+            isAllSelected={isAllSelected}
+            onToggleAll={onToggleAll}
             end={
                 (canRetry.length > 0 || airlockTargets.length > 0 || fullySelectedFiles.length > 0) && (
                     <>
                         {canRetry.length > 0 && (
                             <SelectionBarAction
+                                text="Retry"
                                 label="Retry failed"
                                 icon={RotateCcw}
                                 isPending={retryMutation.isPending}
@@ -79,6 +98,7 @@ export function FileSelectionBar({ files }: FileSelectionBarProps) {
                         )}
                         {airlockTargets.length > 0 && (
                             <SelectionBarAction
+                                text={isUnairlocking ? "Unlock" : "Airlock"}
                                 label={isUnairlocking ? "Remove from Airlock" : "Add to Airlock"}
                                 icon={isUnairlocking ? LockOpen : Lock}
                                 isPending={airlockMutation.isPending}
@@ -93,6 +113,7 @@ export function FileSelectionBar({ files }: FileSelectionBarProps) {
                         {fullySelectedFiles.length > 0 && (
                             <SelectionBarAction
                                 label="Delete"
+                                text="Delete"
                                 icon={Trash2}
                                 destructive
                                 isPending={deleteMutation.isPending}
@@ -102,9 +123,10 @@ export function FileSelectionBar({ files }: FileSelectionBarProps) {
                     </>
                 )
             }>
-            {hasNodes && (
+            {hasLinks && (
                 <>
                     <SelectionBarAction
+                        text="Copy"
                         label="Copy links"
                         icon={Copy}
                         isPending={copyMutation.isPending}
@@ -112,11 +134,13 @@ export function FileSelectionBar({ files }: FileSelectionBarProps) {
                     />
                     <SelectionBarAction
                         label="Download"
+                        text="Download"
                         icon={Download}
                         isPending={downloadMutation.isPending}
                         onClick={() => downloadMutation.mutate()}
                     />
                     <SelectionBarAction
+                        text="Playlist"
                         label="Download M3U playlist"
                         icon={ListMusic}
                         isPending={playlistMutation.isPending}

@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { toast } from "sonner";
 import { useSelectionStore } from "@/features/files/stores/selection";
 import { TRASH_SIZE_THRESHOLD } from "@/lib/constants";
 import type { DebridClient } from "@/lib/debrid/client";
@@ -172,6 +173,34 @@ export const getTorrentFilesWithCache = async (
     return cached;
 };
 
+/** Load and register nodes for selected files that have none yet, so their links are selected too */
+export async function loadSelectedFileNodes(files: DebridFile[], client: DebridClient, accountId: string) {
+    const needsNodes = ({ id }: DebridFile) => {
+        const { selectedFileIds, registeredNodesByFile } = useSelectionStore.getState();
+        return selectedFileIds.has(id) && !registeredNodesByFile.get(id)?.length;
+    };
+    let failed = 0;
+
+    await chunkedPromise({
+        promises: files.map((file) => async () => {
+            if (!needsNodes(file)) return;
+            try {
+                const nodes = await getTorrentFilesWithCache(file.id, client, accountId, file.files);
+                // Deselected, or registered by expanding the row, while loading
+                if (!needsNodes(file)) return;
+                const processed = processFileNodes({ fileNodes: nodes });
+                useSelectionStore.getState().registerFileNodes(file.id, collectNodeIds(processed), processed);
+            } catch {
+                failed++;
+            }
+        }),
+        chunkSize: 10,
+        delay: 0,
+    });
+
+    if (failed > 0) toast.error(`Couldn't load links for ${failed} file${failed === 1 ? "" : "s"}`);
+}
+
 const getDownloadLinkWithCache = async (
     fileNode: DebridFileNode,
     client: DebridClient,
@@ -224,8 +253,6 @@ export async function fetchSelectedDownloadLinks(
     client: DebridClient,
     accountId: string
 ): Promise<DebridLinkInfo[]> {
-    if (selectedFileIds.length === 0) return [];
-
     const getNodeMetadata = useSelectionStore.getState().getNodeMetadata;
 
     const results = await chunkedPromise({

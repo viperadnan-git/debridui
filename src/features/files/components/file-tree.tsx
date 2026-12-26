@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { useTouchSelect } from "@/features/files/hooks/use-touch-select";
 import { useFileSelectedNodes, useSelectionStore } from "@/features/files/stores/selection";
 import { collectFileNodes, collectNodeIds } from "@/features/files/utils/file";
 import { PreviewButton } from "@/features/preview/components/preview-button";
@@ -185,6 +186,8 @@ const VirtualizedNode = memo(function VirtualizedNode({
         [allFileIds, selectedFiles, updateNodeSelection, fileId, allNodes]
     );
 
+    const touchSelect = useTouchSelect(() => handleCheckboxChange(!isSelected));
+
     const isFile = node.type === "file";
     const fileType = isFile ? getFileType(node.name) : null;
     const canPreview = fileType === FileType.IMAGE || fileType === FileType.TEXT;
@@ -194,15 +197,19 @@ const VirtualizedNode = memo(function VirtualizedNode({
         // biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button and Checkbox are the keyboard targets
         <div
             className={cn(
-                "flex items-center gap-1 sm:gap-2 py-1 rounded-sm transition-colors duration-300 hover:bg-muted/50",
-                "text-xs sm:text-sm",
-                hasChildren && "cursor-pointer"
+                "relative flex items-center gap-1 sm:gap-2 py-1 rounded-sm transition-colors duration-300 hover:bg-muted/50",
+                "text-xs sm:text-sm mobile-touch:select-none",
+                hasChildren && "cursor-pointer",
+                isIndeterminate && "mobile-touch:bg-primary/5",
+                isSelected && "mobile-touch:bg-primary/10"
             )}
             style={{ paddingLeft: `${(depth - 1) * 12 + 8}px` }}
-            onClick={() => hasChildren && onToggleExpand(path)}>
+            onClick={() => hasChildren && onToggleExpand(path)}
+            {...touchSelect}>
             {hasChildren && (
                 <button
                     type="button"
+                    data-tap-through
                     aria-expanded={isExpanded}
                     aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name}`}
                     onClick={(e) => {
@@ -224,7 +231,7 @@ const VirtualizedNode = memo(function VirtualizedNode({
                 onCheckedChange={(checked) => handleCheckboxChange(checked === true)}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Select ${node.name}`}
-                className="size-3 sm:size-4"
+                className="size-3 sm:size-4 mobile-touch:not-focus:sr-only"
             />
 
             <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen} delayDuration={isMobile ? 0 : 2000}>

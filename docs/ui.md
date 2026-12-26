@@ -1156,7 +1156,7 @@ Faux input button that opens search dialog, or actual input field.
   <SearchIcon className="size-4" />
   <span>{placeholder}</span>
   <kbd className="ml-auto hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-border/50 bg-muted/50 px-1.5 font-mono text-xs text-muted-foreground">
-    <span className="text-xs">⌘</span>K
+    <SearchShortcut />
   </kbd>
 </button>
 

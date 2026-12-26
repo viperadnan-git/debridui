@@ -113,6 +113,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                 <>
                     {failedDownloads.length > 0 && (
                         <SelectionBarAction
+                            text="Retry"
                             label="Retry failed"
                             icon={RotateCcw}
                             isPending={loading === "retry"}
@@ -122,6 +123,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                     )}
                     {airlockTargets.length > 0 && (
                         <SelectionBarAction
+                            text={isUnairlocking ? "Unlock" : "Airlock"}
                             label={isUnairlocking ? "Remove from Airlock" : "Add to Airlock"}
                             icon={isUnairlocking ? LockOpen : Lock}
                             isPending={loading === "airlock"}
@@ -131,6 +133,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                     )}
                     <SelectionBarAction
                         label="Remove"
+                        text="Remove"
                         icon={Trash2}
                         destructive
                         isPending={loading === "delete"}
@@ -142,6 +145,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
             {readyDownloads.length > 0 && (
                 <>
                     <SelectionBarAction
+                        text="Copy"
                         label="Copy links"
                         icon={Copy}
                         isPending={loading === "copy"}
@@ -150,6 +154,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                     />
                     <SelectionBarAction
                         label="Download"
+                        text="Download"
                         icon={Download}
                         isPending={loading === "download"}
                         disabled={loading !== null}

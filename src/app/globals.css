@@ -21,6 +21,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Phones: long-press selects and checkboxes are hidden. Keep in sync with use-touch-select.ts */
+@custom-variant mobile-touch {
+    @media (width < 48rem) and (pointer: coarse) {
+        @slot;
+    }
+}
+
 :root {
     --background: oklch(0.9911 0 0);
     --foreground: oklch(0.2046 0 0);

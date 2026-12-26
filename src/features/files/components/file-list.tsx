@@ -43,8 +43,8 @@ export function FileListEmpty({ message = "No results.", className }: FileListEm
 
 function FileRowSkeleton() {
     return (
-        <div className="flex items-center gap-1 sm:gap-2 md:gap-3 px-1 sm:px-2 md:px-4 py-1.5 sm:py-2 md:py-3 border-b border-border/50">
-            <div className="shrink-0 px-1">
+        <div className="flex items-center gap-1 sm:gap-2 md:gap-3 px-1 sm:px-2 md:px-4 py-1.5 sm:py-2 md:py-3 border-b border-border/50 mobile-touch:ps-4">
+            <div className="shrink-0 px-1 mobile-touch:hidden">
                 <Skeleton className="h-4 w-4" />
             </div>
             <div className="flex-1 min-w-0 pe-2">
