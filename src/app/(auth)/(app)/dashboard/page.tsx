@@ -2,7 +2,7 @@
 
 import { Calendar, Film, Sparkles, Ticket, TrendingUp } from "lucide-react";
 import dynamic from "next/dynamic";
-import { memo, useCallback, useState } from "react";
+import { memo } from "react";
 import { ContinueWatching } from "@/features/media/components/continue-watching";
 import { HeroCarouselSkeleton } from "@/features/media/components/hero-carousel-skeleton";
 import { MediaFooter } from "@/features/media/components/media-footer";
@@ -18,10 +18,8 @@ import {
     useTraktTrendingMovies,
     useTraktTrendingShows,
 } from "@/features/media/hooks/use-trakt";
-import { SearchDialog } from "@/features/search/components/search-dialog";
 import { AddonCatalogs } from "./_components/addon-catalogs";
 import { ContentSection } from "./_components/content-section";
-import { WelcomeSection } from "./_components/welcome-section";
 
 const HeroCarousel = dynamic(
     () => import("@/features/media/components/hero-carousel").then((m) => ({ default: m.HeroCarousel })),
@@ -32,9 +30,6 @@ const HeroCarousel = dynamic(
 );
 
 const DashboardPage = memo(function DashboardPage() {
-    const [searchOpen, setSearchOpen] = useState(false);
-    const openSearch = useCallback(() => setSearchOpen(true), []);
-
     const trendingMovies = useTraktTrendingMovies(20);
     const trendingShows = useTraktTrendingShows(20);
     const popularMovies = useTraktPopularMovies(20);
@@ -53,13 +48,8 @@ const DashboardPage = memo(function DashboardPage() {
             {/* Continue Watching */}
             <ContinueWatching />
 
-            {/* Welcome Section */}
-            <WelcomeSection onSearchClick={openSearch} />
-
-            <SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
-
             {/* Content Sections with lazy loading */}
-            <div className="lg:px-6 space-y-16">
+            <div className="pt-10 lg:px-6 space-y-16">
                 {/* Addon Catalogs */}
                 <AddonCatalogs />
 

@@ -759,23 +759,6 @@ Use these templates as starting points for common section types:
 }
 ```
 
-**Hero Split Headline:**
-
-```tsx
-<div className="space-y-2">
-    <h1
-        className="text-4xl sm:text-5xl lg:text-6xl font-light animate-in fade-in-0 slide-in-from-bottom-4"
-        style={{ animationDuration: "600ms" }}>
-        {primaryText}
-    </h1>
-    <h1
-        className="text-4xl sm:text-5xl lg:text-6xl font-light text-muted-foreground animate-in fade-in-0 slide-in-from-bottom-4"
-        style={{ animationDuration: "600ms", animationDelay: "100ms", animationFillMode: "backwards" }}>
-        {secondaryText}
-    </h1>
-</div>;
-```
-
 **Hover Slide-Up Reveal:**
 
 ```tsx
@@ -1585,25 +1568,14 @@ Page load reveals use staggered timing for elegant content appearance.
 ```tsx
 // Staggered fade-in with slide
 <div
-  className="animate-in fade-in-0 slide-in-from-bottom-4"
-  style={{
-    animationDuration: "600ms",
-    animationDelay: "100ms",        // Increment: 0, 100, 200, 300ms
-    animationFillMode: "backwards"
-  }}
->
-  {content}
-</div>
-
-// Hero headline split (two-tone)
-<h1 className="text-4xl sm:text-5xl lg:text-6xl font-light animate-in fade-in-0 slide-in-from-bottom-4"
-    style={{ animationDuration: "600ms" }}>
-  Discover
-</h1>
-<h1 className="text-4xl sm:text-5xl lg:text-6xl font-light text-muted-foreground animate-in fade-in-0 slide-in-from-bottom-4"
-    style={{ animationDuration: "600ms", animationDelay: "100ms", animationFillMode: "backwards" }}>
-  & Stream
-</h1>
+    className="animate-in fade-in-0 slide-in-from-bottom-4"
+    style={{
+        animationDuration: "600ms",
+        animationDelay: "100ms", // Increment: 0, 100, 200, 300ms
+        animationFillMode: "backwards",
+    }}>
+    {content}
+</div>;
 ```
 
 **Timing Pattern:**
@@ -1614,19 +1586,14 @@ Page load reveals use staggered timing for elegant content appearance.
 - Element 4: `300ms` delay
 - Element 5: `400ms` delay
 
-### 5.4 Ken Burns Effect
+### 5.4 Media Hero
 
-Subtle zoom animation for hero carousel images.
+See `src/features/media/components/hero-carousel.tsx`.
 
-```tsx
-<div
-    className={cn(
-        "absolute inset-0 transition-transform duration-8000 ease-out",
-        isActive ? "scale-105" : "scale-100"
-    )}>
-    <img src={image} className="w-full h-full object-cover" />
-</div>;
-```
+- Wrap artwork-led heroes in `dark`: title logos are mostly white and disappear on light backgrounds
+- Landscape: backdrop with the title logo. Portrait: the poster with the same logo, edge to edge on phones (9:14, lower part faded behind the text) and uncropped over a blurred copy from `md` up
+- Keep the metadata line to a type icon, year and genres split by hairlines; score and certificate opposite the title
+- `animate-hero-progress` is the autoplay timer, so pausing the animation pauses the carousel
 
 ### 5.5 Focus States
 

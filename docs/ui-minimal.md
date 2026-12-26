@@ -321,9 +321,8 @@
 // Hover reveal
 "translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300"
 
-// Ken Burns (slow zoom)
-"transition-transform duration-8000 ease-out"
-isActive ? "scale-105" : "scale-100"
+// Media hero autoplay progress (always inside a `dark` wrapper)
+"motion-safe:animate-hero-progress"
 ```
 
 ---

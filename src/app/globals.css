@@ -198,6 +198,13 @@
     --animate-collapsible-down: collapsible-down 0.2s ease-out;
     --animate-collapsible-up: collapsible-up 0.2s ease-out;
     --animate-transfer-halt: transfer-halt 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    --animate-hero-progress: hero-progress 8s linear both;
+
+    @keyframes hero-progress {
+        from {
+            transform: scaleX(0);
+        }
+    }
 
     @keyframes transfer-halt {
         from {

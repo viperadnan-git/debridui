@@ -198,8 +198,13 @@ export function parseStreams(streams: AddonStream[], addonId: string, addonName:
  * Convert catalog metas to MediaItem format for reuse with MediaSection/MediaCard
  */
 export function catalogMetasToMediaItems(metas: CatalogMeta[]): MediaItem[] {
-    return metas.map((meta) => {
+    const seen = new Set<string>();
+    return metas.flatMap((meta) => {
         const type = meta.type === "series" ? "show" : "movie";
+        // Some addons list the same title twice, which breaks React keys
+        const key = `${type}-${meta.id}`;
+        if (seen.has(key)) return [];
+        seen.add(key);
         const media: Media = {
             title: meta.name,
             year: parseInt(meta.releaseInfo || "", 10) || undefined,
