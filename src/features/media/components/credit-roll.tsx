@@ -1,10 +1,11 @@
+import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 export interface Credit {
     role: string;
     /** One line each */
-    names: string[];
+    names: { name: string; href?: string }[];
     /** Lines to hold while the names load */
     pendingLines?: number;
 }
@@ -17,9 +18,17 @@ export function CreditRoll({ credits, className }: { credits: Credit[]; classNam
                 <div key={role} className="grid grid-cols-[var(--credit-axis,40%)_minmax(0,1fr)] gap-x-4">
                     <dt className="text-right text-muted-foreground">{role}</dt>
                     <dd className="font-medium">
-                        {names.map((name) => (
+                        {names.map(({ name, href }) => (
                             <span key={name} className="block first-letter:uppercase">
-                                {name}
+                                {href ? (
+                                    <Link
+                                        href={href}
+                                        className="rounded-sm underline-offset-4 hover:underline focus-ring">
+                                        {name}
+                                    </Link>
+                                ) : (
+                                    name
+                                )}
                             </span>
                         ))}
                         {Array.from({ length: pendingLines }, (_, i) => (

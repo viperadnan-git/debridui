@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTraktNextEpisode, useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
 import { getBackdropUrl, getPosterUrl } from "@/lib/media/images";
-import type { TraktMedia } from "@/lib/trakt";
+import type { TraktMedia, TraktPerson } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
 import { ArtPlaceholder } from "./art-placeholder";
 import { CreditRoll } from "./credit-roll";
@@ -31,7 +31,7 @@ function HeroFrame({ art, children }: { art: ReactNode; children: ReactNode }) {
     return (
         <div className="dark relative -mx-4 -mt-[calc(var(--page-top)+var(--header-h))] bg-background text-foreground">
             {art}
-            <div className="relative mx-auto flex max-w-7xl flex-col justify-end px-4 pb-2 portrait:pt-[78vw] md:portrait:pt-[64vw] landscape:min-h-[80svh] landscape:pt-24 landscape:pb-8 lg:px-8">
+            <div className="relative mx-auto flex max-w-328 flex-col justify-end px-4 pb-2 portrait:pt-[78vw] md:portrait:pt-[64vw] landscape:min-h-[80svh] landscape:pt-24 landscape:pb-8 lg:px-8">
                 {children}
             </div>
         </div>
@@ -87,8 +87,13 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
     const imdbId = media.ids?.imdb;
     const trailerId = getYouTubeId(media.trailer);
 
-    const names = (list?: { person: { name: string } }[]) =>
-        list?.slice(0, 3).map((member) => member.person.name) ?? [];
+    const isFinished = media.status === "ended" || media.status === "canceled";
+
+    const names = (list?: { person: TraktPerson }[]) =>
+        list?.slice(0, 3).map(({ person }) => ({
+            name: person.name,
+            href: `/people/${person.ids.slug || person.ids.trakt}`,
+        })) ?? [];
     const credits = [
         { role: "Starring", names: names(people?.cast), pendingLines: peoplePending ? 3 : 0 },
         {
@@ -100,7 +105,10 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
             ),
             pendingLines: peoplePending ? 1 : 0,
         },
-        { role: "Genres", names: media.genres?.slice(0, 2).map((genre) => genre.replaceAll("-", " ")) ?? [] },
+        {
+            role: "Genres",
+            names: media.genres?.slice(0, 2).map((genre) => ({ name: genre.replaceAll("-", " ") })) ?? [],
+        },
     ].filter((credit) => credit.names.length || credit.pendingLines);
 
     return (
@@ -132,7 +140,7 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                         <MediaTitle media={media} as="h1" />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm font-medium tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm font-medium tabular-nums sm:gap-x-3">
                         {media.year && <span>{media.year}</span>}
                         {/* Held back until the IMDb answer is in, so the score never changes on screen */}
                         <Rating
@@ -147,10 +155,13 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                             </span>
                         )}
                         {type === "show" && !!media.aired_episodes && <span>{media.aired_episodes} episodes</span>}
+                        {type === "show" && isFinished && (
+                            <span className="text-muted-foreground capitalize">{media.status}</span>
+                        )}
                         {media.certification && <Badge variant="outline">{media.certification}</Badge>}
                     </div>
 
-                    {type === "show" && <NextEpisode mediaId={mediaId} status={media.status} />}
+                    {type === "show" && !isFinished && <NextEpisode mediaId={mediaId} status={media.status} />}
 
                     <div className="flex gap-3">
                         {imdbId &&

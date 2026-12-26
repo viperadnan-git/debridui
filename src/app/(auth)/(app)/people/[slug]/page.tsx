@@ -28,11 +28,11 @@ const PersonPage = memo(function PersonPage() {
         <div className="w-full lg:px-6 max-w-6xl mx-auto">
             <PersonHeader person={person} isLoading={isLoading} />
 
-            <div className="mt-8">
+            <div className="mt-8 mb-10 sm:mb-12">
                 <FilmographyTabs slug={slug} />
             </div>
 
-            <MediaFooter className="py-12 mt-8 border-t border-border/50" />
+            <MediaFooter />
         </div>
     );
 });

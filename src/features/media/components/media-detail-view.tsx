@@ -71,7 +71,7 @@ function MediaDetails({ media, mediaId, type }: MediaDetailsProps) {
                     isLoading={relatedLoading}
                 />
                 {media && <MediaAbout media={media} mediaId={mediaId} type={type} />}
-                <MediaFooter className="pb-6" />
+                <MediaFooter />
             </div>
         </div>
     );

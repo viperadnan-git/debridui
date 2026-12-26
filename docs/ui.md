@@ -94,8 +94,8 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 - Home shows every addon catalog first, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them. A heading ends with a faint film or series icon (`type`), without the addon's name.
 - Every Home card is `space-y-2 py-1`, with text on one line each (`truncate`). Don't reserve a second title line: when it is empty, the gap to the next row looks bigger.
 - A Trakt row's heading links to the whole list at `/discover/<id>`. Lists are defined once in `src/features/media/utils/lists.ts`, and drawn by `MediaGrid`, which asks for more as the end comes near.
-- Every score is drawn by `Rating`: the IMDb one with its logo where the data has it, else the Trakt one with a star. Pass it `imdb` wherever there is a title. Movie and show pages may request ratings, as they show everything about a title. Nothing else may: lists use the score they came with, which is IMDb's only in addon catalogs.
-- People are round and titles are rectangular: `PersonCard` wherever a person is a link, with centred text.
+- Every score outside About is drawn by `Rating`: the IMDb one with its logo where the data has it, else the Trakt one with a star. Pass it `imdb` wherever there is a title. Movie and show pages may request ratings, as they show everything about a title. Nothing else may: lists use the score they came with, which is IMDb's only in addon catalogs.
+- People are round and titles are rectangular: `PersonCard` wherever a person is a link, with centred text. Only the credits in the hero and About are text links.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
 - Anything on top of artwork sits in a `dark` wrapper: title logos are mostly white.
 
@@ -111,6 +111,7 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 `src/features/media/components/media-header.tsx`
 
 - The play button says what it will play: the file for a film, the episode for a show. Take the film's file from `selectBestSource`, the same choice Play makes.
+- About (`media-about.tsx`) is one `Card`: who made it and the scores, then the facts and links. Each score has the logo of its site, from a CDN (`LOGOS`), and links there.
 - A show opens at the season in the URL, else the one being watched (`pickSeason`).
 
 ### Search page
