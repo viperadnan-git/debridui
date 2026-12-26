@@ -8,6 +8,7 @@ import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useSelectionStore } from "@/features/files/stores/selection";
 import { collectNodeIds, processFileNodes } from "@/features/files/utils/file";
 import type { DebridFile, DebridNode } from "@/lib/debrid/types";
+import { debridRetry } from "@/lib/query-client";
 import { useSettingsStore } from "@/stores/settings";
 
 // Dynamic import for FileTree to reduce initial bundle size (~403 lines)
@@ -38,6 +39,7 @@ export function ExpandedRow({ file }: ExpandedRowProps) {
     } = useQuery<DebridNode[]>({
         queryKey: [currentAccount.id, "getTorrentFiles", file.id],
         queryFn: () => client.getTorrentFiles(file.id),
+        retry: debridRetry(),
         // Must match canExpand in FileListRow, or an expandable row can have no way to load files
         enabled: (file.status === "completed" || file.status === "seeding") && !file.files,
     });

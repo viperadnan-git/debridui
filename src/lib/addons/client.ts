@@ -50,16 +50,11 @@ export class AddonClient {
      * Make HTTP request with proper error handling
      */
     private async makeRequest<T>(url: string): Promise<T> {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.timeout);
-
         try {
             const response = await fetch(url, {
                 headers: this.getHeaders(),
-                signal: controller.signal,
+                signal: AbortSignal.timeout(this.timeout),
             });
-
-            clearTimeout(timeoutId);
 
             if (!response.ok) {
                 throw new AddonError(`HTTP ${response.status}: ${response.statusText}`, response.status);
@@ -73,14 +68,12 @@ export class AddonClient {
             const data = (await response.json()) as T;
             return data;
         } catch (error) {
-            clearTimeout(timeoutId);
-
             if (error instanceof AddonError) {
                 throw error;
             }
 
             if (error instanceof Error) {
-                if (error.name === "AbortError") {
+                if (error.name === "TimeoutError") {
                     throw new AddonError(`Request timeout after ${this.timeout}ms`);
                 }
                 throw new AddonError(`Network error: ${error.message}`);
@@ -190,25 +183,18 @@ export class AddonClient {
      * Fetch URL with redirect handling (for URL-only streams)
      */
     async fetchUrlWithRedirect(url: string): Promise<string> {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), this.timeout);
-
         try {
             const response = await fetch(url, {
                 method: "GET",
                 redirect: "follow",
-                signal: controller.signal,
+                signal: AbortSignal.timeout(this.timeout),
             });
-
-            clearTimeout(timeoutId);
 
             // Return final URL after redirects
             return response.url;
         } catch (error) {
-            clearTimeout(timeoutId);
-
             if (error instanceof Error) {
-                if (error.name === "AbortError") {
+                if (error.name === "TimeoutError") {
                     throw new AddonError(`Request timeout after ${this.timeout}ms`);
                 }
                 throw new AddonError(`Failed to fetch URL: ${error.message}`);

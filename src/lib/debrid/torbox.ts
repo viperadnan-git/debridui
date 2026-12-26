@@ -23,29 +23,6 @@ import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
 import { buildTree } from "./tree";
 
-export interface TorBoxSearchResult {
-    hash: string;
-    raw_title: string;
-    title: string;
-    magnet: string;
-    last_known_seeders: number;
-    last_known_peers: number;
-    size: number;
-    files: number;
-    type: string;
-    age: string;
-    cached: boolean;
-}
-
-interface TorBoxSearchResponse {
-    success: boolean;
-    message: string;
-    data: {
-        metadata: null;
-        torrents: TorBoxSearchResult[];
-    };
-}
-
 interface TorBoxCachedTorrent {
     name: string;
     size: number;
@@ -268,24 +245,11 @@ export default class TorBoxClient extends BaseClient {
             return (await this.getTorrentList({ limit: 100 })).files;
         }
 
-        const results: DebridFile[] = [];
-        let offset = 0;
-        const limit = 100;
-        const maxResults = 100;
-        const maxPages = 10;
-
-        for (let page = 0; page < maxPages && results.length < maxResults; page++) {
-            const { files, hasMore } = await this.getTorrentList({ offset, limit });
-            const matches = files.filter((file) => file.name.toLowerCase().includes(searchQuery.toLowerCase()));
-            results.push(...matches);
-
-            if (!hasMore || results.length >= maxResults) {
-                break;
-            }
-            offset += limit;
-        }
-
-        return results.slice(0, maxResults);
+        // The API rejects queries over 200 characters or 10 different words
+        const query = [...new Set(searchQuery.trim().slice(0, 200).split(/\s+/))].slice(0, 10).join(" ");
+        const params = new URLSearchParams({ query, type: "torrent", files: "true", limit: "100" });
+        const torrents = await this.makeRequest<TorBoxTorrent[]>(`/downloads/search?${params}`);
+        return torrents.map((torrent) => this.mapToDebridFile(torrent));
     }
 
     async findTorrentById(torrentId: string): Promise<DebridFile | null> {
@@ -541,26 +505,6 @@ export default class TorBoxClient extends BaseClient {
             filename: found[hash]?.name ?? "",
             filesize: String(found[hash]?.size ?? 0),
         }));
-    }
-
-    async searchTorrents(query: string): Promise<TorBoxSearchResult[]> {
-        const searchApiUrl = getProxyUrl(`https://search-api.torbox.app/torrents/search/${encodeURIComponent(query)}`);
-
-        const params = new URLSearchParams({
-            check_cache: "true",
-            check_owned: "true",
-            search_user_engines: "true",
-        });
-
-        const response = await fetch(`${searchApiUrl}?${params}`, {
-            headers: {
-                Authorization: `Bearer ${this.account.apiKey}`,
-                "User-Agent": USER_AGENT,
-            },
-        });
-
-        const data = await TorBoxClient.validateResponse<TorBoxSearchResponse["data"]>(response);
-        return data.data?.torrents || [];
     }
 
     async addWebDownloads(links: string[]): Promise<WebDownloadAddResult[]> {

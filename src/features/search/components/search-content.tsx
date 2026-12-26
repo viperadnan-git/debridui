@@ -65,11 +65,11 @@ export function SearchContent({
     }, [query, syncQueryParam]);
 
     const search = useSearchLogic({ query: debouncedQuery, enabled: true });
-    const { linkedResult, fileResults, traktResults, sourceResults } = search;
+    const { linkedResult, fileResults, traktResults } = search;
     // Remounts the results whenever their composition changes, so cmdk re-registers items in DOM order.
     // Without this, items registered earlier (e.g. trakt) keep "first" status even after files
     // mount above them, and cmdk navigates by registration order, not DOM order.
-    const listKey = `${debouncedQuery}:${!!linkedResult}:${!!fileResults?.length}:${!!traktResults?.length}:${!!sourceResults?.length}`;
+    const listKey = `${debouncedQuery}:${!!linkedResult}:${!!fileResults?.length}:${!!traktResults?.length}`;
 
     // cmdk loses its highlight in that remount, and Enter would do nothing
     // biome-ignore lint/correctness/useExhaustiveDependencies: runs for each new list
@@ -79,7 +79,7 @@ export function SearchContent({
         onHighlight?.(list.querySelector("[cmdk-item]")?.getAttribute("data-value") ?? "");
     }, [listKey, onHighlight]);
 
-    const isBusyLoading = search.isFileSearching || search.isTraktSearching || search.isSourceSearching;
+    const isBusyLoading = search.isFileSearching || search.isTraktSearching;
 
     const handleFileSelect = useCallback(
         (file: DebridFile) => {

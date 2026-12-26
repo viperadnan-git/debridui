@@ -119,6 +119,7 @@ export default {
             for (let i = 0; i < CORS_STRIP.length; i++) rh.delete(CORS_STRIP[i]);
             rh.set("Access-Control-Allow-Origin", allowOrigin);
             rh.set("Access-Control-Allow-Methods", METHODS);
+            rh.set("Access-Control-Expose-Headers", "*");
             rh.set("Vary", "Origin");
 
             return new Response(upstream.body, {

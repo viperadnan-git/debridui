@@ -7,6 +7,7 @@ import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { usePageParam } from "@/hooks/use-page-param";
 import { WEB_DOWNLOADS_PAGE_SIZE } from "@/lib/constants";
 import type { WebDownload, WebDownloadAddResult } from "@/lib/debrid/types";
+import { debridRetry } from "@/lib/query-client";
 
 interface LinksContextValue {
     downloads: WebDownload[];
@@ -43,6 +44,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
     const listQuery = useQuery({
         queryKey: listKey,
         queryFn: () => client.getWebDownloadList({ offset, limit: WEB_DOWNLOADS_PAGE_SIZE }),
+        retry: debridRetry(),
         refetchInterval: client.refreshInterval,
     });
 

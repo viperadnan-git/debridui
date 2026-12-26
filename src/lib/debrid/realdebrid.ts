@@ -142,7 +142,12 @@ export default class RealDebridClient extends BaseClient {
         }
 
         if (response.status === 429) {
-            throw new DebridRateLimitError("Rate limit exceeded", AccountType.REALDEBRID);
+            const retryAfter = response.headers.get("Retry-After");
+            throw new DebridRateLimitError(
+                "Rate limit exceeded",
+                AccountType.REALDEBRID,
+                retryAfter ? parseInt(retryAfter, 10) : undefined
+            );
         }
 
         let data: T | RDApiError;

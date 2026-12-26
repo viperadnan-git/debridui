@@ -46,7 +46,7 @@ interface SourcesProps {
 
 const SLOT = "h-8 min-w-24 shrink-0";
 
-export function AddSourceButton({ magnet, url, className }: { magnet?: string; url?: string; className?: string }) {
+function AddSourceButton({ magnet, url, className }: { magnet?: string; url?: string; className?: string }) {
     const { client } = useAuthGuaranteed();
     const router = useRouter();
     const [status, setStatus] = useState<"added" | "cached" | "loading" | "removing" | null>(null);

@@ -5,6 +5,7 @@ import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { sortTorrentFiles } from "@/features/files/utils/file";
 import { usePageParam } from "@/hooks/use-page-param";
 import { ACTIVE_REFETCH_INTERVAL, IDLE_REFETCH_INTERVAL, PAGE_SIZE } from "@/lib/constants";
+import { debridRetry } from "@/lib/query-client";
 
 export function useFileExplorer() {
     const { client, currentAccount } = useAuthGuaranteed();
@@ -20,6 +21,7 @@ export function useFileExplorer() {
     const { data, isLoading, isError, refetch, isRefetching, isFetching } = useQuery({
         queryKey: [currentAccount.id, "getTorrentList", currentPage, sortBy, sortOrder],
         queryFn: () => client.getTorrentList({ offset, limit }),
+        retry: debridRetry(),
         refetchInterval: (query) => {
             const busy = query.state.data?.files.some((f) => f.status !== "completed" && f.status !== "seeding");
             return busy ? ACTIVE_REFETCH_INTERVAL : IDLE_REFETCH_INTERVAL;

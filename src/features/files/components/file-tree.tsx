@@ -18,6 +18,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useTouchSelect } from "@/hooks/use-touch-select";
 import type { DebridFileNode, DebridLinkInfo, DebridNode } from "@/lib/debrid/types";
 import { openInPlayer } from "@/lib/media/player";
+import { debridRetry } from "@/lib/query-client";
 import { MediaPlayer } from "@/lib/schemas";
 import { cn, copyLinksToClipboard, downloadLinks, formatSize, getFileType } from "@/lib/utils";
 import { getDownloadLinkCacheKey } from "@/lib/utils/cache-keys";
@@ -86,6 +87,7 @@ const FileActionButton = memo(function FileActionButton({
     const { data: linkInfo, refetch } = useQuery({
         queryKey: getDownloadLinkCacheKey(currentAccount.id, node.id, false),
         queryFn: () => client.getDownloadLink({ fileNode: node }),
+        retry: debridRetry(),
         enabled: false,
         gcTime: downloadLinkMaxAge,
     });

@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { usePreviewStore } from "@/features/preview/stores/preview";
 import type { DebridFileNode } from "@/lib/debrid/types";
+import { debridRetry } from "@/lib/query-client";
 import { downloadLinks, formatSize, getFileType } from "@/lib/utils";
 import { getDownloadLinkCacheKey } from "@/lib/utils/cache-keys";
 import { useSettingsStore } from "@/stores/settings";
@@ -50,6 +51,7 @@ export function PreviewDialog() {
     const { data: linkInfo, isLoading } = useQuery({
         queryKey: getDownloadLinkCacheKey(currentAccount.id, currentFile?.id || "", true),
         queryFn: () => client.getDownloadLink({ fileNode: currentFile!, resolve: true }),
+        retry: debridRetry(),
         enabled: isOpen && !isSingleMode && !!currentFile?.id,
         gcTime: downloadLinkMaxAge,
     });

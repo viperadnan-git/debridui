@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import { SearchFileItem } from "./search-file-item";
 import { SearchHistorySection } from "./search-history-section";
 import { SearchMediaItem } from "./search-media-item";
-import { SearchSourceItem } from "./search-source-item";
 
 interface SearchResultsProps {
     query: string;
@@ -32,16 +31,14 @@ function PageSectionHeader({
     count,
     detail,
     loading,
-    className,
 }: {
     label: string;
     count?: number;
     detail?: string;
     loading?: boolean;
-    className?: string;
 }) {
     return (
-        <div className={cn("flex items-center gap-2", className)}>
+        <div className="flex items-center gap-2">
             <h2 className="text-sm font-medium">{label}</h2>
             {detail ? <span className="text-xs text-muted-foreground">· {detail}</span> : null}
             {loading ? (
@@ -100,12 +97,10 @@ export function SearchResults({
         linkedSource,
         fileResults = [],
         traktResults = [],
-        sourceResults = [],
         isTraktSearching,
         isSettled,
         hasFileResults,
         hasTraktResults,
-        hasSourceResults,
         hasAnyResults,
         totalCount,
     } = search;
@@ -207,22 +202,6 @@ export function SearchResults({
                 </CommandList>
             ) : (
                 options
-            )}
-
-            {/* Sources */}
-            {hasSourceResults && (
-                <section className={isModal ? "space-y-2 px-1.5" : "space-y-4 sm:space-y-5"}>
-                    <PageSectionHeader
-                        label="Sources"
-                        count={sourceResults.length}
-                        className={isModal ? "px-3" : undefined}
-                    />
-                    <div className={listClass}>
-                        {sourceResults.map((result) => (
-                            <SearchSourceItem key={result.hash} result={result} />
-                        ))}
-                    </div>
-                </section>
             )}
 
             {/* Summary footer */}

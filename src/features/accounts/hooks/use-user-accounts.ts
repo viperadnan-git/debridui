@@ -3,6 +3,7 @@ import { addUserAccount, getUserAccounts, removeUserAccount } from "@/features/a
 import { useToastMutation } from "@/hooks/use-toast-mutation";
 import type { UserAccount } from "@/lib/db/schema";
 import { getClient } from "@/lib/debrid/client";
+import { debridRetry } from "@/lib/query-client";
 import type { AccountType } from "@/lib/schemas";
 
 export const USER_ACCOUNTS_KEY = ["user-accounts"];
@@ -93,7 +94,7 @@ export function useDebridUserInfo(account: UserAccount | null) {
         },
         enabled: !!accountId && !!accountType && !!accountApiKey,
         staleTime: 24 * 60 * 60 * 1000, // 24 hours
-        retry: 1,
+        retry: debridRetry(1),
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
     });

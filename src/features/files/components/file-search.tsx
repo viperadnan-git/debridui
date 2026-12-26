@@ -7,6 +7,7 @@ import { memo, useEffect, useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import type { DebridFile } from "@/lib/debrid/types";
+import { debridRetry } from "@/lib/query-client";
 
 interface FileSearchProps {
     onSearchResults: (results: DebridFile[] | null, isSearching: boolean) => void;
@@ -35,6 +36,7 @@ export const FileSearch = memo(function FileSearch({ onSearchResults }: FileSear
         },
         enabled: !!queryParam,
         staleTime: 5_000,
+        retry: debridRetry(),
     });
 
     // Update URL when search query changes
