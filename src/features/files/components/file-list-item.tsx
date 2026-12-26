@@ -1,11 +1,11 @@
 "use client";
 
-import { LockIcon } from "@phosphor-icons/react";
-import { memo } from "react";
+import { CaretDownIcon, LockIcon } from "@phosphor-icons/react";
+import { memo, useContext } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useTouchSelect } from "@/features/files/hooks/use-touch-select";
+import { TouchSelectingContext, useTouchSelect } from "@/features/files/hooks/use-touch-select";
 import type { DebridFile } from "@/lib/debrid/types";
 import { cn, formatRelativeTime, formatSize, formatSpeed } from "@/lib/utils";
 import { FileStatusBadge } from "./file-status-badge";
@@ -14,7 +14,6 @@ interface FileListItemProps {
     file: DebridFile;
     isSelected: boolean | "indeterminate";
     canExpand: boolean;
-    isExpanded: boolean;
     /** `range` when Shift is held: everything since the last toggled row follows this one */
     onToggleSelect: (range: boolean) => void;
     onToggleExpand: () => void;
@@ -137,12 +136,12 @@ export const FileListItem = memo(function FileListItem({
     file,
     isSelected,
     canExpand,
-    isExpanded,
     onToggleSelect,
     onToggleExpand,
     className,
 }: FileListItemProps) {
     const touchSelect = useTouchSelect(() => onToggleSelect(false));
+    const selecting = useContext(TouchSelectingContext);
     const showProgress = !!file.progress && file.status !== "completed";
     const progressStyle = file.status === "paused" ? PAUSED_PROGRESS : ACTIVE_PROGRESS;
 
@@ -155,9 +154,8 @@ export const FileListItem = memo(function FileListItem({
                     FILE_ROW,
                     "relative isolate border-b border-border/50 transition-colors duration-200 data-menu-open:bg-foreground/5 max-md:select-none",
                     canExpand && "cursor-pointer hover:bg-foreground/5",
-                    isExpanded && "bg-secondary hover:bg-secondary",
-                    isSelected === "indeterminate" && "bg-brand/5",
-                    isSelected === true && "bg-brand/10 hover:bg-brand/15",
+                    isSelected === "indeterminate" && "mobile-touch:bg-brand/5",
+                    isSelected === true && "mobile-touch:bg-brand/10",
                     className
                 )}
                 // Shift-click would also select the text in between
@@ -199,11 +197,7 @@ export const FileListItem = memo(function FileListItem({
                             {canExpand ? (
                                 <CollapsibleTrigger
                                     title={file.name}
-                                    // Closed rows all stay one height; opening one shows its full name
-                                    className={cn(
-                                        "cursor-pointer text-start text-sm/5 font-medium",
-                                        isExpanded ? "wrap-anywhere" : "truncate"
-                                    )}>
+                                    className="cursor-pointer truncate text-start text-sm/5 font-medium">
                                     {file.name}
                                 </CollapsibleTrigger>
                             ) : (
@@ -252,6 +246,19 @@ export const FileListItem = memo(function FileListItem({
                         </div>
                     </div>
                 </div>
+
+                {/* While taps select, this is what opens the row */}
+                {selecting && canExpand && (
+                    <CollapsibleTrigger
+                        data-tap-through
+                        aria-label={`Files in ${file.name}`}
+                        className="-my-1.5 -mr-3 -ml-2.5 hidden w-11 shrink-0 items-center justify-center self-stretch text-muted-foreground mobile-touch:flex">
+                        <CaretDownIcon
+                            weight="bold"
+                            className="size-4 transition-transform duration-200 in-data-panel-open:rotate-180"
+                        />
+                    </CollapsibleTrigger>
+                )}
             </div>
         </>
     );

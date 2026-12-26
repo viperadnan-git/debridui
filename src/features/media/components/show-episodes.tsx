@@ -5,8 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 import { memo, useCallback, useMemo, useState } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
+import { Badge } from "@/components/ui/badge";
 import { ItemGroup } from "@/components/ui/item";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaybackHistory } from "@/features/media/hooks/use-playback-history";
 import { useTMDBEpisodeGroupDetails, useTMDBSeriesEpisodeGroups } from "@/features/media/hooks/use-tmdb";
@@ -25,6 +27,32 @@ interface ShowEpisodesProps {
 
 const seasonName = (number: number) => (number === 0 ? "Specials" : `Season ${number}`);
 
+function EpisodesHeading({ count, isLoading, season }: { count?: number; isLoading?: boolean; season?: TraktSeason }) {
+    return (
+        <div className="flex items-center gap-2.5 tabular-nums">
+            <SectionDivider label="Episodes" />
+            {count ? (
+                <Badge variant="secondary">{count}</Badge>
+            ) : (
+                isLoading && <Skeleton className="h-5 w-8 rounded-full" />
+            )}
+            <div className="ml-auto flex items-center gap-2.5 text-sm text-muted-foreground">
+                {season?.first_aired && <span>{formatYear(season.first_aired)}</span>}
+                {season?.first_aired && !!season.rating && (
+                    <Separator orientation="vertical" className="h-3.5 data-vertical:self-center" />
+                )}
+                {!!season?.rating && (
+                    <span className="flex items-center gap-1">
+                        <StarIcon className="size-3.5 fill-brand text-brand" aria-hidden />
+                        <span className="sr-only">Season rating</span>
+                        {season.rating.toFixed(1)}
+                    </span>
+                )}
+            </div>
+        </div>
+    );
+}
+
 function EpisodeList({
     episodes,
     imdbId,
@@ -38,7 +66,7 @@ function EpisodeList({
     const last = history?.find((entry) => entry.imdbId === imdbId);
 
     return (
-        <ItemGroup className="-mx-4 animate-in gap-1 fade-in-0 duration-300">
+        <ItemGroup className="-mx-4 w-auto animate-in gap-1 fade-in-0 duration-300">
             {episodes.map((episode) => (
                 <EpisodeCard
                     key={episode.ids.tmdb}
@@ -54,15 +82,12 @@ function EpisodeList({
 
 function EpisodeListSkeleton({ count = 10 }: { count?: number }) {
     return (
-        <>
-            <Skeleton className="h-5 w-40" />
-            <div className="-mx-4 flex flex-col gap-1">
-                {Array.from({ length: count }, (_, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                    <EpisodeSkeleton key={i} />
-                ))}
-            </div>
-        </>
+        <div className="-mx-4 flex flex-col gap-1">
+            {Array.from({ length: count }, (_, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
+                <EpisodeSkeleton key={i} />
+            ))}
+        </div>
     );
 }
 
@@ -104,31 +129,24 @@ const EpisodesSection = memo(function EpisodesSection({
     season?: TraktSeason;
     mediaId: string;
     media: TraktMedia;
-}): React.ReactElement | null {
+}) {
     const { data: episodes, isLoading } = useTraktShowEpisodes(mediaId, selectedSeason);
-
-    if (isLoading) return <EpisodeListSkeleton count={Math.min(season?.episode_count || 10, 20)} />;
-    if (!episodes?.length) return null;
 
     return (
         <>
-            <p className="flex items-center gap-x-3 text-sm text-muted-foreground tabular-nums">
-                <span>{episodes.length === 1 ? "1 episode" : `${episodes.length} episodes`}</span>
-                {season?.first_aired && <span>{formatYear(season.first_aired)}</span>}
-                {!!season?.rating && (
-                    <span className="flex items-center gap-1">
-                        <StarIcon className="size-3.5 fill-brand text-brand" aria-hidden />
-                        <span className="sr-only">Season rating</span>
-                        {season.rating.toFixed(1)}
-                    </span>
-                )}
-            </p>
-            <EpisodeList
-                key={selectedSeason}
-                episodes={episodes.map((ep) => ({ ...ep, season: selectedSeason }))}
-                imdbId={media.ids?.imdb}
-                showMedia={media}
-            />
+            <EpisodesHeading count={episodes?.length ?? season?.episode_count} isLoading={isLoading} season={season} />
+            {isLoading ? (
+                <EpisodeListSkeleton count={Math.min(season?.episode_count || 10, 20)} />
+            ) : (
+                !!episodes?.length && (
+                    <EpisodeList
+                        key={selectedSeason}
+                        episodes={episodes.map((ep) => ({ ...ep, season: selectedSeason }))}
+                        imdbId={media.ids?.imdb}
+                        showMedia={media}
+                    />
+                )
+            )}
         </>
     );
 });
@@ -168,6 +186,8 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
         (group: string) => {
             setSelectedGroup(group);
             setSelectedGroupIndex(0);
+            // The menu sits under the list, which starts over
+            document.getElementById("seasons")?.scrollIntoView();
             const params = new URLSearchParams(searchParams.toString());
             if (group === "default") {
                 params.delete("group");
@@ -218,29 +238,6 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
 
     return (
         <section id="seasons" className="space-y-4 scroll-mt-16">
-            <div className="flex min-h-8 items-center justify-between gap-4">
-                <SectionDivider label="Episodes" />
-                {(selectedGroup !== "default" || !!episodeGroups?.results?.length) && (
-                    <Select
-                        items={groupItems}
-                        value={selectedGroup}
-                        onValueChange={(value) => value && handleGroupChange(value)}>
-                        <SelectTrigger size="sm" className="max-w-48" aria-label="Episode order">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectGroup>
-                                {groupItems.map(({ value, label }) => (
-                                    <SelectItem key={value} value={value}>
-                                        {label}
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                )}
-            </div>
-
             {selectedGroup === "default" ? (
                 <>
                     {seasonsLoading || isPicking ? (
@@ -266,12 +263,16 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
                             media={media}
                         />
                     ) : (
-                        <EpisodeListSkeleton />
+                        <>
+                            <EpisodesHeading isLoading />
+                            <EpisodeListSkeleton />
+                        </>
                     )}
                 </>
             ) : !filteredGroups ? (
                 <>
                     <PickerSkeleton />
+                    <EpisodesHeading isLoading />
                     <EpisodeListSkeleton />
                 </>
             ) : (
@@ -286,6 +287,7 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
                             onValueChange={(index) => handleGroupIndexChange(Number(index))}
                         />
                     )}
+                    <EpisodesHeading count={groupEpisodes?.length} />
                     {media && groupEpisodes && (
                         <EpisodeList
                             key={selectedGroupIndex}
@@ -295,6 +297,26 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
                         />
                     )}
                 </>
+            )}
+
+            {(selectedGroup !== "default" || !!episodeGroups?.results?.length) && (
+                <Select
+                    items={groupItems}
+                    value={selectedGroup}
+                    onValueChange={(value) => value && handleGroupChange(value)}>
+                    <SelectTrigger size="sm" className="ml-auto max-w-48" aria-label="Episode order">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectGroup>
+                            {groupItems.map(({ value, label }) => (
+                                <SelectItem key={value} value={value}>
+                                    {label}
+                                </SelectItem>
+                            ))}
+                        </SelectGroup>
+                    </SelectContent>
+                </Select>
             )}
         </section>
     );

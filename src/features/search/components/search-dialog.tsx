@@ -20,7 +20,7 @@ export function SearchDialog({ open, onOpenChange }: SearchDialogProps) {
             open={open}
             onOpenChange={onOpenChange}
             className="w-11/12 sm:w-5/6 sm:max-w-none md:max-w-2xl lg:max-w-4xl p-0">
-            <Command shouldFilter={false} value={highlighted} onValueChange={setHighlighted}>
+            <Command label="Search" shouldFilter={false} value={highlighted} onValueChange={setHighlighted}>
                 <SearchContent variant="modal" onClose={handleClose} onHighlight={setHighlighted} />
             </Command>
         </CommandDialog>

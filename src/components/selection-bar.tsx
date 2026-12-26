@@ -57,14 +57,15 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, chi
                         {visible && `${summaryText.join(" and ")} selected`}
                     </p>
 
-                    <div className="flex h-12 items-center gap-1 px-2 md:contents">
+                    {/* On phones both ends line up with the list rows above, and touch areas reach 44px */}
+                    <div className="flex h-12 items-center gap-1 pl-0.5 md:contents">
                         <Button
                             variant="ghost"
                             size="icon"
                             title="Clear selection"
                             aria-label="Clear selection"
                             onClick={onClear}
-                            className="text-muted-foreground">
+                            className="relative text-muted-foreground max-md:after:absolute max-md:after:-inset-1.5">
                             <XIcon weight="bold" />
                         </Button>
                         <p className="flex items-baseline gap-2 whitespace-nowrap tabular-nums md:mr-3">
@@ -74,7 +75,11 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, chi
                             )}
                         </p>
                         {onToggleAll && (
-                            <Button variant="ghost" size="sm" onClick={onToggleAll} className="ml-auto md:hidden">
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={onToggleAll}
+                                className="relative ml-auto after:absolute after:-inset-2 md:hidden">
                                 {isAllSelected ? "Deselect all" : "Select all"}
                             </Button>
                         )}

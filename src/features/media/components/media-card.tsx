@@ -34,7 +34,8 @@ export const MediaCard = memo(function MediaCard({ media, type, hideRating, clas
                 {posterUrl && !imgError ? (
                     <Image
                         src={posterUrl}
-                        alt={media.title}
+                        // The title below already names the link
+                        alt=""
                         fill
                         sizes="(max-width: 640px) 120px, (max-width: 768px) 150px, 180px"
                         className="object-cover transition-opacity duration-300"

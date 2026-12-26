@@ -2,6 +2,7 @@
 
 import { FilmSlateIcon } from "@phosphor-icons/react";
 import { memo, type ReactNode, useEffect, useState } from "react";
+import { ExpandableText } from "@/components/expandable-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +12,6 @@ import type { TraktMedia } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
 import { ArtPlaceholder } from "./art-placeholder";
 import { CreditRoll } from "./credit-roll";
-import { MediaOverview } from "./media-overview";
 import { MediaTitle } from "./media-title";
 import { MoviePlayButton, ShowPlayButton } from "./play-button";
 import { Rating } from "./rating";
@@ -174,7 +174,7 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                         )}
                     </div>
 
-                    {media.overview && <MediaOverview text={media.overview} />}
+                    {media.overview && <ExpandableText text={media.overview} className="min-h-[3lh]" />}
                 </div>
 
                 <CreditRoll credits={credits} className={CREDITS} />

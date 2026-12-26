@@ -33,7 +33,7 @@ const BUILD_DATE = new Date(process.env.NEXT_PUBLIC_BUILD_TIME || Date.now());
 
 // Grouped cards on phones, a plain list beside the page on wider screens
 const GROUP =
-    "max-md:overflow-hidden max-md:rounded-4xl max-md:bg-card max-md:shadow-md max-md:ring-1 max-md:ring-foreground/5";
+    "md:space-y-1 max-md:overflow-hidden max-md:rounded-4xl max-md:bg-card max-md:shadow-md max-md:ring-1 max-md:ring-foreground/5";
 const ROW =
     "min-h-13 flex-nowrap gap-3 py-2 max-md:rounded-none max-md:border-0 max-md:border-t max-md:border-border/40 max-md:first:border-t-0 md:min-h-10 md:px-3 [a]:hover:bg-foreground/5 active:bg-foreground/10 aria-[current=page]:bg-muted";
 
@@ -111,7 +111,7 @@ export function SettingsMenu() {
                 />
             </div>
 
-            <div className={cn(GROUP, "md:space-y-0.5")}>
+            <div className={GROUP}>
                 <MenuLink
                     href="/settings/playback"
                     icon={PlayIcon}

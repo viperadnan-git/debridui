@@ -9,7 +9,6 @@ import { SearchItemWrapper } from "./search-item-wrapper";
 
 interface SearchSourceItemProps {
     result: TorBoxSearchResult;
-    variant?: "modal" | "page";
     className?: string;
 }
 
@@ -65,17 +64,9 @@ const SourceContent = memo(function SourceContent({ result }: { result: TorBoxSe
     );
 });
 
-export const SearchSourceItem = memo(function SearchSourceItem({
-    result,
-    variant = "modal",
-    className,
-}: SearchSourceItemProps) {
+export const SearchSourceItem = memo(function SearchSourceItem({ result, className }: SearchSourceItemProps) {
     return (
-        <SearchItemWrapper
-            variant={variant}
-            commandValue={`source-${result.hash}-${result.title}`}
-            commandKeywords={[result.title, result.raw_title, result.hash]}
-            className={className}>
+        <SearchItemWrapper variant="page" className={className}>
             <SourceContent result={result} />
         </SearchItemWrapper>
     );

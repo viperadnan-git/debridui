@@ -10,6 +10,7 @@ const WIDTH = "w-30 sm:w-36 lg:w-40 2xl:w-48";
 interface MediaSectionProps<T extends MediaItem> {
     title: string;
     note?: string;
+    noteType?: "movie" | "show";
     href?: string;
     items?: T[];
     isLoading?: boolean;

@@ -3,7 +3,7 @@
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
-import { CommandGroup } from "@/components/ui/command";
+import { CommandGroup, CommandList } from "@/components/ui/command";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -133,12 +133,13 @@ export function SearchResults({
 
     const isModal = variant === "modal";
     const listClass = isModal
-        ? "divide-y divide-border/30"
+        ? "space-y-1"
         : "-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-lg lg:overflow-hidden";
     const sectionsWrap = cn(isModal ? "py-2 space-y-4" : "space-y-10 sm:space-y-12", className);
 
-    return (
-        <div className={sectionsWrap}>
+    // In the dialog these are the options of its list; everything with a button of its own stays outside
+    const options = (
+        <>
             {linkedResult && (
                 <ResultSection isModal={isModal} header={<PageSectionHeader label="From link" detail={linkedSource} />}>
                     <div className={listClass}>
@@ -195,18 +196,33 @@ export function SearchResults({
                     )}
                 </ResultSection>
             )}
+        </>
+    );
+
+    return (
+        <div className={sectionsWrap}>
+            {isModal ? (
+                <CommandList label="Results" className="max-h-none overflow-visible">
+                    <div className="space-y-4">{options}</div>
+                </CommandList>
+            ) : (
+                options
+            )}
 
             {/* Sources */}
             {hasSourceResults && (
-                <ResultSection
-                    isModal={isModal}
-                    header={<PageSectionHeader label="Sources" count={sourceResults.length} />}>
+                <section className={isModal ? "space-y-2 px-1.5" : "space-y-4 sm:space-y-5"}>
+                    <PageSectionHeader
+                        label="Sources"
+                        count={sourceResults.length}
+                        className={isModal ? "px-3" : undefined}
+                    />
                     <div className={listClass}>
                         {sourceResults.map((result) => (
-                            <SearchSourceItem key={result.hash} result={result} variant={variant} />
+                            <SearchSourceItem key={result.hash} result={result} />
                         ))}
                     </div>
-                </ResultSection>
+                </section>
             )}
 
             {/* Summary footer */}

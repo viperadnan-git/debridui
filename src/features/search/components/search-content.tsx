@@ -3,7 +3,7 @@
 import { useRouter } from "@bprogress/next/app";
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CommandInput, CommandList } from "@/components/ui/command";
+import { CommandInput } from "@/components/ui/command";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { useRecordSearchPick } from "@/features/search/hooks/use-search-history";
@@ -142,8 +142,19 @@ export function SearchContent({
                         placeholder="Movies, TV shows, files..."
                         value={query}
                         onValueChange={setQuery}
+                        // With nothing typed these keys have no text to delete
+                        onKeyDown={(e) => {
+                            if (query || !e.shiftKey || (e.key !== "Delete" && e.key !== "Backspace")) return;
+                            listRef.current
+                                ?.querySelector<HTMLElement>("[cmdk-item][data-selected=true] [data-remove]")
+                                ?.click();
+                        }}
+                        aria-describedby="search-hint"
                         className="pr-10"
                     />
+                    <span id="search-hint" hidden>
+                        Shift+Delete removes the highlighted recent search
+                    </span>
                     {isBusy && (
                         <Spinner
                             aria-label="Searching"
@@ -151,7 +162,11 @@ export function SearchContent({
                         />
                     )}
                 </div>
-                <CommandList ref={listRef} className={cn("h-[70vh] max-h-none sm:h-[75vh] overflow-y-auto", className)}>
+                {/* biome-ignore lint/a11y/noStaticElementInteractions: only stops Enter on a button from also opening the highlighted row */}
+                <div
+                    ref={listRef}
+                    onKeyDown={(e) => e.key === "Enter" && e.stopPropagation()}
+                    className={cn("h-[70vh] scroll-py-1 overflow-y-auto sm:h-[75vh]", className)}>
                     <SearchResults
                         key={listKey}
                         query={debouncedQuery}
@@ -161,7 +176,7 @@ export function SearchContent({
                         onHistoryItemClick={onClose}
                         variant="modal"
                     />
-                </CommandList>
+                </div>
             </>
         );
     }

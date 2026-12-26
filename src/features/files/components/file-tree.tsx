@@ -203,8 +203,8 @@ const VirtualizedNode = memo(function VirtualizedNode({
                 "relative flex h-8 items-center gap-2 rounded-sm transition-colors duration-200 hover:bg-foreground/5",
                 "text-sm mobile-touch:select-none",
                 hasChildren && "cursor-pointer",
-                isIndeterminate && "bg-brand/5",
-                isSelected && "bg-brand/10 hover:bg-brand/15"
+                isIndeterminate && "mobile-touch:bg-brand/5",
+                isSelected && "mobile-touch:bg-brand/10"
             )}
             style={{ paddingLeft: `${depth * 12 + 6}px` }}
             onClick={() => hasChildren && onToggleExpand(path)}
@@ -220,7 +220,8 @@ const VirtualizedNode = memo(function VirtualizedNode({
                         e.stopPropagation();
                         onToggleExpand(path);
                     }}
-                    className="-mx-1">
+                    // 44px wide to the finger; the row sets the height
+                    className="relative -mx-1 mobile-touch:after:absolute mobile-touch:after:-inset-x-2.5 mobile-touch:after:-inset-y-1">
                     <CaretRightIcon
                         weight="bold"
                         className={cn(

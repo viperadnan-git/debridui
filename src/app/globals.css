@@ -157,14 +157,6 @@
     [role="button"]:not(:disabled) {
         cursor: pointer;
     }
-
-    /* The edge stretch drags fixed bars with it. Touch only: trackpads keep swipe-to-go-back */
-    @media (pointer: coarse) {
-        html,
-        body {
-            overscroll-behavior: none;
-        }
-    }
 }
 
 /* Spinners keep turning: they are the only sign that work is in progress */

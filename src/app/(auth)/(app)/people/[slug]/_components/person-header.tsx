@@ -1,10 +1,10 @@
 "use client";
 
-import { CalendarBlankIcon, CaretDownIcon, CaretUpIcon, MapPinIcon, SkullIcon, UserIcon } from "@phosphor-icons/react";
+import { CalendarBlankIcon, MapPinIcon, SkullIcon, UserIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { memo, useState } from "react";
+import { memo } from "react";
+import { ExpandableText } from "@/components/expandable-text";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TraktPersonFull } from "@/lib/trakt";
 import { calculateAge, formatLocalizedDate } from "@/lib/utils";
@@ -17,8 +17,6 @@ export const PersonHeader = memo(function PersonHeader({
     person?: TraktPersonFull;
     isLoading: boolean;
 }) {
-    const [bioExpanded, setBioExpanded] = useState(false);
-
     if (isLoading) {
         return (
             <div className="relative">
@@ -71,9 +69,6 @@ export const PersonHeader = memo(function PersonHeader({
     const fanartUrl = person.images?.fanart?.[0] ? `https://${person.images.fanart[0]}` : null;
 
     const age = calculateAge(person.birthday, person.death);
-    const biographyLines = person.biography?.split("\n").filter(Boolean) || [];
-    const shouldTruncate = biographyLines.length > 3 || (person.biography?.length || 0) > 400;
-    const displayBio = bioExpanded ? person.biography : person.biography?.slice(0, 400);
 
     return (
         <div className="relative">
@@ -179,33 +174,15 @@ export const PersonHeader = memo(function PersonHeader({
 
                         {/* Biography */}
                         {person.biography && (
-                            <div className="space-y-2">
-                                <p className="text-sm sm:text-base text-foreground/80 leading-relaxed max-w-2xl whitespace-pre-line">
-                                    {displayBio}
-                                    {shouldTruncate && !bioExpanded && "..."}
-                                </p>
-                                {shouldTruncate && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setBioExpanded(!bioExpanded)}
-                                        className="text-muted-foreground hover:text-foreground -ml-2">
-                                        {bioExpanded ? (
-                                            <>
-                                                Show less <CaretUpIcon weight="bold" className="size-4 ml-1" />
-                                            </>
-                                        ) : (
-                                            <>
-                                                Read more <CaretDownIcon weight="bold" className="size-4 ml-1" />
-                                            </>
-                                        )}
-                                    </Button>
-                                )}
-                            </div>
+                            <ExpandableText
+                                text={person.biography}
+                                clamp="line-clamp-5"
+                                className="whitespace-pre-line"
+                            />
                         )}
 
                         {/* External Links */}
-                        <div className="flex flex-wrap items-center gap-5 pt-2">
+                        <div className="flex flex-wrap items-center gap-5 pt-5">
                             {person.ids?.imdb && (
                                 <Link
                                     href={`https://www.imdb.com/name/${person.ids.imdb}`}

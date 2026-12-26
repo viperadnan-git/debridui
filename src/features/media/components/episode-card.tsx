@@ -1,7 +1,7 @@
 "use client";
 
 import { CaretDownIcon, PlayIcon, StarIcon } from "@phosphor-icons/react";
-import { memo, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Item, ItemDescription, ItemMedia } from "@/components/ui/item";
@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { resolveImageUrl } from "@/lib/media/images";
 import type { TraktEpisode, TraktMedia } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
+import { animateHeight } from "@/lib/utils/animate-height";
 import { ArtPlaceholder } from "./art-placeholder";
 import { Sources } from "./sources";
 import { WatchButton } from "./watch-button";
@@ -26,6 +27,7 @@ interface EpisodeCardProps {
 
 export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedia, isLastPlayed }: EpisodeCardProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const overviewRef = useRef<HTMLParagraphElement>(null);
     const [imgError, setImgError] = useState(false);
     const title = episode.title || `Episode ${episode.number}`;
     const isUpcoming = !!episode.first_aired && Date.parse(episode.first_aired) > Date.now();
@@ -51,8 +53,9 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
 
     return (
         <Collapsible
+            role="listitem"
             open={isOpen}
-            onOpenChange={setIsOpen}
+            onOpenChange={(open) => animateHeight(overviewRef.current, () => setIsOpen(open))}
             className={cn("transition-colors sm:rounded-xl", isOpen ? "bg-card" : "pointer-fine:hover:bg-card")}>
             <Item className={ROW}>
                 <span
@@ -121,17 +124,18 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
 
                 {episode.overview && (
                     <ItemDescription
+                        ref={overviewRef}
                         className={cn(
-                            "text-sm leading-relaxed whitespace-normal max-sm:col-span-full",
-                            !isOpen && "line-clamp-2"
+                            "overflow-hidden text-sm leading-relaxed whitespace-normal max-sm:col-span-full",
+                            isOpen && "line-clamp-none"
                         )}>
                         {episode.overview}
                     </ItemDescription>
                 )}
             </Item>
 
-            <CollapsibleContent>
-                {isOpen && imdbId && (
+            <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-250 ease-out data-ending-style:h-0 data-starting-style:h-0">
+                {imdbId && (
                     <Sources
                         request={{ imdbId, type: "show", tvParams, media: showMedia }}
                         className="px-4 pb-4"

@@ -27,6 +27,7 @@ export function BoxOffice() {
             <MediaRow
                 title="Weekend box office"
                 note="US"
+                noteType="movie"
                 isLoading={!data && !error}
                 error={error}
                 skeleton={

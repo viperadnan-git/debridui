@@ -10,7 +10,7 @@ import {
     PlayIcon,
     TrashIcon,
 } from "@phosphor-icons/react";
-import { memo, type ReactNode, useState } from "react";
+import { memo, type ReactNode, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Item } from "@/components/ui/item";
@@ -20,6 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { type LinkAction, useLinkActions } from "@/features/links/hooks/use-link-actions";
 import type { WebDownload } from "@/lib/debrid/types";
 import { cn, formatSize } from "@/lib/utils";
+import { animateHeight } from "@/lib/utils/animate-height";
 import { LinkStatusLabel } from "./link-status-label";
 
 interface LinkRowProps {
@@ -62,6 +63,7 @@ function IconAction({
 export const LinkRow = memo(function LinkRow({ download, isSelected = false, onToggleSelect }: LinkRowProps) {
     const [busy, setBusy] = useState<LinkAction | null>(null);
     const [errorExpanded, setErrorExpanded] = useState(false);
+    const errorRef = useRef<HTMLSpanElement>(null);
     const { actions, supportsAirlock, canPreview, usesExternalPlayer } = useLinkActions();
 
     const isReady = download.status === "completed" || download.status === "cached";
@@ -185,10 +187,14 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                 {download.error && (
                     <Button
                         variant="link"
-                        onClick={() => setErrorExpanded((v) => !v)}
+                        onClick={() => animateHeight(errorRef.current, () => setErrorExpanded(!errorExpanded))}
                         aria-expanded={errorExpanded}
                         className="col-span-2 h-auto min-w-0 justify-start rounded-sm p-0 text-left text-xs font-normal whitespace-normal text-destructive sm:col-span-1">
-                        <span className={cn("wrap-anywhere", !errorExpanded && "line-clamp-1")}>{download.error}</span>
+                        <span
+                            ref={errorRef}
+                            className={cn("overflow-hidden wrap-anywhere", !errorExpanded && "line-clamp-1")}>
+                            {download.error}
+                        </span>
                     </Button>
                 )}
 

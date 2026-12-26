@@ -26,7 +26,6 @@ export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileLi
                 file={file}
                 isSelected={isSelected}
                 canExpand={file.status === "completed" || file.status === "seeding"}
-                isExpanded={isExpanded}
                 onToggleSelect={(range) => onToggleSelect(file, isSelected !== true, range)}
                 onToggleExpand={() => setIsExpanded((expanded) => !expanded)}
                 className="[content-visibility:auto] [contain-intrinsic-size:auto_38px]"

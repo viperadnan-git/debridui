@@ -2,9 +2,10 @@
 
 import { useRouter } from "@bprogress/next/app";
 import { FilmSlateIcon, StarIcon, TelevisionSimpleIcon, XIcon } from "@phosphor-icons/react";
-import { memo, useState } from "react";
+import { type MouseEvent, memo, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CommandList } from "@/components/ui/command";
 import {
     useClearSearchHistory,
     useRecordSearchPick,
@@ -85,6 +86,11 @@ const HistoryRow = memo(function HistoryRow({
     const isMovie = entry.metadata.kind === "trakt" && entry.metadata.type === "movie";
     const Icon = isMovie ? FilmSlateIcon : TelevisionSimpleIcon;
 
+    const remove = (event: MouseEvent) => {
+        event.stopPropagation();
+        onRemove();
+    };
+
     return (
         <SearchItemWrapper
             data={entry}
@@ -94,18 +100,25 @@ const HistoryRow = memo(function HistoryRow({
             commandKeywords={[entry.title, kicker, subtitle ?? ""]}
             className={variant === "page" ? "pr-14 lg:pr-16" : undefined}
             action={
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        onRemove();
-                    }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    aria-label="Remove from history"
-                    className="text-muted-foreground">
-                    <XIcon weight="bold" />
-                </Button>
+                variant === "modal" ? (
+                    // A list option cannot hold a button, so this is for the mouse; the keyboard has Shift+Delete
+                    <span
+                        aria-hidden
+                        data-remove
+                        onClick={remove}
+                        className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "text-muted-foreground")}>
+                        <XIcon weight="bold" />
+                    </span>
+                ) : (
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={remove}
+                        aria-label={`Remove ${entry.title} from history`}
+                        className="text-muted-foreground">
+                        <XIcon weight="bold" />
+                    </Button>
+                )
             }>
             <div className="shrink-0 w-12 h-[72px] sm:w-14 sm:h-[84px] overflow-hidden rounded-lg bg-muted/50">
                 {poster && !imgError ? (
@@ -166,7 +179,7 @@ export const SearchHistorySection = memo(function SearchHistorySection({
     const { mutate: recordPick } = useRecordSearchPick();
     const [confirmOpen, setConfirmOpen] = useState(false);
 
-    if (history.length === 0) return null;
+    if (history.length === 0) return isModal ? <CommandList /> : null;
 
     const cap = limit ?? (isModal ? 8 : 20);
     const entries = history.slice(0, cap);
@@ -184,9 +197,15 @@ export const SearchHistorySection = memo(function SearchHistorySection({
         onItemClick?.();
     };
 
-    const listClass = isModal
-        ? "divide-y divide-border/30"
-        : "-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-lg lg:overflow-hidden";
+    const rows = entries.map((entry) => (
+        <HistoryRow
+            key={`${entry.provider}-${entry.providerId}`}
+            entry={entry}
+            variant={variant}
+            onSelect={handleSelect}
+            onRemove={() => removeEntry({ provider: entry.provider, providerId: entry.providerId })}
+        />
+    ));
     const headerPadding = isModal ? "px-4 lg:px-5" : undefined;
 
     return (
@@ -207,17 +226,15 @@ export const SearchHistorySection = memo(function SearchHistorySection({
                 </Button>
             </div>
 
-            <div className={listClass}>
-                {entries.map((entry) => (
-                    <HistoryRow
-                        key={`${entry.provider}-${entry.providerId}`}
-                        entry={entry}
-                        variant={variant}
-                        onSelect={handleSelect}
-                        onRemove={() => removeEntry({ provider: entry.provider, providerId: entry.providerId })}
-                    />
-                ))}
-            </div>
+            {isModal ? (
+                <CommandList label="Recent searches" className="max-h-none overflow-visible">
+                    <div className="space-y-1">{rows}</div>
+                </CommandList>
+            ) : (
+                <div className="-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-lg lg:overflow-hidden">
+                    {rows}
+                </div>
+            )}
 
             <ConfirmDialog
                 open={confirmOpen}

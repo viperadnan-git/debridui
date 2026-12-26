@@ -22,11 +22,11 @@ The theme is the shadcn preset `b306anSEls` (style `base-luma`) on [Base UI](htt
 
 On purpose without a shadcn component:
 
-| Part                            | Why                                                                         |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| `ScrollCarousel`, the Home hero | Native scrolling, as everywhere; `Carousel` and `ScrollArea` add JavaScript |
-| `bottom-tab-bar.tsx`            | shadcn has no tab bar                                                       |
-| Rows of the file explorer       | Denser than `Item` or `Table` allow                                         |
+| Part                            | Why                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| `ScrollCarousel`, the Home hero | Native scrolling, as everywhere; `Carousel` and `ScrollArea` run code on every scroll |
+| `bottom-tab-bar.tsx`            | shadcn has no tab bar                                                                 |
+| Rows of the file explorer       | Denser than `Item` or `Table` allow                                                   |
 
 ## Colour
 
@@ -64,7 +64,7 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 | Label, caption, metadata  | `text-xs text-muted-foreground`              |
 
 - Avoid `font-light`. Uppercase only for the kind of a search result.
-- Metadata is plain text split by `·` in `text-muted-foreground/60`, not badges. Badges are for certificates and status.
+- Metadata is plain text split by `·` in `text-muted-foreground/60`, not badges. Badges are for certificates, status and the count after a heading.
 - `tabular-nums` for numbers in lists and progress.
 
 ## Shape and space
@@ -78,9 +78,10 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 | `rounded-full` | Avatars, tab bar and sidebar marks             |
 
 - Spacing follows Tailwind's 4px steps: `gap-2` inline, `gap-3` cards and buttons, `gap-4` standard, `space-y-8` between sections.
+- Rows whose highlight is a pill stand 4px apart (`space-y-1`), so the active one never touches its neighbour.
 - Nest smaller radii inside larger ones.
 - Depth is a lighter surface. Shadows are only for things that float, such as menus and the selection bar.
-- Touch targets are at least 44px on phones, except in dense file rows, where the whole row is the target.
+- Touch targets are at least 44px on phones, except in dense file rows, where the whole row is the target. Never set `overscroll-behavior` on the page: it turns off pull to refresh.
 
 ## Controls
 
@@ -94,10 +95,10 @@ Never set a height on a button, input or select from outside; pick a size.
 | `Item`          | `xs`, `sm`, `default`                                     | Rows with a title, a description and actions                                 |
 | `Card`          | `sm`, `default`                                           | Raised blocks. It clips, so nothing may hang over its edge                   |
 
-- `EmptyState` for empty and failed lists, `LinkBox` for pasting links, `Spinner` for waiting, `Skeleton` for loading content, `AspectRatio` for artwork, `Separator` for lines.
+- `EmptyState` for empty and failed lists, `LinkBox` for pasting links, `ExpandableText` for long text (`animateHeight` where a row already does the opening), `Spinner` for waiting, `Skeleton` for loading content, `AspectRatio` for artwork, `Separator` for lines.
 - Focus styles are built in. Links that wrap artwork or rows use the `focus-ring` utility.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
-- Never nest a button in a row that is itself a button; lay it beside the row (`action` of `SearchItemWrapper`).
+- Never nest a button in a row that is itself a button; lay it beside the row (`action` of `SearchItemWrapper`). `CommandList` holds only `CommandItem`s, and those hold no buttons.
 
 ### Icons
 
@@ -121,7 +122,7 @@ Never set a height on a button, input or select from outside; pick a size.
 ## Artwork, rows and lists
 
 - Rows of titles use `MediaSection`, or `MediaRow` for custom cards. Other rows use `ScrollCarousel` with `ScrollCarouselItem`. It scrolls natively and builds 20 items at a time, so rows of 100 stay smooth. Don't put a carousel library back.
-- Home shows every addon catalog first, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them.
+- Home shows every addon catalog first, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them. A row's source sits at the end of its heading, after a film or series icon (`note`, `noteType`).
 - A Trakt row's heading links to the whole list at `/discover/<id>`. Lists are defined once in `src/features/media/utils/lists.ts`, and drawn by `MediaGrid`, which asks for more as the end comes near.
 - `MediaCard` shows artwork only; title, year and rating appear on hover and keyboard focus.
 - `Rating` shows the IMDb score where the data has one, and the star score otherwise. Don't fetch ratings per title for lists.
@@ -142,16 +143,16 @@ Never set a height on a button, input or select from outside; pick a size.
 
 - Order: title logo (`MediaTitle`, falls back to text), facts, actions, overview; credits beside them from `lg`.
 - The play button says what it will play: the file for a film, the episode for a show. Take the film's file from `selectBestSource`, the same choice Play makes.
-- Episodes are always one vertical list. A show opens at the season in the URL, else the one being watched (`pickSeason`).
+- Episodes are always one vertical list: season chips, heading, list, then the order menu. A show opens at the season in the URL, else the one being watched (`pickSeason`).
 - Credits use `CreditRoll`: role and names meet at a shared axis, one name per line.
 
 ## Files and links
 
-- Closed rows share one height: the full name on one line, truncated, then size, status and date. Never rewrite or split a release name, and never make rows taller.
-- An opened torrent has a `bg-secondary` header over a `bg-card` file tree.
+- Rows share one height, open or closed: the full name on one line, truncated, then size, status and date. Never rewrite or split a release name, and never make rows taller.
+- Opening a torrent adds its `bg-card` file tree below; the row itself keeps its colour and its truncated name.
 - The page of a list lives in the URL (`usePageParam`), so back and refresh keep it.
-- Selected rows are `bg-brand/10`, partly selected ones `bg-brand/5`.
-- Phones (`mobile-touch:`) have no checkboxes: press and hold selects, then taps add more (`useTouchSelect`). From `md` there are checkboxes, and Shift-click selects a range.
+- Where checkboxes show, they alone mark the selection. Phones have none, so there selected rows are `bg-brand/10`, partly selected ones `bg-brand/5`.
+- Phones (`mobile-touch:`) have no checkboxes: press and hold selects, then taps add more (`useTouchSelect`). While selecting, an arrow at the row's end opens it. From `md` there are checkboxes, and Shift-click selects a range.
 - Actions live in `SelectionBar`, which covers the tab bar on phones, and in the right-click menu, not in the row.
 - The whole Files page takes dropped `.torrent` files and pasted links. A panel that must keep its own drops needs `noDragEventsBubbling`.
 

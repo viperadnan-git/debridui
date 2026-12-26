@@ -18,7 +18,8 @@ function AddonCatalogRow({ catalog }: { catalog: AddonCatalogDef }) {
         <HomeRow id={catalogSlug(catalog)} ref={ref}>
             <MediaSection
                 title={catalog.name}
-                note={`${catalog.type === "movie" ? "Films" : "Series"} from ${catalog.addonName}`}
+                note={catalog.addonName}
+                noteType={catalog.type === "movie" ? "movie" : "show"}
                 href={`/discover/addon/${catalogSlug(catalog)}`}
                 items={data?.items}
                 // Also while off screen: the placeholder's height keeps later rows from loading early

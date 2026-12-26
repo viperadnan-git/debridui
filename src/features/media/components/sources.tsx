@@ -25,6 +25,7 @@ import { Item, ItemActions, ItemContent } from "@/components/ui/item";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAddonSources } from "@/features/addons/hooks/use-addons";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
@@ -204,7 +205,7 @@ const variantKey = (source: AddonSource) =>
 
 function QuickPlayFrame({ controls, action, detail }: { controls: ReactNode; action: ReactNode; detail: ReactNode }) {
     return (
-        <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-x-8 sm:p-5">
+        <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_14rem] sm:gap-x-8 sm:p-5">
             <div className="flex flex-wrap items-center gap-2">{controls}</div>
             <div className="flex flex-col gap-2 sm:row-span-2">{action}</div>
             <div className="min-w-0 space-y-1">{detail}</div>
@@ -297,9 +298,11 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
         <QuickPlayFrame
             controls={
                 <>
-                    <div className="min-w-0 overflow-x-auto">
+                    {/* Runs to the card's edges, with room for the focus ring */}
+                    <div className="-mx-4 -my-1 min-w-0 scroll-px-4 overflow-x-auto overscroll-x-contain scrollbar-none">
                         <ToggleGroup
                             spacing={1}
+                            className="w-max px-4 py-1"
                             aria-label="Quality"
                             value={[tier.key]}
                             onValueChange={([value]) => {
@@ -499,11 +502,15 @@ export function Sources({ request, title, className, panelClassName }: SourcesPr
         [sources, addonFilter, quickPlay]
     );
 
+    const view = quickPlay ? "quick" : "all";
     const total = filtered?.length ?? 0;
     const hasPickable = !!filtered?.some((s) => s.url || s.magnet);
 
     return (
-        <div className={cn("space-y-3", className)}>
+        <Tabs
+            value={view}
+            onValueChange={(value) => setSetting("quickPlay", value === "quick")}
+            className={cn("gap-3", className)}>
             <div className="flex min-h-8 items-center justify-between gap-3">
                 <div className="flex flex-wrap items-baseline gap-x-3">
                     {title && <SectionDivider label={title} />}
@@ -541,23 +548,21 @@ export function Sources({ request, title, className, panelClassName }: SourcesPr
                             </SelectContent>
                         </Select>
                     )}
-                    <ToggleGroup
-                        variant="outline"
-                        size="sm"
-                        value={[quickPlay ? "quick" : "all"]}
-                        onValueChange={([value]) => value && setSetting("quickPlay", value === "quick")}
-                        aria-label="Source view">
-                        <ToggleGroupItem value="quick" aria-label="Quick play picker" title="Quick play picker">
+                    {/* Touch areas reach 44px */}
+                    <TabsList
+                        aria-label="Source view"
+                        className="group-data-horizontal/tabs:h-8 *:before:absolute *:before:inset-x-0 *:before:-inset-y-3">
+                        <TabsTrigger value="quick" aria-label="Quick play picker" title="Quick play picker">
                             <MagicWandIcon className="size-3.5" />
-                        </ToggleGroupItem>
-                        <ToggleGroupItem value="all" aria-label="Every source" title="Every source">
+                        </TabsTrigger>
+                        <TabsTrigger value="all" aria-label="Every source" title="Every source">
                             <ListIcon weight="bold" className="size-3.5" />
-                        </ToggleGroupItem>
-                    </ToggleGroup>
+                        </TabsTrigger>
+                    </TabsList>
                 </div>
             </div>
 
-            <Card className={cn("gap-0 py-0", panelClassName)}>
+            <TabsContent value={view} render={<Card className={cn("gap-0 py-0", panelClassName)} />}>
                 {quickPlay
                     ? hasPickable && <SimpleSources sources={filtered ?? []} request={request} />
                     : filtered?.map((source, index) => (
@@ -598,7 +603,7 @@ export function Sources({ request, title, className, panelClassName }: SourcesPr
                         <AlertTitle>Could not reach {failedAddons.join(", ")}</AlertTitle>
                     </Alert>
                 )}
-            </Card>
-        </div>
+            </TabsContent>
+        </Tabs>
     );
 }

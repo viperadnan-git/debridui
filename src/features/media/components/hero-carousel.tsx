@@ -68,9 +68,10 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                 </div>
             )}
 
+            {/* From lg the space below grows with the previews: ten 16:9 thumbnails across the page */}
             <div
                 className={cn(
-                    "absolute inset-x-0 bottom-0 px-4 pb-14 transition-opacity duration-500 lg:px-10 md:pt-5 md:pb-16 md:portrait:relative lg:pb-32",
+                    "absolute inset-x-0 bottom-0 px-4 pb-14 transition-opacity duration-500 lg:px-10 md:pt-5 md:pb-16 md:portrait:relative lg:pb-[calc(5.625vw+2.875rem)]",
                     !isActive && "opacity-0"
                 )}>
                 <div className="grid grid-cols-[1fr_auto] items-end gap-4 portrait:mx-auto portrait:max-w-md">
@@ -218,7 +219,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                             onClick={() => showSlide(index)}
                             aria-label={`Show ${media?.title}`}
                             aria-current={isActive || undefined}
-                            className="group/thumb block h-auto min-w-0 flex-1 rounded-md border-0 px-0 py-3 hover:bg-transparent lg:max-w-28 lg:py-0 dark:hover:bg-transparent">
+                            className="group/thumb block h-auto min-w-0 flex-1 rounded-md border-0 px-0 py-3 hover:bg-transparent lg:py-0 dark:hover:bg-transparent">
                             {src && (
                                 <img
                                     src={src}
