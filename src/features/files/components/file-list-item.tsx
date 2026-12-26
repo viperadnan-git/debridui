@@ -2,8 +2,10 @@
 
 import { CaretDownIcon, LockIcon } from "@phosphor-icons/react";
 import { memo, useContext } from "react";
+import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TouchSelectingContext, useTouchSelect } from "@/hooks/use-touch-select";
 import type { DebridFile } from "@/lib/debrid/types";
@@ -20,11 +22,7 @@ interface FileListItemProps {
     className?: string;
 }
 
-export const FILE_CHECKBOX =
-    "data-checked:border-brand data-checked:bg-brand data-checked:text-brand-foreground dark:data-checked:bg-brand data-indeterminate:border-brand data-indeterminate:bg-brand data-indeterminate:text-brand-foreground";
-
-/** Shared with the skeleton */
-export const FILE_ROW = "flex items-center gap-2.5 px-3 py-1.5 md:py-2";
+const FILE_ROW = "flex items-center gap-2.5 px-3 py-1.5 md:py-2";
 
 const PAUSED_PROGRESS = { fill: "bg-foreground/5", text: "text-muted-foreground" };
 const ACTIVE_PROGRESS = { fill: "bg-brand/15", text: "text-brand-text" };
@@ -179,7 +177,7 @@ export const FileListItem = memo(function FileListItem({
                     <Checkbox
                         checked={isSelected === true}
                         indeterminate={isSelected === "indeterminate"}
-                        className={FILE_CHECKBOX}
+                        className={EXPLORER_CHECKBOX}
                         onCheckedChange={() => onToggleSelect(false)}
                         onClick={(e) => {
                             e.stopPropagation();
@@ -263,3 +261,31 @@ export const FileListItem = memo(function FileListItem({
         </>
     );
 });
+
+function FileRowSkeleton() {
+    return (
+        <div className={cn(FILE_ROW, "border-b border-border/50 bg-card")}>
+            <Skeleton className="size-4 shrink-0 mobile-touch:hidden" />
+            <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex h-5 items-center">
+                    <Skeleton className="h-4 w-2/3" />
+                </div>
+                <div className="flex h-4 items-center justify-between">
+                    <Skeleton className="h-3 w-14" />
+                    <Skeleton className="h-3 w-24" />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export function FileListLoading() {
+    return (
+        <>
+            {Array.from({ length: 8 }).map((_, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
+                <FileRowSkeleton key={i} />
+            ))}
+        </>
+    );
+}

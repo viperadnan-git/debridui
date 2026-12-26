@@ -2,27 +2,22 @@
 
 import { ArrowsClockwiseIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useCallback, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { AccountCard } from "@/features/accounts/components/account-card";
 import { USER_ACCOUNTS_KEY } from "@/features/accounts/hooks/use-user-accounts";
 import { useAuth } from "@/features/auth/components/auth-provider";
+import { cn } from "@/lib/utils";
 
 export default function AccountsPage() {
-    const router = useRouter();
     const { userAccounts, currentAccount } = useAuth();
     const queryClient = useQueryClient();
     const [isRefreshing, setIsRefreshing] = useState(false);
 
     const currentAccountId = currentAccount?.id;
-
-    const handleAddAccount = useCallback(() => {
-        router.push("/accounts/add");
-    }, [router]);
 
     const handleRefresh = useCallback(async () => {
         setIsRefreshing(true);
@@ -37,38 +32,25 @@ export default function AccountsPage() {
     return (
         <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6 lg:space-y-8 pb-16">
             <PageHeader
-                title="Accounts"
-                description="Manage your debrid service accounts"
-                divider
-                primaryAction={
+                title="Debrid accounts"
+                description="The services that store and stream your files"
+                actions={
                     <>
                         <Button
                             onClick={handleRefresh}
                             disabled={isRefreshing}
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Refresh"
-                            className="size-8 sm:size-9 text-muted-foreground hover:text-foreground">
+                            variant="secondary"
+                            size="icon-lg"
+                            aria-label="Refresh">
                             <ArrowsClockwiseIcon
                                 weight="bold"
-                                className={`size-5! sm:size-[22px]! ${isRefreshing ? "animate-spin" : ""}`}
+                                className={cn("size-5", isRefreshing && "animate-spin")}
                             />
                         </Button>
-                        <Tooltip>
-                            <TooltipTrigger
-                                render={
-                                    <Button
-                                        onClick={handleAddAccount}
-                                        variant="ghost"
-                                        size="icon"
-                                        aria-label="Add account"
-                                        className="size-8 sm:size-9 -mr-1.5 text-muted-foreground hover:text-foreground">
-                                        <PlusIcon weight="bold" className="size-5! sm:size-[22px]!" />
-                                    </Button>
-                                }
-                            />
-                            <TooltipContent>Add account</TooltipContent>
-                        </Tooltip>
+                        <Link href="/accounts/add" className={buttonVariants({ size: "lg" })}>
+                            <PlusIcon weight="bold" />
+                            <span className="max-sm:sr-only">Add account</span>
+                        </Link>
                     </>
                 }
             />

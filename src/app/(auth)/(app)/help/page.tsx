@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 export default function HelpPage() {
     return (
         <div className="mx-auto w-full max-w-4xl space-y-8 pb-16">
-            <PageHeader title="Help & Support" description="Get help and connect with the community" divider />
+            <PageHeader title="Help" description="Ask a question, report a bug or suggest a feature" />
 
             <div className="space-y-8">
                 {/* Discord Section */}

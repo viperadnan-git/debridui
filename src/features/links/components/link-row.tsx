@@ -11,6 +11,7 @@ import {
     TrashIcon,
 } from "@phosphor-icons/react";
 import { memo, type ReactNode, useRef, useState } from "react";
+import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Item } from "@/components/ui/item";
@@ -31,7 +32,7 @@ interface LinkRowProps {
 }
 
 const ROW =
-    "flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border/50 last:border-b-0 hover:bg-foreground/5 data-menu-open:bg-foreground/5";
+    "flex-nowrap items-start gap-2.5 rounded-none border-0 border-b border-border/50 last:border-b-0 hover:bg-foreground/5 data-menu-open:bg-foreground/5";
 
 function hostOf(url: string) {
     try {
@@ -91,6 +92,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSel
             <div className="mt-0.5 shrink-0 mobile-touch:not-focus-within:sr-only">
                 <Checkbox
                     checked={isSelected}
+                    className={EXPLORER_CHECKBOX}
                     onCheckedChange={() => onToggleSelect(download.id)}
                     aria-label={`Select ${download.name}`}
                 />

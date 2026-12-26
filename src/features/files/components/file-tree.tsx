@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useState } from "react";
 import { List, type RowComponentProps } from "react-window";
 import { toast } from "sonner";
+import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
@@ -22,7 +23,6 @@ import { cn, copyLinksToClipboard, downloadLinks, formatSize, getFileType } from
 import { getDownloadLinkCacheKey } from "@/lib/utils/cache-keys";
 import { useSettingsStore } from "@/stores/settings";
 import { FileType } from "@/types";
-import { FILE_CHECKBOX } from "./file-list-item";
 
 interface FileTreeProps {
     nodes: DebridNode[];
@@ -238,7 +238,7 @@ const VirtualizedNode = memo(function VirtualizedNode({
                 onCheckedChange={handleCheckboxChange}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Select ${node.name}`}
-                className={cn(FILE_CHECKBOX, "mobile-touch:not-focus:sr-only")}
+                className={cn(EXPLORER_CHECKBOX, "mobile-touch:not-focus:sr-only")}
             />
 
             <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>

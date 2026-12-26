@@ -41,7 +41,7 @@ export default function AppearancePage() {
     const canVibrate = useMediaQuery("(pointer: coarse)") && "vibrate" in navigator;
 
     return (
-        <SettingsPage title="Appearance">
+        <SettingsPage title="Appearance" description="Choose how DebridUI looks on this device">
             <RadioGroup
                 aria-label="Theme"
                 value={theme}
@@ -67,7 +67,7 @@ export default function AppearancePage() {
                 <SettingsSection>
                     <SettingsRow
                         htmlFor="haptics"
-                        label="Vibration"
+                        label="Haptic feedback"
                         description="A short tick when you flip a switch, or press and hold">
                         <Switch id="haptics" checked={haptics} onCheckedChange={(checked) => set("haptics", checked)} />
                     </SettingsRow>

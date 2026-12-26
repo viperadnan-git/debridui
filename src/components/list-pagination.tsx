@@ -9,23 +9,15 @@ import {
     PaginationItem,
     PaginationLink,
 } from "@/components/ui/pagination";
-import { cn } from "@/lib/utils";
 
 interface PaginationProps {
     currentPage: number;
     totalPages: number;
     onPageChange: (page: number) => void;
     disabled?: boolean;
-    className?: string;
 }
 
-export function ListPagination({
-    currentPage,
-    totalPages,
-    onPageChange,
-    disabled = false,
-    className,
-}: PaginationProps) {
+export function ListPagination({ currentPage, totalPages, onPageChange, disabled = false }: PaginationProps) {
     const renderPageNumbers = () => {
         const pages = [];
         const maxVisible = 3;
@@ -62,7 +54,7 @@ export function ListPagination({
     };
 
     return (
-        <Pagination className={cn("mt-6", className)}>
+        <Pagination className="mt-6">
             <PaginationContent>
                 <PaginationItem>
                     <Button

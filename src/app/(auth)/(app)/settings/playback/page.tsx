@@ -1,7 +1,15 @@
 "use client";
 
 import { PlayerIcon } from "@/components/player-icon";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { detectPlatform, isSupportedPlayer, PLAYER_PLATFORM_SUPPORT } from "@/lib/media/player";
 import type { MediaPlayer } from "@/lib/schemas";
@@ -17,38 +25,55 @@ export default function PlaybackPage() {
     const players = useSettingsStore((s) => s.getPresets)("mediaPlayer") ?? [];
     const platform = detectPlatform();
     const playerLabel = players.find((player) => player.value === mediaPlayer)?.label;
+    const playerGroups = [
+        { label: "Works on this device", supported: true },
+        { label: "Other devices", supported: false },
+    ].map((group) => ({
+        ...group,
+        players: players.filter(({ value }) => isSupportedPlayer(value, platform) === group.supported),
+    }));
     const setupInstruction = getPlayerSetupInstruction(mediaPlayer, platform);
 
     const updateStreaming = (updates: Partial<StreamingSettings>) => set("streaming", { ...streaming, ...updates });
 
     return (
-        <SettingsPage title="Playback">
+        <SettingsPage title="Playback" description="Choose your player and what happens when you press Play">
             <SettingsSection title="Player">
                 <SettingsRow
+                    className="max-sm:flex-col max-sm:items-stretch"
                     htmlFor="media-player"
                     label="Open videos in"
                     description="Other players must be installed on this device">
                     <Select value={mediaPlayer} onValueChange={(value) => set("mediaPlayer", value as MediaPlayer)}>
-                        <SelectTrigger id="media-player">
+                        <SelectTrigger id="media-player" className="max-sm:w-full">
                             <SelectValue>
                                 <PlayerIcon player={mediaPlayer} />
                                 {playerLabel}
                             </SelectValue>
                         </SelectTrigger>
-                        <SelectContent align="end" alignItemWithTrigger={false} className="w-auto">
-                            <SelectGroup>
-                                {players.map((player) => (
-                                    <SelectItem key={player.value} value={player.value}>
-                                        <PlayerIcon player={player.value} className="mr-1 size-9 self-center" />
-                                        <div className="flex flex-col gap-0.5">
-                                            <span>{player.label}</span>
-                                            <span className="text-xs font-normal text-muted-foreground">
-                                                {player.description}
-                                            </span>
-                                        </div>
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
+                        <SelectContent
+                            align="end"
+                            alignItemWithTrigger={false}
+                            className="w-auto min-w-(--anchor-width)">
+                            {playerGroups.map(
+                                (group) =>
+                                    group.players.length > 0 && (
+                                        <SelectGroup key={group.label}>
+                                            <SelectLabel>{group.label}</SelectLabel>
+                                            {group.players.map(({ value, label }) => (
+                                                <SelectItem key={value} value={value}>
+                                                    <PlayerIcon player={value} className="size-7" />
+                                                    <span className="self-center">{label}</span>
+                                                    {!group.supported && (
+                                                        <span className="ml-auto self-center pl-4 text-xs font-normal text-muted-foreground">
+                                                            {PLAYER_PLATFORM_SUPPORT[value].join(", ")}
+                                                        </span>
+                                                    )}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectGroup>
+                                    )
+                            )}
                         </SelectContent>
                     </Select>
                 </SettingsRow>

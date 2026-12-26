@@ -29,11 +29,11 @@ export function QuickSettings() {
             <DialogTrigger
                 render={
                     <Button
-                        variant="ghost"
-                        size="icon"
+                        variant="secondary"
+                        size="icon-lg"
                         aria-label="Quick settings"
-                        className="size-8 sm:size-9 -mr-1.5 text-muted-foreground hover:text-foreground [&>svg]:transition-transform [&>svg]:duration-300 hover:[&>svg]:rotate-45">
-                        <GearSixIcon weight="fill" className="size-5 sm:size-[22px]" />
+                        className="[&>svg]:transition-transform [&>svg]:duration-300 hover:[&>svg]:rotate-45">
+                        <GearSixIcon weight="fill" className="size-5" />
                     </Button>
                 }
             />

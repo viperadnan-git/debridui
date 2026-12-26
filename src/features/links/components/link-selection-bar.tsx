@@ -1,16 +1,8 @@
 "use client";
 
-import {
-    ArrowCounterClockwiseIcon,
-    CopyIcon,
-    DownloadSimpleIcon,
-    LockIcon,
-    LockOpenIcon,
-    TrashIcon,
-} from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { SelectionBar, SelectionBarAction } from "@/components/selection-bar";
+import { SelectionBar } from "@/components/selection-bar";
 import type { WebDownload } from "@/lib/debrid/types";
 import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
 import { useLinks } from "./links-provider";
@@ -119,65 +111,29 @@ export function LinkSelectionBar({
         onClearSelection();
     });
 
+    // One action at a time
+    const action = (name: NonNullable<typeof loading>, onClick: () => void) => ({
+        onClick,
+        isPending: loading === name,
+        disabled: loading !== null,
+    });
+
     return (
         <SelectionBar
             summary={[{ count: selectedDownloads.length, unit: "download" }]}
             onClear={onClearSelection}
             isAllSelected={isAllSelected}
             onToggleAll={onToggleAll}
-            end={
-                <>
-                    {failedDownloads.length > 0 && (
-                        <SelectionBarAction
-                            text="Retry"
-                            label="Retry failed"
-                            icon={<ArrowCounterClockwiseIcon weight="bold" />}
-                            isPending={loading === "retry"}
-                            disabled={loading !== null}
-                            onClick={handleRetry}
-                        />
-                    )}
-                    {airlockTargets.length > 0 && (
-                        <SelectionBarAction
-                            text={isUnairlocking ? "Unlock" : "Airlock"}
-                            label={isUnairlocking ? "Remove from Airlock" : "Add to Airlock"}
-                            icon={isUnairlocking ? <LockOpenIcon /> : <LockIcon />}
-                            isPending={loading === "airlock"}
-                            disabled={loading !== null}
-                            onClick={handleAirlock}
-                        />
-                    )}
-                    <SelectionBarAction
-                        label="Remove"
-                        text="Remove"
-                        icon={<TrashIcon />}
-                        destructive
-                        isPending={loading === "delete"}
-                        disabled={loading !== null}
-                        onClick={handleDelete}
-                    />
-                </>
-            }>
-            {readyDownloads.length > 0 && (
-                <>
-                    <SelectionBarAction
-                        text="Copy"
-                        label="Copy links"
-                        icon={<CopyIcon />}
-                        isPending={loading === "copy"}
-                        disabled={loading !== null}
-                        onClick={handleCopy}
-                    />
-                    <SelectionBarAction
-                        label="Download"
-                        text="Download"
-                        icon={<DownloadSimpleIcon weight="bold" />}
-                        isPending={loading === "download"}
-                        disabled={loading !== null}
-                        onClick={handleDownload}
-                    />
-                </>
-            )}
-        </SelectionBar>
+            actions={{
+                copy: readyDownloads.length > 0 ? action("copy", handleCopy) : undefined,
+                download: readyDownloads.length > 0 ? action("download", handleDownload) : undefined,
+                retry: failedDownloads.length > 0 ? action("retry", handleRetry) : undefined,
+                airlock:
+                    airlockTargets.length > 0
+                        ? { ...action("airlock", handleAirlock), unlock: isUnairlocking }
+                        : undefined,
+                delete: { ...action("delete", handleDelete), text: "Remove" },
+            }}
+        />
     );
 }

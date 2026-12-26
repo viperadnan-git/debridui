@@ -30,7 +30,7 @@ An open-source debrid client: manage files across debrid accounts, discover movi
 ## Design System
 
 - Read `docs/ui.md` before implementing or modifying any UI
-- Use the pre-styled shadcn components in `src/components/ui/`, design tokens, and layout patterns defined there
+- Use the shadcn components in `src/components/ui/` and the design tokens
 
 ## Keeping Docs Current
 

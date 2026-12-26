@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { PageHeader } from "@/components/layout/page-header";
 import { Card } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
@@ -7,10 +8,18 @@ import { cn } from "@/lib/utils";
 // Item draws its own border, so rows carry the divider instead of their card
 export const ROW_DIVIDER = "rounded-none border-0 border-t border-border/40 first:border-t-0";
 
-export function SettingsPage({ title, children }: { title: string; children: ReactNode }) {
+export function SettingsPage({
+    title,
+    description,
+    children,
+}: {
+    title: string;
+    description: string;
+    children: ReactNode;
+}) {
     return (
         <div className="space-y-8 max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-6 max-md:duration-200">
-            <h1 className="text-2xl font-bold">{title}</h1>
+            <PageHeader title={title} description={description} />
             {children}
         </div>
     );
@@ -73,7 +82,7 @@ export function SettingsRow({
                     )}
                 </ItemTitle>
                 {description && (
-                    <ItemDescription className="text-pretty wrap-anywhere whitespace-normal">
+                    <ItemDescription className="line-clamp-none text-pretty wrap-anywhere whitespace-normal">
                         {description}
                     </ItemDescription>
                 )}

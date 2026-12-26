@@ -1,11 +1,10 @@
 "use client";
 
-import { LinkBreakIcon } from "@phosphor-icons/react";
 import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { ExplorerList } from "@/components/explorer-list";
 import { ListPagination } from "@/components/list-pagination";
-import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button } from "@/components/ui/button";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { TouchSelectingContext } from "@/hooks/use-touch-select";
 import { LinkContextMenu } from "./link-context-menu";
@@ -15,7 +14,7 @@ import { useLinks } from "./links-provider";
 
 export function LinkList() {
     const { currentAccount } = useAuthGuaranteed();
-    const { downloads, isLoading, currentPage, totalPages, setPage } = useLinks();
+    const { downloads, isLoading, isError, isRefetching, refetch, currentPage, totalPages, setPage } = useLinks();
 
     // Selection state with account tracking to reset on account change
     const [selection, setSelection] = useState<{ accountId: string; ids: Set<string> }>({
@@ -76,77 +75,52 @@ export function LinkList() {
     // Get selected downloads for bulk actions
     const selectedDownloads = useMemo(() => downloads.filter((d) => selectedIds.has(d.id)), [downloads, selectedIds]);
 
-    if (isLoading) {
-        return (
-            <Card className="-mx-4 gap-0 rounded-none py-0 md:mx-0 md:rounded-4xl">
-                {[1, 2, 3].map((i) => (
-                    <LinkRowSkeleton key={i} />
-                ))}
-            </Card>
-        );
-    }
-
-    if (downloads.length === 0 && currentPage === 1) {
-        return (
-            <EmptyState
-                icon={<LinkBreakIcon weight="bold" />}
-                title="No downloads yet"
-                description="Add links above to unlock and download files from supported hosters"
-            />
-        );
-    }
-
     return (
         <>
-            <Card className="-mx-4 gap-0 rounded-none py-0 md:mx-0 md:rounded-4xl">
-                {/* Header with select all */}
-                <div className="flex items-center gap-3 px-3 py-2.5 border-b border-border/50 bg-muted/20">
-                    <Checkbox
-                        checked={headerCheckboxState === true}
-                        indeterminate={headerCheckboxState === "indeterminate"}
-                        onCheckedChange={handleSelectAll}
-                        aria-label="Select all downloads on this page"
-                        className="mobile-touch:hidden"
-                    />
-                    <span className="text-xs text-muted-foreground">
-                        {selectedIds.size > 0
-                            ? `${selectedIds.size} selected`
-                            : `${downloads.length} download${downloads.length !== 1 ? "s" : ""}`}
-                    </span>
-                    {totalPages > 1 && (
-                        <span className="text-xs text-muted-foreground ml-auto">
-                            Page {currentPage} of {totalPages}
-                        </span>
-                    )}
-                </div>
-
-                <LinkContextMenu downloads={downloads}>
-                    <div>
-                        <TouchSelectingContext value={selectedDownloads.length > 0}>
-                            {downloads.map((download) => (
-                                <LinkRow
-                                    key={download.id}
-                                    download={download}
-                                    isSelected={selectedIds.has(download.id)}
-                                    onToggleSelect={toggle}
-                                />
-                            ))}
-                        </TouchSelectingContext>
+            <ExplorerList
+                title="Downloads"
+                currentPage={currentPage}
+                isAllSelected={headerCheckboxState}
+                onSelectAll={handleSelectAll}
+                selectedCount={selectedDownloads.length}
+                onRefresh={refetch}
+                isRefreshing={isRefetching}>
+                {isLoading ? (
+                    <div className="bg-card">
+                        {[1, 2, 3].map((i) => (
+                            <LinkRowSkeleton key={i} />
+                        ))}
                     </div>
-                </LinkContextMenu>
-            </Card>
+                ) : downloads.length > 0 ? (
+                    <LinkContextMenu downloads={downloads}>
+                        <div className="bg-card">
+                            <TouchSelectingContext value={selectedDownloads.length > 0}>
+                                {downloads.map((download) => (
+                                    <LinkRow
+                                        key={download.id}
+                                        download={download}
+                                        isSelected={selectedIds.has(download.id)}
+                                        onToggleSelect={toggle}
+                                    />
+                                ))}
+                            </TouchSelectingContext>
+                        </div>
+                    </LinkContextMenu>
+                ) : isError ? (
+                    <EmptyState title="Couldn't load your downloads.">
+                        <Button variant="secondary" size="sm" onClick={refetch}>
+                            Try again
+                        </Button>
+                    </EmptyState>
+                ) : (
+                    <EmptyState title="No downloads yet. Paste a link above to unlock one." />
+                )}
+            </ExplorerList>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-                <ListPagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={setPage}
-                    className="mt-4"
-                />
+            {totalPages > 1 && !isLoading && (
+                <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
             )}
 
-            {/* Bulk actions drawer */}
             <LinkSelectionBar
                 selectedDownloads={selectedDownloads}
                 onClearSelection={clearAll}

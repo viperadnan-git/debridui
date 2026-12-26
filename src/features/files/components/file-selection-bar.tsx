@@ -1,17 +1,8 @@
 "use client";
 
-import {
-    ArrowCounterClockwiseIcon,
-    CopyIcon,
-    DownloadSimpleIcon,
-    LockIcon,
-    LockOpenIcon,
-    PlaylistIcon,
-    TrashIcon,
-} from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { SelectionBar, SelectionBarAction } from "@/components/selection-bar";
+import { SelectionBar } from "@/components/selection-bar";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { canAirlock, useFileLinkActions, useFileMutationActions } from "@/features/files/hooks/use-file-actions";
 import { useSelectionStore } from "@/features/files/stores/selection";
@@ -92,70 +83,43 @@ export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSele
             onClear={clearAll}
             isAllSelected={isAllSelected}
             onToggleAll={onToggleAll}
-            end={
-                (canRetry.length > 0 || airlockTargets.length > 0 || fullySelectedFiles.length > 0) && (
-                    <>
-                        {canRetry.length > 0 && (
-                            <SelectionBarAction
-                                text="Retry"
-                                label="Retry failed"
-                                icon={<ArrowCounterClockwiseIcon weight="bold" />}
-                                isPending={retryMutation.isPending}
-                                onClick={() => retryMutation.mutate(canRetry.map((f) => f.id))}
-                            />
-                        )}
-                        {airlockTargets.length > 0 && (
-                            <SelectionBarAction
-                                text={isUnairlocking ? "Unlock" : "Airlock"}
-                                label={isUnairlocking ? "Remove from Airlock" : "Add to Airlock"}
-                                icon={isUnairlocking ? <LockOpenIcon /> : <LockIcon />}
-                                isPending={airlockMutation.isPending}
-                                onClick={() =>
-                                    airlockMutation.mutate({
-                                        fileIds: airlockTargets.map((f) => f.id),
-                                        airlocked: !isUnairlocking,
-                                    })
-                                }
-                            />
-                        )}
-                        {fullySelectedFiles.length > 0 && (
-                            <SelectionBarAction
-                                label="Delete"
-                                text="Delete"
-                                icon={<TrashIcon />}
-                                destructive
-                                isPending={deleteMutation.isPending}
-                                onClick={() => deleteMutation.mutate(fullySelectedFiles.map((f) => f.id))}
-                            />
-                        )}
-                    </>
-                )
-            }>
-            {hasLinks && (
-                <>
-                    <SelectionBarAction
-                        text="Copy"
-                        label="Copy links"
-                        icon={<CopyIcon />}
-                        isPending={copyMutation.isPending}
-                        onClick={() => copyMutation.mutate()}
-                    />
-                    <SelectionBarAction
-                        label="Download"
-                        text="Download"
-                        icon={<DownloadSimpleIcon weight="bold" />}
-                        isPending={downloadMutation.isPending}
-                        onClick={() => downloadMutation.mutate()}
-                    />
-                    <SelectionBarAction
-                        text="Playlist"
-                        label="Download M3U playlist"
-                        icon={<PlaylistIcon />}
-                        isPending={playlistMutation.isPending}
-                        onClick={() => playlistMutation.mutate()}
-                    />
-                </>
-            )}
-        </SelectionBar>
+            actions={{
+                copy: hasLinks
+                    ? { isPending: copyMutation.isPending, onClick: () => copyMutation.mutate() }
+                    : undefined,
+                download: hasLinks
+                    ? { isPending: downloadMutation.isPending, onClick: () => downloadMutation.mutate() }
+                    : undefined,
+                playlist: hasLinks
+                    ? { isPending: playlistMutation.isPending, onClick: () => playlistMutation.mutate() }
+                    : undefined,
+                retry:
+                    canRetry.length > 0
+                        ? {
+                              isPending: retryMutation.isPending,
+                              onClick: () => retryMutation.mutate(canRetry.map((f) => f.id)),
+                          }
+                        : undefined,
+                airlock:
+                    airlockTargets.length > 0
+                        ? {
+                              unlock: isUnairlocking,
+                              isPending: airlockMutation.isPending,
+                              onClick: () =>
+                                  airlockMutation.mutate({
+                                      fileIds: airlockTargets.map((f) => f.id),
+                                      airlocked: !isUnairlocking,
+                                  }),
+                          }
+                        : undefined,
+                delete:
+                    fullySelectedFiles.length > 0
+                        ? {
+                              isPending: deleteMutation.isPending,
+                              onClick: () => deleteMutation.mutate(fullySelectedFiles.map((f) => f.id)),
+                          }
+                        : undefined,
+            }}
+        />
     );
 }

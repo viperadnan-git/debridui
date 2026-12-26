@@ -4,6 +4,7 @@ import { FileArrowUpIcon, PaperclipIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { toast } from "sonner";
+import { ExplorerPage } from "@/components/explorer-list";
 import { LinkBox } from "@/components/link-box";
 import { InputGroupButton } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
@@ -145,7 +146,7 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
 
     return (
         <div {...getRootProps()} className="flex-1">
-            <div className="flex flex-col gap-3 pb-24 max-md:-mx-1 md:mx-auto md:w-full md:max-w-4xl md:gap-4">
+            <ExplorerPage>
                 {header}
                 <section aria-label="Add content">
                     <input {...getInputProps()} />
@@ -168,7 +169,7 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
                     </LinkBox>
                 </section>
                 {children}
-            </div>
+            </ExplorerPage>
             {isDragActive && (
                 <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center gap-2 rounded-4xl border-2 border-dashed border-brand bg-background/90 text-sm font-medium md:left-21">
                     <FileArrowUpIcon className="size-5 text-brand-text" />

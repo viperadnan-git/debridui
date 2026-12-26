@@ -17,15 +17,14 @@ export function CacheCheckButton() {
     return (
         <>
             <Button
-                variant="ghost"
-                size="icon"
+                variant="secondary"
+                size="icon-lg"
                 onClick={() => {
                     setSession((n) => n + 1);
                     setOpen(true);
                 }}
-                aria-label="Check cache"
-                className="size-8 sm:size-9 text-muted-foreground hover:text-foreground">
-                <CloudCheckIcon className="size-5 sm:size-[22px]" />
+                aria-label="Check cache">
+                <CloudCheckIcon className="size-5" />
             </Button>
 
             {session > 0 ? <CacheCheckPanel key={session} open={open} onOpenChange={setOpen} /> : null}

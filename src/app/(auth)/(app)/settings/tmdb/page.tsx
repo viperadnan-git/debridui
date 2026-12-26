@@ -22,7 +22,7 @@ export default function TmdbPage() {
     };
 
     return (
-        <SettingsPage title="TMDB">
+        <SettingsPage title="TMDB" description="Use The Movie Database for extra series details">
             <SettingsSection
                 title="API key"
                 description="Adds episode groups and richer series details, which helps most with anime. The key is free.">

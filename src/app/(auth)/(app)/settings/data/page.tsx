@@ -43,7 +43,7 @@ export default function DataPage() {
     const linkMaxAgePresets = useSettingsStore((s) => s.getPresets)("downloadLinkMaxAge") ?? [];
 
     return (
-        <SettingsPage title="Data and backup">
+        <SettingsPage title="Data and backup" description="Back up your setup, or clear what DebridUI has saved">
             <SettingsSection title="Backup">
                 <SettingsRow
                     label="Export a backup"

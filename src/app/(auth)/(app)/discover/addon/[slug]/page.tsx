@@ -33,18 +33,18 @@ const DiscoverAddonPage = memo(function DiscoverAddonPage() {
         <div className="lg:px-6 pb-12 space-y-4 sm:space-y-6 lg:space-y-8">
             <PageHeader
                 back={{ onClick: goBack }}
-                title={isDefLoading ? <Skeleton className="h-7 sm:h-8 w-48" /> : (catalogDef?.name ?? id)}
-                meta={
-                    isDefLoading
-                        ? [<Skeleton key="m" className="h-3 w-32" />]
-                        : catalogDef
-                          ? [
-                                catalogDef.addonName,
-                                <span key="t" className="capitalize">
-                                    {type}
-                                </span>,
-                            ]
-                          : undefined
+                title={isDefLoading ? <Skeleton className="h-10 w-48" /> : (catalogDef?.name ?? id)}
+                description={
+                    isDefLoading ? (
+                        <Skeleton className="h-5 w-32" />
+                    ) : (
+                        catalogDef && (
+                            <>
+                                {catalogDef.addonName} <span className="text-muted-foreground/60">·</span>{" "}
+                                <span className="capitalize">{type}</span>
+                            </>
+                        )
+                    )
                 }
             />
 

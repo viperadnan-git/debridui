@@ -5,6 +5,7 @@ import { useCallback, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { useUserAddons } from "@/features/addons/hooks/use-addons";
+import { cn } from "@/lib/utils";
 import { AddAddonSection } from "./_components/add-addon-section";
 import { AddonInfoSection } from "./_components/addon-info-section";
 import { AddonListSection } from "./_components/addon-list-section";
@@ -22,20 +23,16 @@ export default function AddonsPage() {
     return (
         <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6 lg:space-y-8 pb-16">
             <PageHeader
-                title="Stremio Addons"
-                description="Manage your Stremio addons to fetch sources from multiple providers"
-                primaryAction={
+                title="Addons"
+                description="Stremio addons add sources to Play and rows to Home"
+                actions={
                     <Button
                         onClick={handleRefresh}
                         disabled={isRefreshing || isLoading}
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Refresh"
-                        className="size-8 sm:size-9 -mr-1.5 text-muted-foreground hover:text-foreground">
-                        <ArrowsClockwiseIcon
-                            weight="bold"
-                            className={`size-5! sm:size-[22px]! ${isRefreshing ? "animate-spin" : ""}`}
-                        />
+                        variant="secondary"
+                        size="icon-lg"
+                        aria-label="Refresh">
+                        <ArrowsClockwiseIcon weight="bold" className={cn("size-5", isRefreshing && "animate-spin")} />
                     </Button>
                 }
             />

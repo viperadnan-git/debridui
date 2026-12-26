@@ -11,6 +11,7 @@ import type { WebDownload, WebDownloadAddResult } from "@/lib/debrid/types";
 interface LinksContextValue {
     downloads: WebDownload[];
     isLoading: boolean;
+    isError: boolean;
     isRefetching: boolean;
     currentPage: number;
     totalPages: number;
@@ -150,6 +151,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         () => ({
             downloads,
             isLoading: listQuery.isLoading,
+            isError: listQuery.isError,
             isRefetching: listQuery.isRefetching,
             currentPage,
             totalPages,

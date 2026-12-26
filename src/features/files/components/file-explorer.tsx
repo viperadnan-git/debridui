@@ -2,6 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { ExplorerList } from "@/components/explorer-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListPagination } from "@/components/list-pagination";
 import { Button } from "@/components/ui/button";
@@ -15,8 +17,7 @@ import type { DebridFile } from "@/lib/debrid/types";
 import { AddContent } from "./add-content";
 import { CacheCheckButton } from "./cache-check-button";
 import { FileContextMenu } from "./file-context-menu";
-import { FileList, FileListBody, FileListEmpty, FileListLoading } from "./file-list";
-import { FileListHeader } from "./file-list-header";
+import { FileListLoading } from "./file-list-item";
 import { FileListRow } from "./file-list-row";
 import { FileSearch } from "./file-search";
 import { FileSelectionBar } from "./file-selection-bar";
@@ -61,7 +62,7 @@ export const FileExplorer = memo(function FileExplorer() {
     }, [searchResults]);
 
     const handleSelectAll = useCallback(
-        (checked: boolean | "indeterminate") => {
+        (checked: boolean) => {
             if (checked) {
                 selectAll(activeData.map((file) => file.id));
             } else {
@@ -118,8 +119,8 @@ export const FileExplorer = memo(function FileExplorer() {
         <AddContent
             header={
                 <PageHeader
-                    title="File Explorer"
-                    primaryAction={
+                    title="Files"
+                    actions={
                         <>
                             <CacheCheckButton />
                             <QuickSettings />
@@ -132,54 +133,52 @@ export const FileExplorer = memo(function FileExplorer() {
                 <SortControls />
             </div>
 
-            <FileList className="max-md:-mx-3">
-                <FileListHeader
-                    isAllSelected={headerCheckboxState}
-                    onSelectAll={handleSelectAll}
-                    selectedCount={selectedCount}
-                    currentPage={queryParam ? searchPage : currentPage}
-                    onRefresh={() => refetch()}
-                    isRefreshing={isRefetching}
-                />
-                <FileListBody>
-                    {activeData.length > 0 && !isSearching && (
-                        <FileContextMenu files={activeData}>
-                            <div>
-                                <TouchSelectingContext value={selectedCount > 0}>
-                                    {activeData.map((file) => (
-                                        <FileListRow
-                                            key={file.id}
-                                            file={file}
-                                            autoExpand={isIdSearch}
-                                            onToggleSelect={handleToggleSelect}
-                                        />
-                                    ))}
-                                </TouchSelectingContext>
-                            </div>
-                        </FileContextMenu>
-                    )}
-                    {isLoading || isSearching ? (
-                        <FileListLoading />
+            <ExplorerList
+                title="Files"
+                isAllSelected={headerCheckboxState}
+                onSelectAll={handleSelectAll}
+                selectedCount={selectedCount}
+                currentPage={queryParam ? searchPage : currentPage}
+                onRefresh={() => refetch()}
+                isRefreshing={isRefetching}>
+                {activeData.length > 0 && !isSearching && (
+                    <FileContextMenu files={activeData}>
+                        <div>
+                            <TouchSelectingContext value={selectedCount > 0}>
+                                {activeData.map((file) => (
+                                    <FileListRow
+                                        key={file.id}
+                                        file={file}
+                                        autoExpand={isIdSearch}
+                                        onToggleSelect={handleToggleSelect}
+                                    />
+                                ))}
+                            </TouchSelectingContext>
+                        </div>
+                    </FileContextMenu>
+                )}
+                {isLoading || isSearching ? (
+                    <FileListLoading />
+                ) : (
+                    activeData.length === 0 &&
+                    (isError && !queryParam ? (
+                        <EmptyState title="Couldn't load your files.">
+                            <Button variant="secondary" size="sm" onClick={() => refetch()}>
+                                Try again
+                            </Button>
+                        </EmptyState>
                     ) : (
-                        activeData.length === 0 &&
-                        (isError && !queryParam ? (
-                            <FileListEmpty message="Couldn't load your files.">
-                                <Button variant="secondary" size="sm" onClick={() => refetch()}>
-                                    Try again
-                                </Button>
-                            </FileListEmpty>
-                        ) : (
-                            <FileListEmpty
-                                message={
-                                    queryParam
-                                        ? `No files match “${queryParam}”`
-                                        : "No files yet. Paste a link above to add one."
-                                }
-                            />
-                        ))
-                    )}
-                </FileListBody>
-            </FileList>
+                        <EmptyState
+                            className="wrap-anywhere"
+                            title={
+                                queryParam
+                                    ? `No files match “${queryParam}”`
+                                    : "No files yet. Paste a link above to add one."
+                            }
+                        />
+                    ))
+                )}
+            </ExplorerList>
 
             {!isSearching && !isLoading && (
                 <>

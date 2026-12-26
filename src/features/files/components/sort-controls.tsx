@@ -57,10 +57,10 @@ export function SortControls() {
                 <DropdownMenuTrigger
                     render={
                         <Button
-                            variant="outline"
+                            variant="secondary"
                             size="icon"
                             aria-label={`Sort: ${currentLabel}, ${sortOrder === "asc" ? "ascending" : "descending"}`}
-                            className="sm:hidden relative group">
+                            className="sm:hidden relative group bg-input/50 hover:bg-input aria-expanded:bg-input">
                             <ArrowsDownUpIcon
                                 weight="bold"
                                 className="size-4 transition-transform duration-300 group-aria-expanded:rotate-180"
@@ -122,11 +122,11 @@ export function SortControls() {
                     </SelectContent>
                 </Select>
                 <Button
-                    variant="outline"
+                    variant="secondary"
                     size="icon"
                     onClick={handleOrderChange}
                     aria-label={`Order: ${sortOrder === "asc" ? "ascending" : "descending"}`}
-                    className="overflow-hidden">
+                    className="overflow-hidden bg-input/50 hover:bg-input">
                     <span key={sortOrder} className="inline-flex animate-in fade-in-0 zoom-in-90 duration-200">
                         {sortOrder === "desc" ? (
                             <CaretDownIcon weight="bold" className="size-4" />
