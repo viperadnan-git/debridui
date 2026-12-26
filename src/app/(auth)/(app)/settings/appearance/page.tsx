@@ -1,6 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
+import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { useMediaQuery } from "@/hooks/use-mobile";
@@ -47,8 +48,11 @@ export default function AppearancePage() {
                 onValueChange={setTheme}
                 className="grid-cols-3 gap-3 sm:gap-4">
                 {THEMES.map(({ value, label }) => (
-                    <label key={value} htmlFor={`theme-${value}`} className="group cursor-pointer space-y-2.5">
-                        <div className="relative aspect-3/4 sm:aspect-4/3 overflow-hidden rounded-lg border-2 border-border/50 transition-colors group-hover:border-border group-has-data-checked:border-primary">
+                    <Label
+                        key={value}
+                        htmlFor={`theme-${value}`}
+                        className="group cursor-pointer flex-col items-stretch gap-2.5">
+                        <div className="relative aspect-3/4 sm:aspect-4/3 overflow-hidden rounded-2xl border-2 border-border/50 transition-colors group-hover:border-border group-has-data-checked:border-primary">
                             <MiniHome dark={value !== "light"} />
                             {value === "system" && <MiniHome className="[clip-path:polygon(0_0,100%_0,0_100%)]" />}
                         </div>
@@ -56,7 +60,7 @@ export default function AppearancePage() {
                             <RadioGroupItem id={`theme-${value}`} value={value} />
                             {label}
                         </span>
-                    </label>
+                    </Label>
                 ))}
             </RadioGroup>
             {canVibrate && (
@@ -64,7 +68,7 @@ export default function AppearancePage() {
                     <SettingsRow
                         htmlFor="haptics"
                         label="Vibration"
-                        description="A short tick when you select, hold or finish something">
+                        description="A short tick when you flip a switch, or press and hold">
                         <Switch id="haptics" checked={haptics} onCheckedChange={(checked) => set("haptics", checked)} />
                     </SettingsRow>
                 </SettingsSection>

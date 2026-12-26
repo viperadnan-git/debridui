@@ -1,12 +1,12 @@
 "use client";
 
+import { StarIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Star } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { memo, useCallback, useMemo, useState } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { ItemGroup } from "@/components/ui/item";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaybackHistory } from "@/features/media/hooks/use-playback-history";
 import { useTMDBEpisodeGroupDetails, useTMDBSeriesEpisodeGroups } from "@/features/media/hooks/use-tmdb";
@@ -117,7 +117,7 @@ const EpisodesSection = memo(function EpisodesSection({
                 {season?.first_aired && <span>{formatYear(season.first_aired)}</span>}
                 {!!season?.rating && (
                     <span className="flex items-center gap-1">
-                        <Star className="size-3.5 fill-brand text-brand" aria-hidden />
+                        <StarIcon className="size-3.5 fill-brand text-brand" aria-hidden />
                         <span className="sr-only">Season rating</span>
                         {season.rating.toFixed(1)}
                     </span>
@@ -211,22 +211,31 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
             staleTime: 24 * 60 * 60 * 1000,
         });
 
+    const groupItems = [
+        { value: "default", label: "Default order" },
+        ...(episodeGroups?.results ?? []).map(({ id, name }) => ({ value: id, label: name })),
+    ];
+
     return (
         <section id="seasons" className="space-y-4 scroll-mt-16">
             <div className="flex min-h-8 items-center justify-between gap-4">
                 <SectionDivider label="Episodes" />
                 {(selectedGroup !== "default" || !!episodeGroups?.results?.length) && (
-                    <Select value={selectedGroup} onValueChange={handleGroupChange}>
+                    <Select
+                        items={groupItems}
+                        value={selectedGroup}
+                        onValueChange={(value) => value && handleGroupChange(value)}>
                         <SelectTrigger size="sm" className="max-w-48" aria-label="Episode order">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="default">Default order</SelectItem>
-                            {episodeGroups?.results?.map((group) => (
-                                <SelectItem key={group.id} value={group.id}>
-                                    {group.name}
-                                </SelectItem>
-                            ))}
+                            <SelectGroup>
+                                {groupItems.map(({ value, label }) => (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
                         </SelectContent>
                     </Select>
                 )}

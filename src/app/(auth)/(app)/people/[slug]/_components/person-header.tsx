@@ -1,8 +1,9 @@
 "use client";
 
-import { Calendar, ChevronDown, ChevronUp, MapPin, Skull, User } from "lucide-react";
+import { CalendarBlankIcon, CaretDownIcon, CaretUpIcon, MapPinIcon, SkullIcon, UserIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { memo, useState } from "react";
+import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TraktPersonFull } from "@/lib/trakt";
@@ -115,7 +116,9 @@ export const PersonHeader = memo(function PersonHeader({
                 <div className="grid md:grid-cols-[180px_1fr] lg:grid-cols-[240px_1fr] gap-6 md:gap-8">
                     {/* Headshot Column */}
                     <div className="space-y-4">
-                        <div className="max-md:max-w-[45vw] aspect-2/3 overflow-hidden rounded-lg bg-muted/50">
+                        <AspectRatio
+                            ratio={2 / 3}
+                            className="overflow-hidden rounded-lg bg-muted/50 max-md:max-w-[45vw]">
                             {headshotUrl ? (
                                 <img
                                     src={headshotUrl}
@@ -126,10 +129,10 @@ export const PersonHeader = memo(function PersonHeader({
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-muted/30">
-                                    <User className="size-16 text-muted-foreground/50" />
+                                    <UserIcon className="size-16 text-muted-foreground/50" />
                                 </div>
                             )}
-                        </div>
+                        </AspectRatio>
                     </div>
 
                     {/* Info Column */}
@@ -146,7 +149,7 @@ export const PersonHeader = memo(function PersonHeader({
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
                             {person.birthday && (
                                 <span className="flex items-center gap-1.5">
-                                    <Calendar className="size-4 text-primary/70" />
+                                    <CalendarBlankIcon className="size-4 text-primary/70" />
                                     <span>{formatLocalizedDate(person.birthday)}</span>
                                     {age && !person.death && (
                                         <span className="text-foreground/60">({age} years old)</span>
@@ -157,7 +160,7 @@ export const PersonHeader = memo(function PersonHeader({
                                 <>
                                     <span className="text-muted-foreground/60">·</span>
                                     <span className="flex items-center gap-1.5">
-                                        <MapPin className="size-4 text-primary/70" />
+                                        <MapPinIcon className="size-4 text-primary/70" />
                                         <span>{person.birthplace}</span>
                                     </span>
                                 </>
@@ -166,7 +169,7 @@ export const PersonHeader = memo(function PersonHeader({
                                 <>
                                     <span className="text-muted-foreground/60">·</span>
                                     <span className="flex items-center gap-1.5">
-                                        <Skull className="size-4 text-muted-foreground/70" />
+                                        <SkullIcon className="size-4 text-muted-foreground/70" />
                                         <span>{formatLocalizedDate(person.death)}</span>
                                         {age && <span className="text-foreground/60">(aged {age})</span>}
                                     </span>
@@ -189,11 +192,11 @@ export const PersonHeader = memo(function PersonHeader({
                                         className="text-muted-foreground hover:text-foreground -ml-2">
                                         {bioExpanded ? (
                                             <>
-                                                Show less <ChevronUp className="size-4 ml-1" />
+                                                Show less <CaretUpIcon weight="bold" className="size-4 ml-1" />
                                             </>
                                         ) : (
                                             <>
-                                                Read more <ChevronDown className="size-4 ml-1" />
+                                                Read more <CaretDownIcon weight="bold" className="size-4 ml-1" />
                                             </>
                                         )}
                                     </Button>

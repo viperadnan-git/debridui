@@ -1,10 +1,12 @@
+import { Separator } from "@/components/ui/separator";
+
 export function FeaturesSection() {
     return (
         <section className="px-6 py-16 md:py-28 md:px-12 lg:px-20">
             <div className="max-w-7xl mx-auto space-y-10 md:space-y-20">
                 <div className="max-w-md">
                     <div className="flex items-center gap-3 mb-4">
-                        <div className="h-px w-6 bg-primary" />
+                        <Separator className="bg-primary data-horizontal:w-6" />
                         <span className="text-xs text-muted-foreground">Everything included</span>
                     </div>
                     <h2 className="text-2xl md:text-3xl font-medium">

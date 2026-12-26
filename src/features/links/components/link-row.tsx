@@ -1,21 +1,22 @@
 "use client";
 
 import {
-    Copy,
-    Download,
-    Loader2,
-    Lock,
-    LockOpen,
-    type LucideIcon,
-    PlayCircle,
-    RotateCw,
-    Trash2,
-    View,
-} from "lucide-react";
-import { memo, useState } from "react";
+    ArrowClockwiseIcon,
+    CopyIcon,
+    DownloadSimpleIcon,
+    EyeIcon,
+    LockIcon,
+    LockOpenIcon,
+    PlayIcon,
+    TrashIcon,
+} from "@phosphor-icons/react";
+import { memo, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Item } from "@/components/ui/item";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { type LinkAction, useLinkActions } from "@/features/links/hooks/use-link-actions";
 import type { WebDownload } from "@/lib/debrid/types";
 import { cn, formatSize } from "@/lib/utils";
@@ -27,6 +28,9 @@ interface LinkRowProps {
     onToggleSelect?: (id: string) => void;
 }
 
+const ROW =
+    "flex-nowrap items-start gap-3 rounded-none border-0 border-b border-border/50 last:border-b-0 hover:bg-foreground/5 data-menu-open:bg-foreground/5";
+
 function hostOf(url: string) {
     try {
         return new URL(url).hostname.replace(/^www\./, "");
@@ -36,12 +40,12 @@ function hostOf(url: string) {
 }
 
 function IconAction({
-    icon: Icon,
+    icon,
     label,
     busy,
     className,
     ...props
-}: { icon: LucideIcon; label: string; busy: boolean } & React.ComponentProps<typeof Button>) {
+}: { icon: ReactNode; label: string; busy: boolean } & React.ComponentProps<typeof Button>) {
     return (
         <Button
             variant="ghost"
@@ -50,7 +54,7 @@ function IconAction({
             aria-label={label}
             className={cn("size-8 text-muted-foreground hover:text-foreground", className)}
             {...props}>
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-4" />}
+            {busy ? <Spinner /> : icon}
         </Button>
     );
 }
@@ -75,9 +79,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
     const isFetchingLink = busy === "copy" || busy === "download" || busy === "preview";
 
     return (
-        <div
-            data-download-id={download.id}
-            className="flex items-start gap-3 px-3 py-2.5 border-b border-border/50 last:border-b-0 transition-colors duration-300 bg-muted/30 hover:bg-card data-menu-open:bg-muted/40">
+        <Item size="xs" data-download-id={download.id} className={ROW}>
             {onToggleSelect && (
                 <Checkbox
                     checked={isSelected}
@@ -112,13 +114,13 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                     {host && (
                         <>
                             <span className="text-muted-foreground/60">·</span>
-                            <button
-                                type="button"
+                            <Button
+                                variant="link"
                                 onClick={run("copyOriginal")}
                                 title={download.originalLink}
-                                className="truncate cursor-pointer hover:text-foreground transition-colors rounded-sm focus-ring">
-                                {host}
-                            </button>
+                                className="h-auto min-w-0 shrink rounded-sm p-0 text-xs font-normal text-muted-foreground hover:text-foreground">
+                                <span className="truncate">{host}</span>
+                            </Button>
                         </>
                     )}
                 </div>
@@ -126,7 +128,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                 <div className="row-start-2 col-start-2 sm:row-start-1 sm:row-span-2 flex items-center gap-0.5 -my-1 -mr-1.5">
                     {isFailed && download.originalLink && (
                         <IconAction
-                            icon={RotateCw}
+                            icon={<ArrowClockwiseIcon weight="bold" />}
                             label="Retry"
                             busy={busy === "retry"}
                             disabled={busy === "retry"}
@@ -137,7 +139,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                         <>
                             {canPreview(download) && (
                                 <IconAction
-                                    icon={external ? PlayCircle : View}
+                                    icon={external ? <PlayIcon /> : <EyeIcon />}
                                     label={external ? "Play" : "Preview"}
                                     busy={busy === "preview"}
                                     disabled={isFetchingLink}
@@ -145,14 +147,14 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                                 />
                             )}
                             <IconAction
-                                icon={Copy}
+                                icon={<CopyIcon />}
                                 label="Copy link"
                                 busy={busy === "copy"}
                                 disabled={isFetchingLink}
                                 onClick={run("copy")}
                             />
                             <IconAction
-                                icon={Download}
+                                icon={<DownloadSimpleIcon weight="bold" />}
                                 label="Download"
                                 busy={busy === "download"}
                                 disabled={isFetchingLink}
@@ -160,7 +162,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                             />
                             {supportsAirlock && (
                                 <IconAction
-                                    icon={download.airlocked ? Lock : LockOpen}
+                                    icon={download.airlocked ? <LockIcon /> : <LockOpenIcon />}
                                     label={download.airlocked ? "Remove from Airlock" : "Add to Airlock"}
                                     busy={busy === "airlock"}
                                     disabled={busy === "airlock"}
@@ -171,7 +173,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                         </>
                     )}
                     <IconAction
-                        icon={Trash2}
+                        icon={<TrashIcon />}
                         label="Remove"
                         busy={busy === "delete"}
                         disabled={busy === "delete"}
@@ -181,34 +183,30 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                 </div>
 
                 {download.error && (
-                    <button
-                        type="button"
+                    <Button
+                        variant="link"
                         onClick={() => setErrorExpanded((v) => !v)}
                         aria-expanded={errorExpanded}
-                        className={cn(
-                            "col-span-2 sm:col-span-1 cursor-pointer mt-0.5 pl-2 border-l-2 border-destructive/40 text-left text-xs text-destructive wrap-break-word transition-colors focus-ring rounded-r-sm",
-                            !errorExpanded && "line-clamp-1"
-                        )}>
-                        {download.error}
-                    </button>
+                        className="col-span-2 h-auto min-w-0 justify-start rounded-sm p-0 text-left text-xs font-normal whitespace-normal text-destructive sm:col-span-1">
+                        <span className={cn("wrap-anywhere", !errorExpanded && "line-clamp-1")}>{download.error}</span>
+                    </Button>
                 )}
 
                 {showProgress && (
-                    <div className="col-span-2 sm:col-span-1 mt-1 h-0.5 rounded-full bg-muted overflow-hidden">
-                        <div
-                            className="h-full bg-brand transition-[width] duration-500"
-                            style={{ width: `${download.progress}%` }}
-                        />
-                    </div>
+                    <Progress
+                        value={download.progress ?? null}
+                        aria-label={`Progress of ${download.name}`}
+                        className="col-span-2 mt-1 sm:col-span-1"
+                    />
                 )}
             </div>
-        </div>
+        </Item>
     );
 });
 
 export function LinkRowSkeleton() {
     return (
-        <div className="flex items-start gap-3 px-3 py-2.5 border-b border-border/50 last:border-b-0">
+        <Item size="xs" className={ROW}>
             <Skeleton className="size-4 rounded-sm mt-0.5" />
             <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
                 <Skeleton className="col-span-2 sm:col-span-1 h-4 w-3/4" />
@@ -219,6 +217,6 @@ export function LinkRowSkeleton() {
                     <Skeleton className="size-8 rounded-md" />
                 </div>
             </div>
-        </div>
+        </Item>
     );
 }

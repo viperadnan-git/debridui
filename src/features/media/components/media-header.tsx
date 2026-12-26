@@ -1,6 +1,6 @@
 "use client";
 
-import { Clapperboard } from "lucide-react";
+import { FilmSlateIcon } from "@phosphor-icons/react";
 import { memo, type ReactNode, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -167,7 +167,7 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                                     size="lg"
                                     variant="secondary"
                                     className="h-16 backdrop-blur-sm max-md:w-16 max-md:px-0!">
-                                    <Clapperboard />
+                                    <FilmSlateIcon />
                                     <span className="max-md:sr-only">Trailer</span>
                                 </Button>
                             </VideoDialog>

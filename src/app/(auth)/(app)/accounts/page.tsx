@@ -1,9 +1,10 @@
 "use client";
 
+import { ArrowsClockwiseIcon, PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -48,19 +49,24 @@ export default function AccountsPage() {
                             size="icon"
                             aria-label="Refresh"
                             className="size-8 sm:size-9 text-muted-foreground hover:text-foreground">
-                            <RefreshCw className={`size-5! sm:size-[22px]! ${isRefreshing ? "animate-spin" : ""}`} />
+                            <ArrowsClockwiseIcon
+                                weight="bold"
+                                className={`size-5! sm:size-[22px]! ${isRefreshing ? "animate-spin" : ""}`}
+                            />
                         </Button>
                         <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    onClick={handleAddAccount}
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label="Add account"
-                                    className="size-8 sm:size-9 -mr-1.5 text-muted-foreground hover:text-foreground">
-                                    <Plus className="size-5! sm:size-[22px]!" />
-                                </Button>
-                            </TooltipTrigger>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        onClick={handleAddAccount}
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label="Add account"
+                                        className="size-8 sm:size-9 -mr-1.5 text-muted-foreground hover:text-foreground">
+                                        <PlusIcon weight="bold" className="size-5! sm:size-[22px]!" />
+                                    </Button>
+                                }
+                            />
                             <TooltipContent>Add account</TooltipContent>
                         </Tooltip>
                     </>
@@ -68,10 +74,7 @@ export default function AccountsPage() {
             />
 
             {userAccounts.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <p className="text-sm text-foreground">No accounts added yet</p>
-                    <p className="text-xs text-muted-foreground mt-1">Add your first debrid account to get started</p>
-                </div>
+                <EmptyState title="No accounts added yet" description="Add your first debrid account to get started" />
             ) : (
                 <div className="space-y-3">
                     {userAccounts.map((account) => (

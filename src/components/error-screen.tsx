@@ -1,10 +1,11 @@
 "use client";
 
-import { Check, Copy, X } from "lucide-react";
+import { CheckIcon, CopyIcon, XIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { UserMenu } from "@/components/layout/user-menu";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface ErrorScreenProps {
@@ -65,7 +66,7 @@ export function ErrorScreen({ tone, title, code, description, detail, reference,
                             className="absolute top-1/2 flex size-3 -translate-x-1/2 -translate-y-1/2 items-center justify-center bg-background motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-50 motion-safe:delay-800 motion-safe:fill-mode-backwards"
                             style={{ left: `${HALT_AT}%` }}>
                             {failed ? (
-                                <X className="size-3 text-destructive" strokeWidth={3} />
+                                <XIcon weight="bold" className="size-3 text-destructive" />
                             ) : (
                                 <span className="size-2.5 rounded-full border border-muted-foreground" />
                             )}
@@ -96,16 +97,17 @@ function Reference({ value }: { value: string }) {
     const [copied, setCopied] = useState(false);
 
     return (
-        <button
-            type="button"
+        <Button
+            variant="ghost"
+            size="sm"
             onClick={async () => {
                 await navigator.clipboard.writeText(value);
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
             }}
-            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring">
+            className="mt-6 -ml-3 text-xs text-muted-foreground">
             Reference <code className="text-foreground">{value}</code>
-            {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-        </button>
+            {copied ? <CheckIcon weight="bold" className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+        </Button>
     );
 }

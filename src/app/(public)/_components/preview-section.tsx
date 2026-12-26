@@ -1,3 +1,4 @@
+import { Separator } from "@/components/ui/separator";
 import { Gallery } from "./gallery";
 
 const screenshots = [
@@ -51,7 +52,7 @@ export function PreviewSection() {
                     {/* Section label — stacked left on desktop */}
                     <div className="md:sticky md:top-24 space-y-3">
                         <div className="flex items-center gap-3">
-                            <div className="h-px w-6 bg-primary" />
+                            <Separator className="bg-primary data-horizontal:w-6" />
                             <span className="text-xs text-muted-foreground">Preview</span>
                         </div>
                         <p className="text-sm text-muted-foreground leading-relaxed hidden md:block">

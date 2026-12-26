@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { Children, type ComponentProps, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -54,7 +54,7 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
                 disabled={!canScroll.left}
                 onClick={() => scroll(-1)}
                 className={cn(ARROW, "left-2")}>
-                <ChevronLeft />
+                <CaretLeftIcon weight="bold" />
             </Button>
             <Button
                 variant="outline"
@@ -63,7 +63,7 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
                 disabled={!canScroll.right}
                 onClick={() => scroll(1)}
                 className={cn(ARROW, "right-2")}>
-                <ChevronRight />
+                <CaretRightIcon weight="bold" />
             </Button>
         </div>
     );

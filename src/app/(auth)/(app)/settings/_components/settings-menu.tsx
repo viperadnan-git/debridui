@@ -1,18 +1,18 @@
 "use client";
 
-import { formatDistanceToNow } from "date-fns";
 import {
-    ChevronRight,
-    CircleHelp,
-    Contrast,
-    Database,
-    LogOut,
-    type LucideIcon,
-    MonitorPlay,
-    Puzzle,
-    Tags,
-    UsersRound,
-} from "lucide-react";
+    CaretRightIcon,
+    CircleHalfIcon,
+    DatabaseIcon,
+    type Icon as PhosphorIcon,
+    PlayIcon,
+    PuzzlePieceIcon,
+    QuestionIcon,
+    SignOutIcon,
+    TagIcon,
+    UsersIcon,
+} from "@phosphor-icons/react";
+import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -32,9 +32,10 @@ import { useSettingsStore } from "@/stores/settings";
 const BUILD_DATE = new Date(process.env.NEXT_PUBLIC_BUILD_TIME || Date.now());
 
 // Grouped cards on phones, a plain list beside the page on wider screens
-const GROUP = "max-md:overflow-hidden max-md:rounded-xl max-md:bg-card";
+const GROUP =
+    "max-md:overflow-hidden max-md:rounded-4xl max-md:bg-card max-md:shadow-md max-md:ring-1 max-md:ring-foreground/5";
 const ROW =
-    "min-h-13 flex-nowrap gap-3 py-2 max-md:rounded-none max-md:border-0 max-md:border-t max-md:border-border/40 max-md:first:border-t-0 md:min-h-10 md:px-3 [a]:hover:bg-foreground/5 active:bg-foreground/10 aria-[current=page]:bg-card";
+    "min-h-13 flex-nowrap gap-3 py-2 max-md:rounded-none max-md:border-0 max-md:border-t max-md:border-border/40 max-md:first:border-t-0 md:min-h-10 md:px-3 [a]:hover:bg-foreground/5 active:bg-foreground/10 aria-[current=page]:bg-muted";
 
 export function SettingsMenu() {
     const pathname = usePathname();
@@ -64,47 +65,56 @@ export function SettingsMenu() {
                         onValueChange={switchAccount}
                         className="gap-0">
                         {userAccounts.map((account) => (
-                            <Item key={account.id} asChild className={cn(ROW, "cursor-pointer")}>
-                                <label htmlFor={`account-${account.id}`}>
-                                    <ItemMedia className="translate-y-0! self-center! size-5">
-                                        <ServiceIcon
-                                            type={account.type as AccountType}
-                                            className="size-5 object-contain"
-                                        />
-                                    </ItemMedia>
-                                    <ItemContent className="min-w-0 gap-0">
-                                        <ItemTitle>{account.name}</ItemTitle>
-                                        <ItemDescription>{formatAccountType(account.type)}</ItemDescription>
-                                    </ItemContent>
-                                    <RadioGroupItem id={`account-${account.id}`} value={account.id} />
-                                </label>
-                            </Item>
+                            <Item
+                                key={account.id}
+                                className={cn(ROW, "cursor-pointer")}
+                                render={
+                                    <label htmlFor={`account-${account.id}`}>
+                                        <ItemMedia className="translate-y-0! self-center! size-5">
+                                            <ServiceIcon
+                                                type={account.type as AccountType}
+                                                className="size-5 object-contain"
+                                            />
+                                        </ItemMedia>
+                                        <ItemContent className="min-w-0 gap-0">
+                                            <ItemTitle>{account.name}</ItemTitle>
+                                            <ItemDescription>{formatAccountType(account.type)}</ItemDescription>
+                                        </ItemContent>
+                                        <RadioGroupItem id={`account-${account.id}`} value={account.id} />
+                                    </label>
+                                }
+                            />
                         ))}
                     </RadioGroup>
-                    <MenuLink href="/accounts" icon={UsersRound} label="Manage debrid accounts" />
+                    <MenuLink href="/accounts" icon={UsersIcon} label="Manage debrid accounts" />
                 </div>
             </section>
 
             <div className={GROUP}>
-                <Item asChild className={cn(ROW, "min-h-16")}>
-                    <Link href="/settings/account" aria-current={pathname === "/settings/account" ? "page" : undefined}>
-                        <Avatar className="size-9">
-                            <AvatarImage src={session?.user?.image || ""} alt="" />
-                            <AvatarFallback className="text-xs">{getInitials(name)}</AvatarFallback>
-                        </Avatar>
-                        <ItemContent className="min-w-0 gap-0">
-                            <ItemTitle>{name}</ItemTitle>
-                            <ItemDescription>Profile and security</ItemDescription>
-                        </ItemContent>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground md:hidden" />
-                    </Link>
-                </Item>
+                <Item
+                    className={cn(ROW, "min-h-16")}
+                    render={
+                        <Link
+                            href="/settings/account"
+                            aria-current={pathname === "/settings/account" ? "page" : undefined}>
+                            <Avatar className="size-9">
+                                <AvatarImage src={session?.user?.image || ""} alt="" />
+                                <AvatarFallback className="text-xs">{getInitials(name)}</AvatarFallback>
+                            </Avatar>
+                            <ItemContent className="min-w-0 gap-0">
+                                <ItemTitle>{name}</ItemTitle>
+                                <ItemDescription>Profile and security</ItemDescription>
+                            </ItemContent>
+                            <CaretRightIcon weight="bold" className="size-4 shrink-0 text-muted-foreground md:hidden" />
+                        </Link>
+                    }
+                />
             </div>
 
             <div className={cn(GROUP, "md:space-y-0.5")}>
                 <MenuLink
                     href="/settings/playback"
-                    icon={MonitorPlay}
+                    icon={PlayIcon}
                     label="Playback"
                     value={players?.find((player) => player.value === mediaPlayer)?.label}
                     // Playback is what wider screens open first
@@ -112,34 +122,37 @@ export function SettingsMenu() {
                 />
                 <MenuLink
                     href="/settings/appearance"
-                    icon={Contrast}
+                    icon={CircleHalfIcon}
                     label="Appearance"
                     value={<span className="capitalize">{theme}</span>}
                 />
-                <MenuLink href="/accounts" icon={UsersRound} label="Debrid accounts" className="max-md:hidden" />
+                <MenuLink href="/accounts" icon={UsersIcon} label="Debrid accounts" className="max-md:hidden" />
                 <MenuLink
                     href="/addons"
-                    icon={Puzzle}
+                    icon={PuzzlePieceIcon}
                     label="Addons"
                     value={addons?.filter((addon) => addon.enabled).length}
                 />
                 <MenuLink
                     href="/settings/tmdb"
-                    icon={Tags}
+                    icon={TagIcon}
                     label="TMDB"
                     value={hasTmdbKey ? "Key added" : "Not set up"}
                 />
-                <MenuLink href="/settings/data" icon={Database} label="Data and backup" />
+                <MenuLink href="/settings/data" icon={DatabaseIcon} label="Data and backup" />
             </div>
 
             <div className={GROUP}>
-                <MenuLink href="/help" icon={CircleHelp} label="Help" />
-                <Item asChild className={cn(ROW, "cursor-pointer text-destructive hover:bg-destructive/10")}>
-                    <button type="button" disabled={isLoggingOut} onClick={() => setConfirmLogout(true)}>
-                        <LogOut className="size-5 md:size-4" strokeWidth={1.75} />
-                        <span className="font-medium">{isLoggingOut ? "Logging out..." : "Log out"}</span>
-                    </button>
-                </Item>
+                <MenuLink href="/help" icon={QuestionIcon} label="Help" />
+                <Item
+                    className={cn(ROW, "cursor-pointer text-destructive hover:bg-destructive/10")}
+                    render={
+                        <button type="button" disabled={isLoggingOut} onClick={() => setConfirmLogout(true)}>
+                            <SignOutIcon className="size-5 md:size-4" />
+                            <span className="font-medium">{isLoggingOut ? "Logging out..." : "Log out"}</span>
+                        </button>
+                    }
+                />
             </div>
 
             <p className="text-xs text-muted-foreground md:px-3" title={BUILD_DATE.toLocaleString()}>
@@ -168,7 +181,7 @@ function MenuLink({
     className,
 }: {
     href: string;
-    icon: LucideIcon;
+    icon: PhosphorIcon;
     label: string;
     value?: ReactNode;
     active?: boolean;
@@ -177,13 +190,16 @@ function MenuLink({
     const isCurrent = usePathname() === href || active;
 
     return (
-        <Item asChild className={cn(ROW, className)}>
-            <Link href={href} aria-current={isCurrent ? "page" : undefined}>
-                <Icon className="size-5 shrink-0 text-muted-foreground md:size-4" strokeWidth={1.75} />
-                <span className="flex-1 font-medium">{label}</span>
-                <span className="truncate text-muted-foreground md:hidden">{value}</span>
-                <ChevronRight className="size-4 shrink-0 text-muted-foreground md:hidden" />
-            </Link>
-        </Item>
+        <Item
+            className={cn(ROW, className)}
+            render={
+                <Link href={href} aria-current={isCurrent ? "page" : undefined}>
+                    <Icon className="size-5 shrink-0 text-muted-foreground md:size-4" />
+                    <span className="flex-1 font-medium">{label}</span>
+                    <span className="truncate text-muted-foreground md:hidden">{value}</span>
+                    <CaretRightIcon weight="bold" className="size-4 shrink-0 text-muted-foreground md:hidden" />
+                </Link>
+            }
+        />
     );
 }

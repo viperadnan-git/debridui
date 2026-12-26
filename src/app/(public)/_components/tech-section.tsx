@@ -1,6 +1,7 @@
-import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const techStack = [
     { name: "Next.js", icon: "nextdotjs" },
@@ -38,21 +39,18 @@ export function TechSection() {
                         Free and open source. No credit card, no tracking, no compromises.
                     </p>
                     <div className="flex flex-wrap gap-3">
-                        <Button asChild size="lg" className="h-10 px-6">
-                            <Link href="/dashboard">
-                                Open App
-                                <ArrowRightIcon className="size-4 ml-2" />
-                            </Link>
-                        </Button>
-                        <Button asChild variant="outline" size="default" className="h-10 px-5">
-                            <Link
-                                href="https://github.com/viperadnan-git/debridui"
-                                target="_blank"
-                                rel="noopener noreferrer">
-                                Star on GitHub
-                                <ArrowUpRightIcon className="size-3 ml-1.5 opacity-50" />
-                            </Link>
-                        </Button>
+                        <Link href="/dashboard" className={cn(buttonVariants({ size: "lg" }), "h-10 px-6")}>
+                            Open App
+                            <ArrowRightIcon weight="bold" className="size-4 ml-2" />
+                        </Link>
+                        <Link
+                            href="https://github.com/viperadnan-git/debridui"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cn(buttonVariants({ variant: "outline" }), "h-10 px-5")}>
+                            Star on GitHub
+                            <ArrowUpRightIcon weight="bold" className="size-3 ml-1.5 opacity-50" />
+                        </Link>
                     </div>
                 </div>
             </div>

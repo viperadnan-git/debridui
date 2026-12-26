@@ -1,12 +1,14 @@
 "use client";
 
+import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Download, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { usePreviewStore } from "@/features/preview/stores/preview";
 import type { DebridFileNode } from "@/lib/debrid/types";
@@ -95,12 +97,9 @@ export function PreviewDialog() {
         <Dialog open={isOpen} onOpenChange={closePreview}>
             <DialogContent
                 className="sm:max-w-[95vw] h-[95vh] p-0 gap-0 flex flex-col overflow-hidden outline-none!"
-                showCloseButton={false}
-                aria-describedby="preview-dialog-description">
+                showCloseButton={false}>
                 <DialogTitle className="sr-only">{activeTitle}</DialogTitle>
-                <p id="preview-dialog-description" className="sr-only">
-                    Preview of {activeTitle}
-                </p>
+                <DialogDescription className="sr-only">Preview of {activeTitle}</DialogDescription>
                 {/* Header */}
                 <div className="flex items-center justify-between p-3 sm:p-4 pt-[max(env(safe-area-inset-top),0.75rem)] border-b shrink-0 bg-background">
                     <div className="flex-1 min-w-0 mr-4">
@@ -129,7 +128,7 @@ export function PreviewDialog() {
                                 disabled={!linkInfo}
                                 title="Download"
                                 aria-label="Download file">
-                                <Download className="h-4 w-4" />
+                                <DownloadSimpleIcon weight="bold" className="h-4 w-4" />
                             </Button>
                         )}
                         <Button
@@ -138,7 +137,7 @@ export function PreviewDialog() {
                             onClick={closePreview}
                             title="Close (Esc)"
                             aria-label="Close preview (Esc)">
-                            <X className="h-4 w-4" />
+                            <XIcon weight="bold" className="h-4 w-4" />
                         </Button>
                     </div>
                 </div>
@@ -149,14 +148,12 @@ export function PreviewDialog() {
                     key={isSingleMode ? directUrl : currentFile?.id}>
                     {!isSingleMode && isLoading ? (
                         <div className="flex items-center justify-center h-full">
-                            <Loader2 className="h-8 w-8 animate-spin" />
+                            <Spinner className="h-8 w-8" />
                         </div>
                     ) : activeUrl ? (
                         <PreviewContent file={activeFile} downloadUrl={activeUrl} fileType={activeFileType} />
                     ) : (
-                        <div className="flex items-center justify-center h-full text-muted-foreground">
-                            <p>Unable to load preview</p>
-                        </div>
+                        <EmptyState title="Unable to load preview" className="h-full" />
                     )}
 
                     {/* Navigation Arrows */}
@@ -170,7 +167,7 @@ export function PreviewDialog() {
                                 onClick={navigatePrevious}
                                 title="Previous (←)"
                                 aria-label="Previous file (Left arrow)">
-                                <ChevronLeft className="h-6 w-6" />
+                                <CaretLeftIcon weight="bold" className="h-6 w-6" />
                             </Button>
                             <Button
                                 ref={nextButtonRef}
@@ -180,7 +177,7 @@ export function PreviewDialog() {
                                 onClick={navigateNext}
                                 title="Next (→)"
                                 aria-label="Next file (Right arrow)">
-                                <ChevronRight className="h-6 w-6" />
+                                <CaretRightIcon weight="bold" className="h-6 w-6" />
                             </Button>
                         </>
                     )}

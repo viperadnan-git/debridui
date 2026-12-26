@@ -2,7 +2,7 @@
 
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getResolutionIndex, RESOLUTIONS, SOURCE_QUALITIES } from "@/lib/addons/parser";
 import { Resolution } from "@/lib/addons/types";
 import { cn } from "@/lib/utils";
@@ -88,17 +88,18 @@ export function QualityPicker({
                 {options.map(({ id, name, description, range }) => (
                     <Item
                         key={id}
-                        asChild
-                        className={cn("min-h-15 cursor-pointer flex-nowrap hover:bg-foreground/5", ROW_DIVIDER)}>
-                        <label htmlFor={`quality-${id}`}>
-                            <RadioGroupItem id={`quality-${id}`} value={id} />
-                            <ItemContent className="min-w-0">
-                                <ItemTitle>{name}</ItemTitle>
-                                <ItemDescription>{description}</ItemDescription>
-                            </ItemContent>
-                            <ResolutionLadder range={range} selected={streaming.profileId === id} />
-                        </label>
-                    </Item>
+                        className={cn("min-h-15 cursor-pointer flex-nowrap hover:bg-foreground/5", ROW_DIVIDER)}
+                        render={
+                            <label htmlFor={`quality-${id}`}>
+                                <RadioGroupItem id={`quality-${id}`} value={id} />
+                                <ItemContent className="min-w-0">
+                                    <ItemTitle>{name}</ItemTitle>
+                                    <ItemDescription>{description}</ItemDescription>
+                                </ItemContent>
+                                <ResolutionLadder range={range} selected={streaming.profileId === id} />
+                            </label>
+                        }
+                    />
                 ))}
             </RadioGroup>
 
@@ -111,7 +112,8 @@ export function QualityPicker({
                         {[min, max].map((side) => (
                             <Select
                                 key={side}
-                                value={streaming.customRange[side]}
+                                items={options}
+                                value={streaming.customRange[side] as string}
                                 onValueChange={(value) =>
                                     onChange({
                                         customRange: { ...streaming.customRange, [side]: value } as QualityRange,
@@ -124,11 +126,13 @@ export function QualityPicker({
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {options.map((option) => (
-                                        <SelectItem key={option.value} value={option.value}>
-                                            {option.label}
-                                        </SelectItem>
-                                    ))}
+                                    <SelectGroup>
+                                        {options.map((option) => (
+                                            <SelectItem key={option.value} value={option.value}>
+                                                {option.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
                                 </SelectContent>
                             </Select>
                         ))}

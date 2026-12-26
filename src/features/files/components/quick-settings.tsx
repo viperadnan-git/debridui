@@ -1,10 +1,9 @@
-import { Settings } from "lucide-react";
+import { GearSixIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogClose,
     DialogContent,
-    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -27,50 +26,48 @@ export function QuickSettings() {
 
     return (
         <Dialog>
-            <DialogTrigger asChild>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Quick settings"
-                    className="size-8 sm:size-9 -mr-1.5 text-muted-foreground hover:text-foreground [&>svg]:transition-transform [&>svg]:duration-300 hover:[&>svg]:rotate-45">
-                    <Settings className="size-5 sm:size-[22px]" />
-                </Button>
-            </DialogTrigger>
+            <DialogTrigger
+                render={
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Quick settings"
+                        className="size-8 sm:size-9 -mr-1.5 text-muted-foreground hover:text-foreground [&>svg]:transition-transform [&>svg]:duration-300 hover:[&>svg]:rotate-45">
+                        <GearSixIcon weight="fill" className="size-5 sm:size-[22px]" />
+                    </Button>
+                }
+            />
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Quick Settings</DialogTitle>
                 </DialogHeader>
-                <DialogDescription asChild>
-                    <div className="flex flex-col gap-4 py-4">
-                        <div className="flex items-center justify-between py-2 border-b border-border/50">
-                            <Label htmlFor="smart-order" className="text-sm text-foreground">
-                                Smart Order
-                            </Label>
-                            <Switch
-                                id="smart-order"
-                                checked={smartOrder}
-                                onCheckedChange={(checked) => set("smartOrder", checked)}
-                            />
-                        </div>
-                        <div className="flex items-center justify-between py-2">
-                            <Label htmlFor="hide-trash" className="text-sm text-foreground">
-                                Hide Trash
-                            </Label>
-                            <Switch
-                                id="hide-trash"
-                                checked={hideTrash}
-                                onCheckedChange={(checked) => set("hideTrash", checked)}
-                            />
-                        </div>
+                <div className="flex flex-col gap-4 py-4">
+                    <div className="flex items-center justify-between py-2 border-b border-border/50">
+                        <Label htmlFor="smart-order" className="text-sm text-foreground">
+                            Smart Order
+                        </Label>
+                        <Switch
+                            id="smart-order"
+                            checked={smartOrder}
+                            onCheckedChange={(checked) => set("smartOrder", checked)}
+                        />
                     </div>
-                </DialogDescription>
+                    <div className="flex items-center justify-between py-2">
+                        <Label htmlFor="hide-trash" className="text-sm text-foreground">
+                            Hide Trash
+                        </Label>
+                        <Switch
+                            id="hide-trash"
+                            checked={hideTrash}
+                            onCheckedChange={(checked) => set("hideTrash", checked)}
+                        />
+                    </div>
+                </div>
                 <DialogFooter className="flex flex-row justify-end gap-2">
                     <Button variant="outline" onClick={handleReset}>
                         Reset
                     </Button>
-                    <DialogClose asChild>
-                        <Button>Done</Button>
-                    </DialogClose>
+                    <DialogClose render={<Button>Done</Button>} />
                 </DialogFooter>
             </DialogContent>
         </Dialog>

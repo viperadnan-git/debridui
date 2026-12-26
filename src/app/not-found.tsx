@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ErrorScreen } from "@/components/error-screen";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function NotFound() {
     const pathname = usePathname();
@@ -21,12 +21,12 @@ export default function NotFound() {
             }
             actions={
                 <>
-                    <Button asChild>
-                        <Link href="/dashboard">Go to dashboard</Link>
-                    </Button>
-                    <Button variant="outline" asChild>
-                        <Link href="/files">Browse files</Link>
-                    </Button>
+                    <Link href="/dashboard" className={buttonVariants()}>
+                        Go to dashboard
+                    </Link>
+                    <Link href="/files" className={buttonVariants({ variant: "outline" })}>
+                        Browse files
+                    </Link>
                 </>
             }
         />

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { UserMenu } from "@/components/layout/user-menu";
+import { Button } from "@/components/ui/button";
 import { AddAccountForm } from "@/features/accounts/components/add-account-form";
 import { useBackup } from "@/features/settings/hooks/use-backup";
 
@@ -36,12 +37,12 @@ export default function OnboardingPage() {
                     ) : (
                         <>
                             Have a backup?{" "}
-                            <button
-                                type="button"
+                            <Button
+                                variant="link"
                                 onClick={dropzone.open}
-                                className="cursor-pointer underline underline-offset-4 transition-colors hover:text-foreground">
+                                className="h-auto p-0 text-xs text-muted-foreground underline hover:text-foreground">
                                 Restore it
-                            </button>
+                            </Button>
                         </>
                     )}
                 </p>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { ErrorScreen } from "@/components/error-screen";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
     useEffect(() => {
@@ -20,9 +20,9 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
             actions={
                 <>
                     <Button onClick={reset}>Try again</Button>
-                    <Button variant="outline" asChild>
-                        <Link href="/dashboard">Go to dashboard</Link>
-                    </Button>
+                    <Link href="/dashboard" className={buttonVariants({ variant: "outline" })}>
+                        Go to dashboard
+                    </Link>
                 </>
             }
         />

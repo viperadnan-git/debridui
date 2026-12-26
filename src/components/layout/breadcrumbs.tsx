@@ -109,9 +109,7 @@ export const Breadcrumbs = memo(function Breadcrumbs() {
                     {items.length === 1 ? (
                         <BreadcrumbPage>{items[0].label}</BreadcrumbPage>
                     ) : (
-                        <BreadcrumbLink asChild>
-                            <Link href={items[0].href ?? "/dashboard"}>{items[0].label}</Link>
-                        </BreadcrumbLink>
+                        <BreadcrumbLink render={<Link href={items[0].href ?? "/dashboard"}>{items[0].label}</Link>} />
                     )}
                 </BreadcrumbItem>
                 {tailItems.length > 0 && <BreadcrumbSeparator />}
@@ -124,9 +122,10 @@ export const Breadcrumbs = memo(function Breadcrumbs() {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="start">
                                     {hiddenItems.map((item) => (
-                                        <DropdownMenuItem key={item.href ?? item.label} asChild>
-                                            <Link href={item.href ?? "#"}>{item.label}</Link>
-                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            key={item.href ?? item.label}
+                                            render={<Link href={item.href ?? "#"}>{item.label}</Link>}
+                                        />
                                     ))}
                                 </DropdownMenuContent>
                             </DropdownMenu>
@@ -138,9 +137,10 @@ export const Breadcrumbs = memo(function Breadcrumbs() {
                     <Fragment key={item.href ?? item.label}>
                         <BreadcrumbItem>
                             {item.href ? (
-                                <BreadcrumbLink asChild className="max-w-40 truncate md:max-w-none">
-                                    <Link href={item.href}>{item.label}</Link>
-                                </BreadcrumbLink>
+                                <BreadcrumbLink
+                                    className="max-w-40 truncate md:max-w-none"
+                                    render={<Link href={item.href}>{item.label}</Link>}
+                                />
                             ) : (
                                 <BreadcrumbPage className="max-w-40 truncate md:max-w-none">
                                     {item.label}

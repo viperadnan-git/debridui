@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 interface GalleryItem {
@@ -44,52 +46,39 @@ export function Gallery({ items, className }: GalleryProps) {
 
     return (
         <div className={cn("space-y-4 sm:space-y-6", className)}>
-            {/* Tab Navigation - hidden on mobile, shown on sm+ */}
-            <div className="hidden sm:flex items-center justify-center gap-2">
-                {items.map((item, index) => (
-                    <button
-                        type="button"
-                        key={item.id}
-                        onClick={() => setActive(index)}
-                        className={cn(
-                            "px-4 py-2 text-sm transition-all duration-300",
-                            "border-b-2 -mb-px",
-                            active === index
-                                ? "text-foreground border-foreground"
-                                : "text-muted-foreground border-transparent hover:text-foreground/70 hover:border-border"
-                        )}>
-                        {item.label}
-                    </button>
-                ))}
-            </div>
+            <Tabs value={active} onValueChange={setActive} className="items-center max-sm:hidden">
+                <TabsList variant="line">
+                    {items.map((item, index) => (
+                        <TabsTrigger key={item.id} value={index}>
+                            {item.label}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+            </Tabs>
 
             {/* Mobile: Previous / Current / Next labels */}
             <div className="sm:hidden flex items-center justify-center gap-4 overflow-hidden">
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => active > 0 && setActive((a) => a - 1)}
                     disabled={active === 0}
-                    className={cn(
-                        "text-xs w-20 text-right truncate transition-all duration-300",
-                        active > 0 ? "text-muted-foreground hover:text-foreground" : "invisible"
-                    )}>
+                    className={cn("w-24 text-xs text-muted-foreground", active === 0 && "invisible")}>
                     {active > 0 ? items[active - 1].label : ""}
-                </button>
+                </Button>
                 <span
                     key={active}
                     className="text-xs text-foreground font-medium min-w-20 text-center transition-all duration-300">
                     {items[active].label}
                 </span>
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => active < items.length - 1 && setActive((a) => a + 1)}
                     disabled={active === items.length - 1}
-                    className={cn(
-                        "text-xs w-20 text-left truncate transition-all duration-300",
-                        active < items.length - 1 ? "text-muted-foreground hover:text-foreground" : "invisible"
-                    )}>
+                    className={cn("w-24 text-xs text-muted-foreground", active === items.length - 1 && "invisible")}>
                     {active < items.length - 1 ? items[active + 1].label : ""}
-                </button>
+                </Button>
             </div>
 
             {/* Screenshot Display */}
@@ -138,18 +127,16 @@ export function Gallery({ items, className }: GalleryProps) {
                 {/* Progress Indicators - touch-optimized on mobile */}
                 <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 sm:gap-1.5 z-20">
                     {items.map((_, index) => (
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
                             // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
                             key={index}
                             onClick={() => setActive(index)}
                             className={cn(
-                                "rounded-full transition-all duration-300",
-                                // Mobile: larger touch targets
-                                "h-1.5 sm:h-1",
+                                "h-1.5 rounded-full border-0 p-0 sm:h-1",
                                 active === index
-                                    ? "w-8 sm:w-6 bg-foreground/70"
-                                    : "w-1.5 bg-foreground/20 hover:bg-foreground/40"
+                                    ? "w-8 bg-foreground/70 hover:bg-foreground/70 sm:w-6 dark:hover:bg-foreground/70"
+                                    : "w-1.5 bg-foreground/20 hover:bg-foreground/40 dark:hover:bg-foreground/40"
                             )}
                             aria-label={`View ${items[index].label}`}
                         />

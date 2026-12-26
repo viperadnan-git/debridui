@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { CaretDoubleLeftIcon, CaretDoubleRightIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import {
     Pagination,
@@ -72,7 +72,7 @@ export function ListPagination({
                         disabled={disabled || currentPage === 1}
                         className="size-9"
                         aria-label="First page">
-                        <ChevronsLeft className="size-4" />
+                        <CaretDoubleLeftIcon weight="bold" className="size-4" />
                     </Button>
                 </PaginationItem>
 
@@ -84,7 +84,7 @@ export function ListPagination({
                         disabled={disabled || currentPage === 1}
                         className="size-9"
                         aria-label="Previous page">
-                        <ChevronLeft className="size-4" />
+                        <CaretLeftIcon weight="bold" className="size-4" />
                     </Button>
                 </PaginationItem>
 
@@ -112,7 +112,7 @@ export function ListPagination({
                         disabled={disabled || currentPage === totalPages}
                         className="size-9"
                         aria-label="Next page">
-                        <ChevronRight className="size-4" />
+                        <CaretRightIcon weight="bold" className="size-4" />
                     </Button>
                 </PaginationItem>
 
@@ -124,7 +124,7 @@ export function ListPagination({
                         disabled={disabled || currentPage === totalPages}
                         className="size-9"
                         aria-label="Last page">
-                        <ChevronsRight className="size-4" />
+                        <CaretDoubleRightIcon weight="bold" className="size-4" />
                     </Button>
                 </PaginationItem>
             </PaginationContent>

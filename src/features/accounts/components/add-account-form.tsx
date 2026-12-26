@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -89,7 +89,7 @@ export function AddAccountForm() {
                             control={form.control}
                             name="apiKey"
                             render={({ field }) => (
-                                <FormItem className="space-y-2">
+                                <FormItem>
                                     <div className="flex items-baseline justify-between gap-3">
                                         <FormLabel className="text-xs text-muted-foreground">API key</FormLabel>
                                         <a
@@ -98,22 +98,18 @@ export function AddAccountForm() {
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground">
                                             Get your {name} key
-                                            <ArrowUpRight className="size-3 opacity-50" />
+                                            <ArrowUpRightIcon weight="bold" className="size-3 opacity-50" />
                                         </a>
                                     </div>
                                     <div className="flex gap-2">
                                         <FormControl>
-                                            {/* PasswordInput renders its own wrapper, so the flex child is here */}
-                                            <div className="flex-1">
-                                                <PasswordInput
-                                                    {...field}
-                                                    placeholder="Paste it here"
-                                                    autoComplete="off"
-                                                    spellCheck={false}
-                                                    className="font-mono"
-                                                    disabled={isBusy}
-                                                />
-                                            </div>
+                                            <PasswordInput
+                                                {...field}
+                                                placeholder="Paste it here"
+                                                autoComplete="off"
+                                                spellCheck={false}
+                                                disabled={isBusy}
+                                            />
                                         </FormControl>
                                         <Button type="submit" disabled={isBusy || !field.value.trim()}>
                                             {addAccount.isPending && <Spinner />}
@@ -130,13 +126,13 @@ export function AddAccountForm() {
                             {selected === AUTHORIZES_IN_PLACE && (
                                 <>
                                     {" Or "}
-                                    <button
-                                        type="button"
+                                    <Button
+                                        variant="link"
                                         onClick={authorize}
                                         disabled={isBusy}
-                                        className="cursor-pointer underline underline-offset-4 transition-colors hover:text-foreground disabled:no-underline disabled:opacity-50">
+                                        className="h-auto p-0 text-xs font-normal text-muted-foreground underline hover:text-foreground">
                                         {isAuthorizing ? "waiting for approval…" : "authorize with a PIN instead"}
-                                    </button>
+                                    </Button>
                                     {isAuthorizing && <Spinner className="ml-1.5 inline size-3 align-[-2px]" />}
                                 </>
                             )}

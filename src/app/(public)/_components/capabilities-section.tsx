@@ -1,3 +1,5 @@
+import { Separator } from "@/components/ui/separator";
+
 const capabilities = [
     {
         num: "01",
@@ -13,9 +15,9 @@ export function CapabilitiesSection() {
         <section className="px-6 py-12 md:py-20 md:px-12 lg:px-20 bg-muted/15">
             <div className="max-w-7xl mx-auto space-y-6 md:space-y-10">
                 <div className="flex items-center gap-4">
-                    <div className="flex-1 h-px bg-border/50" />
+                    <Separator className="flex-1" />
                     <span className="text-xs text-muted-foreground">What you can do</span>
-                    <div className="flex-1 h-px bg-border/50" />
+                    <Separator className="flex-1" />
                 </div>
 
                 <div className="grid md:grid-cols-3">

@@ -1,23 +1,21 @@
 "use client";
 
+import {
+    ClockCounterClockwiseIcon,
+    DownloadSimpleIcon,
+    FileIcon,
+    KeyIcon,
+    LockIcon,
+    PuzzlePieceIcon,
+    ShieldCheckIcon,
+    ShieldWarningIcon,
+    SlidersHorizontalIcon,
+    UsersIcon,
+} from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
-import {
-    ArchiveRestore,
-    Download,
-    FileJson,
-    Key,
-    Loader2,
-    Lock,
-    type LucideIcon,
-    Puzzle,
-    ShieldAlert,
-    ShieldCheck,
-    Sliders,
-    UsersIcon,
-} from "lucide-react";
 import { useTheme } from "next-themes";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,8 +29,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { PasswordInput } from "@/components/ui/password-input";
+import { Spinner } from "@/components/ui/spinner";
 import { getUserAccounts } from "@/features/accounts/actions/user-accounts";
 import { USER_ACCOUNTS_KEY } from "@/features/accounts/hooks/use-user-accounts";
 import { getUserAddons } from "@/features/addons/actions/addons";
@@ -52,36 +52,36 @@ import {
 } from "@/features/settings/utils/backup";
 import { useToastMutation } from "@/hooks/use-toast-mutation";
 import type { AccountType } from "@/lib/schemas";
-import { cn, downloadBlob, formatRelativeTime } from "@/lib/utils";
+import { downloadBlob, formatRelativeTime } from "@/lib/utils";
 import { normalizeSettings, useSettingsStore } from "@/stores/settings";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const SECTIONS: Record<
     BackupSectionKey,
-    { label: string; icon: LucideIcon; sensitive?: boolean; summary: (data: BackupData) => string | null }
+    { label: string; icon: ReactNode; sensitive?: boolean; summary: (data: BackupData) => string | null }
 > = {
     preferences: {
         label: "Preferences",
-        icon: Sliders,
+        icon: <SlidersHorizontalIcon />,
         summary: ({ preferences: p }) =>
             p?.theme || Object.keys(p?.settings ?? {}).length ? "Theme, player, streaming and cache" : null,
     },
     addons: {
         label: "Addons",
-        icon: Puzzle,
+        icon: <PuzzlePieceIcon />,
         sensitive: true,
         summary: ({ addons }) => (addons?.length ? plural(addons.length, "addon") : null),
     },
     accounts: {
         label: "Debrid accounts",
-        icon: UsersIcon,
+        icon: <UsersIcon />,
         sensitive: true,
         summary: ({ accounts }) => (accounts?.length ? plural(accounts.length, "account") : null),
     },
     integrations: {
         label: "API keys",
-        icon: Key,
+        icon: <KeyIcon />,
         sensitive: true,
         summary: ({ integrations }) => (integrations?.tmdb_api_key ? "TMDB" : null),
     },
@@ -92,19 +92,19 @@ const MODES = {
         title: "Export backup",
         description: "Choose what to include in the file.",
         action: "Download",
-        icon: Download,
+        icon: <DownloadSimpleIcon weight="bold" />,
     },
     unlock: {
         title: "Unlock backup",
         description: "Enter the password used when this backup was exported.",
         action: "Unlock",
-        icon: Lock,
+        icon: <LockIcon />,
     },
     restore: {
         title: "Restore backup",
         description: "Choose what to restore.",
         action: "Restore",
-        icon: ArchiveRestore,
+        icon: <ClockCounterClockwiseIcon weight="bold" />,
     },
 };
 
@@ -124,26 +124,23 @@ function BackupFile({
 }) {
     const date = exportedAt ? new Date(exportedAt) : undefined;
     return (
-        <div className="flex items-center gap-3 rounded-lg border border-border/50 bg-muted/30 p-3">
-            <FileJson className="size-5 shrink-0 text-primary" strokeWidth={1.5} />
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium" title={fileName}>
+        <Item variant="muted" size="sm">
+            <ItemMedia variant="icon">
+                <FileIcon />
+            </ItemMedia>
+            <ItemContent className="min-w-0">
+                <ItemTitle className="block max-w-full truncate" title={fileName}>
                     {fileName}
-                </p>
+                </ItemTitle>
                 {(encrypted || date) && (
-                    <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                        {encrypted && (
-                            <span className="inline-flex items-center gap-1">
-                                <Lock className="size-3 -translate-y-px" />
-                                Encrypted
-                            </span>
-                        )}
-                        {encrypted && date && <span className="text-muted-foreground/60">·</span>}
+                    <ItemDescription className="text-xs">
+                        {encrypted && "Encrypted"}
+                        {encrypted && date && " · "}
                         {date && <span title={format(date, "PPpp")}>Exported {formatRelativeTime(date)}</span>}
-                    </p>
+                    </ItemDescription>
                 )}
-            </div>
-        </div>
+            </ItemContent>
+        </Item>
     );
 }
 
@@ -280,7 +277,6 @@ export function useBackup() {
     const data = dialog?.mode === "export" ? dialog.data : dialog?.mode === "restore" ? dialog.backup.data : undefined;
     const hasSensitive = [...selected].some((key) => SECTIONS[key].sensitive);
     const mode = dialog && MODES[dialog.mode];
-    const ActionIcon = busy ? Loader2 : (mode?.icon ?? Download);
     const canSubmit = !busy && (dialog?.mode === "unlock" ? !!password : selected.size > 0);
 
     const submit = () => {
@@ -314,40 +310,49 @@ export function useBackup() {
                     )}
 
                     {data && (
-                        <div className="rounded-sm border border-border/50">
+                        <ItemGroup
+                            role="group"
+                            aria-label="What to include"
+                            className="gap-0 overflow-hidden rounded-2xl border has-data-[size=xs]:gap-0">
                             {BACKUP_SECTIONS.map((key) => {
-                                const { label, icon: Icon, summary } = SECTIONS[key];
+                                const { label, icon, summary } = SECTIONS[key];
                                 const detail = summary(data);
                                 if (dialog?.mode === "restore" && !detail) return null;
                                 return (
-                                    <label
+                                    <Item
                                         key={key}
-                                        htmlFor={`backup-${key}`}
-                                        className="flex items-center gap-3 px-3 py-2.5 border-b border-border/50 last:border-0 cursor-pointer hover:bg-muted/30 transition-colors has-disabled:cursor-not-allowed has-disabled:opacity-50">
-                                        <Checkbox
-                                            id={`backup-${key}`}
-                                            checked={selected.has(key)}
-                                            disabled={!detail || busy}
-                                            onCheckedChange={(checked) =>
-                                                setSelected((prev) => {
-                                                    const next = new Set(prev);
-                                                    if (checked) next.add(key);
-                                                    else next.delete(key);
-                                                    return next;
-                                                })
-                                            }
-                                        />
-                                        <Icon className="size-4 text-muted-foreground" />
-                                        <div className="min-w-0 flex-1">
-                                            <p className="text-sm">{label}</p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {detail ?? "Nothing to export"}
-                                            </p>
-                                        </div>
-                                    </label>
+                                        size="xs"
+                                        className="cursor-pointer rounded-none border-0 border-t border-border/50 first:border-t-0 hover:bg-muted/50 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
+                                        render={
+                                            <label htmlFor={`backup-${key}`}>
+                                                <Checkbox
+                                                    id={`backup-${key}`}
+                                                    checked={selected.has(key)}
+                                                    disabled={!detail || busy}
+                                                    onCheckedChange={(checked) =>
+                                                        setSelected((prev) => {
+                                                            const next = new Set(prev);
+                                                            if (checked) next.add(key);
+                                                            else next.delete(key);
+                                                            return next;
+                                                        })
+                                                    }
+                                                />
+                                                <ItemMedia variant="icon" className="text-muted-foreground">
+                                                    {icon}
+                                                </ItemMedia>
+                                                <ItemContent>
+                                                    <ItemTitle>{label}</ItemTitle>
+                                                    <ItemDescription className="text-xs">
+                                                        {detail ?? "Nothing to export"}
+                                                    </ItemDescription>
+                                                </ItemContent>
+                                            </label>
+                                        }
+                                    />
                                 );
                             })}
-                        </div>
+                        </ItemGroup>
                     )}
 
                     {dialog?.mode === "restore" && dialog.backup.skipped.length > 0 && (
@@ -359,37 +364,40 @@ export function useBackup() {
 
                     {(dialog?.mode === "export" || dialog?.mode === "unlock") && (
                         <form
-                            className="space-y-2"
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 submit();
                             }}>
-                            <Label htmlFor="backup-password" className="text-sm">
-                                Password
-                                {dialog.mode === "export" && <span className="text-muted-foreground">(optional)</span>}
-                            </Label>
-                            <PasswordInput
-                                id="backup-password"
-                                autoFocus={dialog.mode === "unlock"}
-                                autoComplete={dialog.mode === "export" ? "new-password" : "off"}
-                                value={password}
-                                disabled={busy}
-                                aria-invalid={!!passwordError}
-                                onChange={(e) => setPassword(e.target.value)}
-                            />
-                            {passwordError && <p className="text-xs text-destructive">{passwordError}</p>}
-                            {dialog.mode === "export" && (password || hasSensitive) && (
-                                <p className="flex gap-2 text-xs text-muted-foreground">
-                                    {password ? (
-                                        <ShieldCheck className="size-4 shrink-0 text-primary" />
-                                    ) : (
-                                        <ShieldAlert className="size-4 shrink-0 text-primary" />
+                            <Field data-invalid={!!passwordError}>
+                                <FieldLabel htmlFor="backup-password">
+                                    Password
+                                    {dialog.mode === "export" && (
+                                        <span className="text-muted-foreground">(optional)</span>
                                     )}
-                                    {password
-                                        ? "Encrypted with AES-256. The backup can't be restored without this password."
-                                        : "Without a password, API keys are saved in plain text."}
-                                </p>
-                            )}
+                                </FieldLabel>
+                                <PasswordInput
+                                    id="backup-password"
+                                    autoFocus={dialog.mode === "unlock"}
+                                    autoComplete={dialog.mode === "export" ? "new-password" : "off"}
+                                    value={password}
+                                    disabled={busy}
+                                    aria-invalid={!!passwordError}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                />
+                                <FieldError>{passwordError}</FieldError>
+                                {dialog.mode === "export" && (password || hasSensitive) && (
+                                    <FieldDescription className="flex gap-2 text-xs">
+                                        {password ? (
+                                            <ShieldCheckIcon className="size-4 shrink-0 text-primary" />
+                                        ) : (
+                                            <ShieldWarningIcon className="size-4 shrink-0 text-primary" />
+                                        )}
+                                        {password
+                                            ? "Encrypted with AES-256. The backup can't be restored without this password."
+                                            : "Without a password, API keys are saved in plain text."}
+                                    </FieldDescription>
+                                )}
+                            </Field>
                         </form>
                     )}
 
@@ -401,13 +409,15 @@ export function useBackup() {
                     )}
 
                     <DialogFooter>
-                        <DialogClose asChild>
-                            <Button variant="outline" disabled={busy}>
-                                Cancel
-                            </Button>
-                        </DialogClose>
+                        <DialogClose
+                            render={
+                                <Button variant="outline" disabled={busy}>
+                                    Cancel
+                                </Button>
+                            }
+                        />
                         <Button disabled={!canSubmit} onClick={submit}>
-                            <ActionIcon className={cn("size-4", busy && "animate-spin")} />
+                            {busy ? <Spinner /> : mode?.icon}
                             {mode?.action}
                         </Button>
                     </DialogFooter>

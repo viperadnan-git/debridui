@@ -9,10 +9,10 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { FieldSeparator } from "@/components/ui/field";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Separator } from "@/components/ui/separator";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
@@ -104,16 +104,7 @@ export default function SignupForm() {
                         />
 
                         {!isEmailSignupDisabled && isGoogleOAuthEnabled && (
-                            <div className="relative">
-                                <div className="absolute inset-0 flex items-center">
-                                    <Separator />
-                                </div>
-                                <div className="relative flex justify-center text-xs">
-                                    <span className="bg-background px-2 text-muted-foreground">
-                                        Or continue with email
-                                    </span>
-                                </div>
-                            </div>
+                            <FieldSeparator>Or continue with email</FieldSeparator>
                         )}
 
                         {!isEmailSignupDisabled && (

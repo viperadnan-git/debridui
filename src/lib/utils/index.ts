@@ -1,8 +1,6 @@
-import { type ClassValue, clsx } from "clsx";
 import { differenceInYears, formatDistanceToNow, formatDuration, parseISO } from "date-fns";
 import { del } from "idb-keyval";
 import { toast } from "sonner";
-import { twMerge } from "tailwind-merge";
 import { ACCOUNT_TYPE_LABELS, CORS_PROXY_URL, EXTENSION_TO_FILE_TYPE, STREAMING_STORAGE_KEY } from "@/lib/constants";
 import type { DebridLinkInfo } from "@/lib/debrid/types";
 import { queryClient } from "@/lib/query-client";
@@ -17,9 +15,7 @@ export const clearAppCache = async () => {
     }
 };
 
-export const cn = (...inputs: ClassValue[]) => {
-    return twMerge(clsx(inputs));
-};
+export { cn } from "cn";
 
 export const formatSize = (bytes: number | undefined) => {
     if (!bytes) return "0 B";

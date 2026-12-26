@@ -1,8 +1,8 @@
 "use client";
 
+import { DesktopIcon, DeviceMobileIcon, DeviceTabletIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
-import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { useMemo } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -86,23 +86,26 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                     <SettingsRow
                         key={i}
                         media={<Skeleton className="size-5" />}
-                        label={<Skeleton className="h-4 w-36" />}
-                        description={
-                            <span className="inline-block h-3 w-48 animate-pulse rounded-md bg-muted align-middle" />
+                        label={
+                            <div className="space-y-2">
+                                <Skeleton className="h-4 w-36" />
+                                <Skeleton className="h-3 w-48" />
+                            </div>
                         }
                     />
                 ))}
             {sessionsError && <SettingsRow label="Could not load your devices" description={sessionsError.message} />}
             {sortedSessions.map((sessionItem) => {
                 const { device, summary } = parseUserAgent(sessionItem.userAgent);
-                const DeviceIcon = device === "Phone" ? Smartphone : device === "Tablet" ? Tablet : Monitor;
+                const DeviceIcon =
+                    device === "Phone" ? DeviceMobileIcon : device === "Tablet" ? DeviceTabletIcon : DesktopIcon;
                 const isCurrent = sessionItem.token === currentToken;
                 const signedIn = new Date(sessionItem.createdAt);
 
                 return (
                     <SettingsRow
                         key={sessionItem.id}
-                        media={<DeviceIcon className="size-5 text-muted-foreground" strokeWidth={1.75} />}
+                        media={<DeviceIcon className="size-5 text-muted-foreground" />}
                         label={summary}
                         description={
                             <>

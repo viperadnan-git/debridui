@@ -1,7 +1,8 @@
-import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
-import { Slot } from "radix-ui";
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
+import { CaretRightIcon, DotsThreeIcon } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import type * as React from "react";
-import { cn } from "@/lib/utils";
 
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
     return <nav aria-label="breadcrumb" data-slot="breadcrumb" className={cn(className)} {...props} />;
@@ -24,22 +25,20 @@ function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
     return <li data-slot="breadcrumb-item" className={cn("inline-flex items-center gap-1.5", className)} {...props} />;
 }
 
-function BreadcrumbLink({
-    asChild,
-    className,
-    ...props
-}: React.ComponentProps<"a"> & {
-    asChild?: boolean;
-}) {
-    const Comp = asChild ? Slot.Root : "a";
-
-    return (
-        <Comp
-            data-slot="breadcrumb-link"
-            className={cn("transition-colors hover:text-foreground", className)}
-            {...props}
-        />
-    );
+function BreadcrumbLink({ className, render, ...props }: useRender.ComponentProps<"a">) {
+    return useRender({
+        defaultTagName: "a",
+        props: mergeProps<"a">(
+            {
+                className: cn("transition-colors hover:text-foreground", className),
+            },
+            props
+        ),
+        render,
+        state: {
+            slot: "breadcrumb-link",
+        },
+    });
 }
 
 function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
@@ -63,7 +62,7 @@ function BreadcrumbSeparator({ children, className, ...props }: React.ComponentP
             aria-hidden="true"
             className={cn("[&>svg]:size-3.5", className)}
             {...props}>
-            {children ?? <ChevronRightIcon />}
+            {children ?? <CaretRightIcon weight="bold" />}
         </li>
     );
 }
@@ -76,7 +75,7 @@ function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<"span"
             aria-hidden="true"
             className={cn("flex size-5 items-center justify-center [&>svg]:size-4", className)}
             {...props}>
-            <MoreHorizontalIcon />
+            <DotsThreeIcon weight="bold" />
             <span className="sr-only">More</span>
         </span>
     );

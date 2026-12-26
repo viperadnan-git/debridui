@@ -1,7 +1,7 @@
 "use client";
 
 import { SectionDivider } from "@/components/layout/section-divider";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
@@ -94,11 +94,14 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
                         )}
                         <div className="flex flex-wrap gap-2">
                             {links.map(([label, href]) => (
-                                <Button key={label} variant="secondary" size="sm" asChild>
-                                    <a href={href} target="_blank" rel="noopener noreferrer">
-                                        {label}
-                                    </a>
-                                </Button>
+                                <a
+                                    key={label}
+                                    href={href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={buttonVariants({ variant: "secondary", size: "sm" })}>
+                                    {label}
+                                </a>
                             ))}
                         </div>
                     </div>

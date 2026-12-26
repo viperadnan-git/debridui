@@ -1,6 +1,6 @@
 "use client";
 
-import { Play, Zap } from "lucide-react";
+import { LightningIcon, PlayIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useAddonSources } from "@/features/addons/hooks/use-addons";
@@ -21,10 +21,10 @@ interface PlayButtonProps {
 function PlayFace({ label, detail, ...props }: { label: string; detail: ReactNode; disabled?: boolean }) {
     return (
         <Button size="lg" className="h-16 min-w-0 justify-start gap-4 max-md:flex-1 md:w-80" {...props}>
-            <Play className="size-7 fill-current" aria-hidden />
+            <PlayIcon className="size-7" aria-hidden />
             <span className="grid min-w-0 text-left leading-snug">
                 <span>{label}</span>
-                <span className="flex h-[1lh] items-center gap-1.5 text-sm font-normal text-button-foreground/80">
+                <span className="flex h-[1lh] items-center gap-1.5 text-sm font-normal text-primary-foreground/80">
                     {detail}
                 </span>
             </span>
@@ -51,7 +51,7 @@ export function MoviePlayButton({ media, imdbId }: Omit<PlayButtonProps, "mediaI
                 detail={
                     <>
                         {!isLoading && isCached && (
-                            <Zap className="size-3.5 fill-current text-green-500" role="img" aria-label="Cached" />
+                            <LightningIcon className="size-3.5 text-green-500" role="img" aria-label="Cached" />
                         )}
                         <span className="truncate">{detail}</span>
                     </>

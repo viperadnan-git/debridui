@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { useFileSelectionState } from "@/features/files/stores/selection";
 import type { DebridFile } from "@/lib/debrid/types";
 import { ExpandedRow } from "./expanded-row";
@@ -19,7 +20,8 @@ export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileLi
     );
 
     return (
-        <React.Fragment>
+        // The row's click toggles it, and the trigger's click reaches the row
+        <Collapsible open={isExpanded}>
             <FileListItem
                 file={file}
                 isSelected={isSelected}
@@ -30,12 +32,10 @@ export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileLi
                 className="[content-visibility:auto] [contain-intrinsic-size:auto_38px]"
             />
             {isExpanded && (
-                <div
-                    id={`files-${file.id}`}
-                    className="border-b border-border/50 animate-in bg-card duration-200 fade-in-0">
+                <CollapsibleContent className="border-b border-border/50 animate-in bg-card duration-200 fade-in-0">
                     <ExpandedRow file={file} />
-                </div>
+                </CollapsibleContent>
             )}
-        </React.Fragment>
+        </Collapsible>
     );
 }

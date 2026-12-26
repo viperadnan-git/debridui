@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "@bprogress/next/app";
-import { Command as CommandPrimitive } from "cmdk";
-import { Loader2, Search, X } from "lucide-react";
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CommandList } from "@/components/ui/command";
-import { Input } from "@/components/ui/input";
+import { CommandInput, CommandList } from "@/components/ui/command";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
 import { useRecordSearchPick } from "@/features/search/hooks/use-search-history";
 import { useSearchLogic } from "@/features/search/hooks/use-search-logic";
 import { SEARCH_INPUT_ID, takeFocusRequest } from "@/features/search/lib/search-focus";
@@ -136,25 +136,22 @@ export function SearchContent({
     if (variant === "modal") {
         return (
             <>
-                <div className="relative border-b border-border/50">
-                    {isBusy ? (
-                        <Loader2
-                            aria-label="Searching"
-                            className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 size-4 text-primary animate-spin"
-                        />
-                    ) : (
-                        <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    )}
-                    <CommandPrimitive.Input
-                        data-slot="command-input"
+                <div className="relative">
+                    <CommandInput
                         ref={inputRef}
                         placeholder="Movies, TV shows, files..."
                         value={query}
                         onValueChange={setQuery}
-                        className="w-full h-11 sm:h-12 lg:h-13 pl-10 sm:pl-11 pr-10 sm:pr-11 bg-transparent text-sm sm:text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                        className="pr-10"
                     />
+                    {isBusy && (
+                        <Spinner
+                            aria-label="Searching"
+                            className="absolute top-1/2 right-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                    )}
                 </div>
-                <CommandList ref={listRef} className={cn("h-[70vh] sm:h-[75vh] overflow-y-auto", className)}>
+                <CommandList ref={listRef} className={cn("h-[70vh] max-h-none sm:h-[75vh] overflow-y-auto", className)}>
                     <SearchResults
                         key={listKey}
                         query={debouncedQuery}
@@ -178,37 +175,34 @@ export function SearchContent({
                     e.preventDefault();
                     inputRef.current?.blur();
                 }}>
-                <div className="relative">
-                    {isBusy ? (
-                        <Loader2
-                            aria-label="Searching"
-                            className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 size-4 text-primary animate-spin"
-                        />
-                    ) : (
-                        <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-                    )}
-                    <Input
+                <InputGroup className="h-11 sm:h-12">
+                    <InputGroupInput
                         ref={inputRef}
                         id={SEARCH_INPUT_ID}
                         type="search"
+                        aria-label="Search"
                         placeholder="Movies, TV shows, files..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        className="pl-10 pr-10 sm:pl-11 sm:pr-11 h-10 sm:h-12 lg:h-13 text-sm sm:text-base lg:text-base transition-colors [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                        className="md:text-base [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                     />
+                    <InputGroupAddon className="pl-4">
+                        {isBusy ? <Spinner aria-label="Searching" /> : <MagnifyingGlassIcon weight="bold" />}
+                    </InputGroupAddon>
                     {query !== "" && (
-                        <button
-                            type="button"
-                            aria-label="Clear search"
-                            onClick={() => {
-                                setQuery("");
-                                inputRef.current?.focus();
-                            }}
-                            className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 size-6 sm:size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer">
-                            <X className="size-4" />
-                        </button>
+                        <InputGroupAddon align="inline-end">
+                            <InputGroupButton
+                                size="icon-sm"
+                                aria-label="Clear search"
+                                onClick={() => {
+                                    setQuery("");
+                                    inputRef.current?.focus();
+                                }}>
+                                <XIcon weight="bold" />
+                            </InputGroupButton>
+                        </InputGroupAddon>
                     )}
-                </div>
+                </InputGroup>
             </form>
 
             <SearchResults

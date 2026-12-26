@@ -1,17 +1,17 @@
 "use client";
 
 import {
-    AlertTriangle,
     CheckIcon,
-    FolderOpenIcon,
-    HardDriveDownloadIcon,
+    FolderIcon,
+    HardDrivesIcon,
+    LightningIcon,
     ListIcon,
+    MagicWandIcon,
     PlayIcon,
-    Plus,
-    Trash2Icon,
-    Wand2,
-    Zap,
-} from "lucide-react";
+    PlusIcon,
+    TrashIcon,
+    WarningIcon,
+} from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { memo, type ReactNode, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -22,7 +22,7 @@ import { ButtonGroup, ButtonGroupText } from "@/components/ui/button-group";
 import { Card } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Item, ItemActions, ItemContent } from "@/components/ui/item";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -98,7 +98,7 @@ export function AddSourceButton({ magnet, url, className }: { magnet?: string; u
                     className
                 )}
                 title="Added to your files">
-                <CheckIcon className="size-4" />
+                <CheckIcon weight="bold" className="size-4" />
             </span>
         );
     }
@@ -108,7 +108,7 @@ export function AddSourceButton({ magnet, url, className }: { magnet?: string; u
             <ButtonGroup className={cn(SLOT, className)}>
                 {status === "added" ? (
                     <ButtonGroupText className="flex-1 justify-center">
-                        <HardDriveDownloadIcon className="animate-pulse" />
+                        <HardDrivesIcon className="animate-pulse" />
                         Downloading
                     </ButtonGroupText>
                 ) : (
@@ -117,7 +117,7 @@ export function AddSourceButton({ magnet, url, className }: { magnet?: string; u
                         size="sm"
                         className="h-full flex-1"
                         onClick={() => router.push(`/files?q=id:${torrentId}`)}>
-                        <FolderOpenIcon />
+                        <FolderIcon />
                         View
                     </Button>
                 )}
@@ -128,7 +128,7 @@ export function AddSourceButton({ magnet, url, className }: { magnet?: string; u
                     aria-label="Remove from files"
                     disabled={status === "removing"}
                     onClick={() => handleRemove()}>
-                    {status === "removing" ? <Spinner /> : <Trash2Icon />}
+                    {status === "removing" ? <Spinner /> : <TrashIcon />}
                 </Button>
             </ButtonGroup>
         );
@@ -149,7 +149,7 @@ export function AddSourceButton({ magnet, url, className }: { magnet?: string; u
                 </>
             ) : (
                 <>
-                    <Plus />
+                    <PlusIcon weight="bold" />
                     Add
                 </>
             )}
@@ -282,6 +282,16 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
     if (!tier || !active) return null;
 
     const formats = getFormats(active);
+    const releaseItems = tier.releases.map((release) => ({
+        value: variantKey(release),
+        label: (
+            <span className="flex items-center gap-1.5">
+                {release.isCached && <LightningIcon className="size-3 text-green-800 dark:text-green-500" />}
+                <span>{release.quality ?? "Standard"}</span>
+                {release.size && <span className="tabular-nums text-muted-foreground">{release.size}</span>}
+            </span>
+        ),
+    }));
 
     return (
         <QuickPlayFrame
@@ -289,11 +299,10 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
                 <>
                     <div className="min-w-0 overflow-x-auto">
                         <ToggleGroup
-                            type="single"
                             spacing={1}
                             aria-label="Quality"
-                            value={tier.key}
-                            onValueChange={(value) => {
+                            value={[tier.key]}
+                            onValueChange={([value]) => {
                                 if (!value) return;
                                 setPickedTier(value as Tier);
                                 setPickedKey(null);
@@ -302,9 +311,9 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
                                 <ToggleGroupItem
                                     key={key}
                                     value={key}
-                                    className="rounded-full bg-secondary px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                                    className="rounded-full bg-secondary px-4 aria-pressed:bg-primary aria-pressed:text-primary-foreground">
                                     {releases[0].isCached && (
-                                        <Zap className="size-3 fill-current text-green-800 in-data-[state=on]:text-green-500 dark:text-green-500 dark:in-data-[state=on]:text-green-800" />
+                                        <LightningIcon className="size-3 text-green-800 in-aria-pressed:text-green-500 dark:text-green-500 dark:in-aria-pressed:text-green-800" />
                                     )}
                                     <span className="tabular-nums">{label}</span>
                                 </ToggleGroupItem>
@@ -312,31 +321,22 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
                         </ToggleGroup>
                     </div>
 
-                    <Select value={variantKey(active)} onValueChange={setPickedKey}>
+                    <Select items={releaseItems} value={variantKey(active)} onValueChange={setPickedKey}>
                         <SelectTrigger
                             aria-label="Release"
                             className="w-full sm:w-auto sm:min-w-56 *:data-[slot=select-value]:truncate">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent
-                            position="popper"
-                            className="max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-(--radix-select-trigger-width) max-w-[calc(100vw-1.5rem)]">
-                            {tier.releases.map((release) => (
-                                <SelectItem
-                                    key={variantKey(release)}
-                                    value={variantKey(release)}
-                                    className="whitespace-nowrap">
-                                    <span className="flex items-center gap-1.5">
-                                        {release.isCached && (
-                                            <Zap className="size-3 fill-current text-green-800 dark:text-green-500" />
-                                        )}
-                                        <span>{release.quality ?? "Standard"}</span>
-                                        {release.size && (
-                                            <span className="tabular-nums text-muted-foreground">{release.size}</span>
-                                        )}
-                                    </span>
-                                </SelectItem>
-                            ))}
+                            alignItemWithTrigger={false}
+                            className="max-h-[min(20rem,var(--available-height))] w-auto min-w-(--anchor-width) max-w-[calc(100vw-1.5rem)]">
+                            <SelectGroup>
+                                {releaseItems.map(({ value, label }) => (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
                         </SelectContent>
                     </Select>
                 </>
@@ -348,7 +348,7 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
                             size="lg"
                             className="w-full"
                             onClick={() => useStreamingStore.getState().playSource(active, request)}>
-                            <PlayIcon className="fill-current" />
+                            <PlayIcon />
                             Play {active.size ? `(${active.size})` : `(${tier.label})`}
                         </Button>
                     )}
@@ -397,7 +397,7 @@ export const SourceRow = memo(function SourceRow({
                     {formats && <span className="text-muted-foreground">{formats}</span>}
                     {source.isCached && (
                         <span className="inline-flex items-center gap-1 text-green-800 dark:text-green-500">
-                            <Zap className="size-3.5 fill-current" aria-hidden />
+                            <LightningIcon className="size-3.5" aria-hidden />
                             Cached
                         </span>
                     )}
@@ -417,7 +417,7 @@ export const SourceRow = memo(function SourceRow({
                             size="sm"
                             className="max-sm:flex-1"
                             onClick={() => useStreamingStore.getState().playSource(source, request)}>
-                            <PlayIcon className="fill-current" />
+                            <PlayIcon />
                             Play
                         </Button>
                     )}
@@ -489,6 +489,10 @@ export function Sources({ request, title, className, panelClassName }: SourcesPr
         }
         return Array.from(seen, ([id, name]) => ({ id, name }));
     }, [sources]);
+    const addonItems = [
+        { value: "all", label: "All addons" },
+        ...addonNames.map(({ id, name }) => ({ value: id, label: name })),
+    ];
 
     const filtered = useMemo(
         () => (quickPlay || addonFilter === "all" ? sources : sources?.filter((s) => s.addonId === addonFilter)),
@@ -519,32 +523,35 @@ export function Sources({ request, title, className, panelClassName }: SourcesPr
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                     {!quickPlay && addonNames.length > 1 && (
-                        <Select value={addonFilter} onValueChange={setAddonFilter}>
+                        <Select
+                            items={addonItems}
+                            value={addonFilter}
+                            onValueChange={(value) => value && setAddonFilter(value)}>
                             <SelectTrigger size="sm" className="w-32 sm:w-40" aria-label="Addon">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="all">All addons</SelectItem>
-                                {addonNames.map((a) => (
-                                    <SelectItem key={a.id} value={a.id}>
-                                        {a.name}
-                                    </SelectItem>
-                                ))}
+                                <SelectGroup>
+                                    {addonItems.map(({ value, label }) => (
+                                        <SelectItem key={value} value={value}>
+                                            {label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
                             </SelectContent>
                         </Select>
                     )}
                     <ToggleGroup
-                        type="single"
                         variant="outline"
                         size="sm"
-                        value={quickPlay ? "quick" : "all"}
-                        onValueChange={(value) => value && setSetting("quickPlay", value === "quick")}
+                        value={[quickPlay ? "quick" : "all"]}
+                        onValueChange={([value]) => value && setSetting("quickPlay", value === "quick")}
                         aria-label="Source view">
                         <ToggleGroupItem value="quick" aria-label="Quick play picker" title="Quick play picker">
-                            <Wand2 className="size-3.5" />
+                            <MagicWandIcon className="size-3.5" />
                         </ToggleGroupItem>
                         <ToggleGroupItem value="all" aria-label="Every source" title="Every source">
-                            <ListIcon className="size-3.5" />
+                            <ListIcon weight="bold" className="size-3.5" />
                         </ToggleGroupItem>
                     </ToggleGroup>
                 </div>
@@ -587,7 +594,7 @@ export function Sources({ request, title, className, panelClassName }: SourcesPr
 
                 {!isLoading && failedAddons.length > 0 && (
                     <Alert variant="destructive" className="rounded-none border-x-0 border-b-0">
-                        <AlertTriangle />
+                        <WarningIcon />
                         <AlertTitle>Could not reach {failedAddons.join(", ")}</AlertTitle>
                     </Alert>
                 )}

@@ -1,9 +1,9 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 import { GOOGLE_CLIENT_ID } from "@/lib/constants";
 
@@ -40,7 +40,7 @@ export function GoogleSignInButton({ callbackURL = "/dashboard", disabled }: Goo
     return (
         <Button type="button" variant="outline" onClick={handleGoogleSignIn} disabled={isDisabled} className="w-full">
             {isLoading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Spinner className="mr-2 h-4 w-4" />
             ) : (
                 // biome-ignore lint/a11y/noSvgWithoutTitle: decorative brand glyph; parent button supplies the accessible name
                 <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">

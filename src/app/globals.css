@@ -11,79 +11,57 @@
     }
 }
 
+/* Preset b306anSEls (Luma). Ours: brand colours, the black page, darker faint text in light mode */
 :root {
-    --radius: 8px;
-    --background: #f3f4f8;
-    --foreground: #0d0d0d;
-    --card: #ffffff;
-    --card-foreground: #0d0d0d;
-    --popover: #ffffff;
-    --popover-foreground: #0d0d0d;
-    --primary: #0d0d0d;
-    --primary-foreground: #ffffff;
-    --button: #0d0d0d;
-    --button-foreground: #ffffff;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
     --brand: oklch(0.87 0.156 89.2);
     --brand-text: oklch(0.54 0.115 80);
-    --brand-foreground: #0d0d0d;
-    --secondary: #e4e5eb;
-    --secondary-foreground: #0d0d0d;
-    --muted: #dadce4;
-    --muted-foreground: #5f616b;
-    --accent: #e4e5eb;
-    --accent-foreground: #0d0d0d;
-    --destructive: #c8101c;
-    --destructive-foreground: #ffffff;
-    --border: #cfd1da;
-    --input: rgb(13 13 13 / 0.07);
-    --ring: var(--brand-text);
-    --chart-1: #0d0d0d;
-    --chart-2: oklch(0.87 0.156 89.2);
-    --chart-3: #728f58;
-    --chart-4: #b34022;
-    --chart-5: #b8bac5;
-    --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
-    --font-serif: Georgia, "Times New Roman", serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --shadow-xs: none;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
-    --shadow: 0 2px 6px rgb(0 0 0 / 0.1);
-    --shadow-md: 0 8px 24px rgb(0 0 0 / 0.16);
-    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.24);
-    --shadow-xl: 0 16px 48px rgb(0 0 0 / 0.32);
-    --shadow-2xl: 0 24px 64px rgb(0 0 0 / 0.4);
+    --brand-foreground: oklch(0.145 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.51 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.905 0.182 98.111);
+    --chart-2: oklch(0.795 0.184 86.047);
+    --chart-3: oklch(0.681 0.162 75.834);
+    --chart-4: oklch(0.554 0.135 66.442);
+    --chart-5: oklch(0.476 0.114 61.907);
+    --radius: 0.625rem;
 }
 
 .dark {
-    --background: #000000;
-    --foreground: #ffffff;
-    --card: #1d1d1d;
-    --card-foreground: #ffffff;
-    --popover: #1d1d1d;
-    --popover-foreground: #ffffff;
-    --primary: #ffffff;
-    --primary-foreground: #000000;
-    --button: #4d4d4d;
-    --button-foreground: #ffffff;
-    --brand: oklch(0.87 0.156 89.2);
+    --background: oklch(0 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
     --brand-text: var(--brand);
-    --brand-foreground: #0d0d0d;
-    --secondary: #2c2c2c;
-    --secondary-foreground: #ffffff;
-    --muted: #3c3c3c;
-    --muted-foreground: #a0a0a0;
-    --accent: #333333;
-    --accent-foreground: #ffffff;
-    --destructive: #ff646b;
-    --destructive-foreground: #ffffff;
-    --border: #484848;
-    --input: rgb(255 255 255 / 0.1);
-    --ring: var(--brand-text);
-    --chart-1: #ffffff;
-    --chart-2: oklch(0.87 0.156 89.2);
-    --chart-3: #728f58;
-    --chart-4: #b34022;
-    --chart-5: #b8bac5;
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
 }
 
 @theme inline {
@@ -98,8 +76,6 @@
     --color-popover-foreground: var(--popover-foreground);
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
-    --color-button: var(--button);
-    --color-button-foreground: var(--button-foreground);
     --color-brand: var(--brand);
     --color-brand-text: var(--brand-text);
     --color-brand-foreground: var(--brand-foreground);
@@ -110,9 +86,14 @@
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
     --color-destructive: var(--destructive);
-    --color-destructive-foreground: var(--destructive-foreground);
     --color-border: var(--border);
     --color-input: var(--input);
+    --color-sidebar: var(--background);
+    --color-sidebar-foreground: var(--foreground);
+    --color-sidebar-accent: var(--accent);
+    --color-sidebar-accent-foreground: var(--accent-foreground);
+    --color-sidebar-border: var(--border);
+    --color-sidebar-ring: var(--ring);
     --color-ring: var(--ring);
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
@@ -120,27 +101,17 @@
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
 
-    --font-sans: var(--font-sans);
-    --font-mono: var(--font-mono);
-    --font-serif: var(--font-serif);
+    --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-outfit), var(--font-sans);
 
-    /* Badges, buttons, artwork, cards, sheets */
-    --radius-sm: 6px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 20px;
-    --radius-2xl: 24px;
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
 
-    --shadow-xs: var(--shadow-xs);
-    --shadow-sm: var(--shadow-sm);
-    --shadow: var(--shadow);
-    --shadow-md: var(--shadow-md);
-    --shadow-lg: var(--shadow-lg);
-    --shadow-xl: var(--shadow-xl);
-    --shadow-2xl: var(--shadow-2xl);
-
-    --animate-collapsible-down: collapsible-down 0.2s ease-out;
-    --animate-collapsible-up: collapsible-up 0.2s ease-out;
     --animate-transfer-halt: transfer-halt 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     --animate-hero-progress: hero-progress 8s linear both;
 
@@ -155,29 +126,9 @@
             transform: scaleX(0);
         }
     }
-
-    @keyframes collapsible-down {
-        from {
-            height: 0;
-        }
-
-        to {
-            height: var(--radix-collapsible-content-height);
-        }
-    }
-
-    @keyframes collapsible-up {
-        from {
-            height: var(--radix-collapsible-content-height);
-        }
-
-        to {
-            height: 0;
-        }
-    }
 }
 
-/* Keyboard focus. Text fields brighten their border instead */
+/* Keyboard focus for elements that are not shadcn components */
 @utility focus-ring {
     &:focus-visible {
         outline: 2px solid var(--ring);
@@ -192,6 +143,19 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+
+    /* Outfit joins "tt" into one glyph */
+    h1,
+    h2,
+    h3 {
+        @apply font-heading;
+        font-variant-ligatures: none;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
     }
 
     /* The edge stretch drags fixed bars with it. Touch only: trackpads keep swipe-to-go-back */

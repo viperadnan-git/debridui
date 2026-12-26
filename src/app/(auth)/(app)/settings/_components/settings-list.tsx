@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
 // Item draws its own border, so rows carry the divider instead of their card
@@ -64,9 +65,9 @@ export function SettingsRow({
             <ItemContent className="min-w-0">
                 <ItemTitle className="whitespace-normal">
                     {htmlFor ? (
-                        <label htmlFor={htmlFor} className="cursor-pointer">
+                        <Label htmlFor={htmlFor} className="cursor-pointer leading-snug">
                             {label}
-                        </label>
+                        </Label>
                     ) : (
                         label
                     )}

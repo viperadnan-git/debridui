@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { AddonCard, AddonCardSkeleton } from "@/features/addons/components/addon-card";
 import {
@@ -85,12 +86,10 @@ export function AddonListSection() {
                         ))}
                     </div>
                 ) : sortedAddons.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <p className="text-sm text-foreground">No addons added yet</p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                            Add your first addon to start fetching sources
-                        </p>
-                    </div>
+                    <EmptyState
+                        title="No addons added yet"
+                        description="Add your first addon to start fetching sources"
+                    />
                 ) : (
                     <div className="space-y-3">
                         {sortedAddons.map((addon, index) => (

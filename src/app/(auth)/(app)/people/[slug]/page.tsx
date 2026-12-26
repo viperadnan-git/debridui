@@ -1,6 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import { memo } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { MediaFooter } from "@/features/media/components/media-footer";
 import { useTraktPerson } from "@/features/media/hooks/use-trakt";
 import { FilmographyTabs } from "./_components/filmography";
@@ -15,12 +16,10 @@ const PersonPage = memo(function PersonPage() {
     if (error) {
         return (
             <div className="w-full lg:px-6 max-w-6xl mx-auto">
-                <div className="py-20 text-center">
-                    <h1 className="text-2xl font-medium text-muted-foreground">Person not found</h1>
-                    <p className="text-sm text-muted-foreground mt-2">
-                        The person you&apos;re looking for doesn&apos;t exist or has been removed.
-                    </p>
-                </div>
+                <EmptyState
+                    title={<h1>Person not found</h1>}
+                    description="The person you're looking for doesn't exist or has been removed."
+                />
             </div>
         );
     }

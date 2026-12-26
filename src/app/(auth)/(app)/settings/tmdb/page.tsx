@@ -1,8 +1,8 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useSaveUserSettings } from "@/features/settings/hooks/use-user-settings";
@@ -38,12 +38,14 @@ export default function TmdbPage() {
                         onChange={(e) => handleChange(e.target.value)}
                     />
                     <div className="flex items-center justify-between gap-4">
-                        <Button variant="outline" size="sm" asChild>
-                            <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">
-                                Get a key
-                                <ExternalLink />
-                            </a>
-                        </Button>
+                        <a
+                            href="https://www.themoviedb.org/settings/api"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={buttonVariants({ variant: "outline", size: "sm" })}>
+                            Get a key
+                            <ArrowSquareOutIcon weight="bold" />
+                        </a>
                         <p aria-live="polite" className="text-right text-xs text-muted-foreground">
                             {status === "pending" && "Saving..."}
                             {status === "success" && "Saved"}

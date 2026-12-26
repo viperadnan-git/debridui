@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useClearPlaybackHistory } from "@/features/media/hooks/use-playback-history";
@@ -95,17 +95,20 @@ export default function DataPage() {
                     label="Keep download links for"
                     description="After this, a new link is requested">
                     <Select
+                        items={linkMaxAgePresets.map(({ value, label }) => ({ value: String(value), label }))}
                         value={String(linkMaxAge)}
                         onValueChange={(value) => set("downloadLinkMaxAge", Number(value))}>
                         <SelectTrigger id="download-link-max-age">
                             <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                            {linkMaxAgePresets.map((preset) => (
-                                <SelectItem key={preset.value} value={String(preset.value)}>
-                                    {preset.label}
-                                </SelectItem>
-                            ))}
+                            <SelectGroup>
+                                {linkMaxAgePresets.map((preset) => (
+                                    <SelectItem key={preset.value} value={String(preset.value)}>
+                                        {preset.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
                         </SelectContent>
                     </Select>
                 </SettingsRow>

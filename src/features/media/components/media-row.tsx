@@ -1,4 +1,4 @@
-import { AlertCircle, ChevronRight } from "lucide-react";
+import { CaretRightIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ScrollCarousel, ScrollCarouselItem } from "@/components/scroll-carousel";
@@ -34,7 +34,8 @@ export function MediaRow({ title, note, href, action, isLoading, error, skeleton
                         href={href}
                         className="group/heading flex items-center gap-2 rounded-sm outline-none focus-ring">
                         {heading}
-                        <ChevronRight
+                        <CaretRightIcon
+                            weight="bold"
                             className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-hover/heading:translate-x-1 group-hover/heading:text-foreground"
                             aria-hidden
                         />
@@ -46,7 +47,7 @@ export function MediaRow({ title, note, href, action, isLoading, error, skeleton
             </div>
             {error ? (
                 <Alert>
-                    <AlertCircle />
+                    <WarningCircleIcon weight="fill" />
                     <AlertTitle>This row could not be loaded</AlertTitle>
                 </Alert>
             ) : (

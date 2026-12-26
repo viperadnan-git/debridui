@@ -37,7 +37,15 @@
     "overrides": [
         {
             "includes": ["src/components/ui/**"],
-            "linter": { "rules": { "a11y": { "useSemanticElements": "off", "useFocusableInteractive": "off" } } }
+            "linter": {
+                "rules": {
+                    "a11y": {
+                        "useSemanticElements": "off",
+                        "useFocusableInteractive": "off",
+                        "noLabelWithoutControl": "off"
+                    }
+                }
+            }
         }
     ],
     "css": { "parser": { "tailwindDirectives": true } },

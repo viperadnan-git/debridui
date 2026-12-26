@@ -49,11 +49,13 @@ export function DeleteAccountDialog({ disabled }: { disabled: boolean }) {
                 setOpen(next);
                 if (!next) setPassword("");
             }}>
-            <DialogTrigger asChild>
-                <Button size="sm" variant="destructive" disabled={disabled}>
-                    Delete
-                </Button>
-            </DialogTrigger>
+            <DialogTrigger
+                render={
+                    <Button size="sm" variant="destructive" disabled={disabled}>
+                        Delete
+                    </Button>
+                }
+            />
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Delete account</DialogTitle>
@@ -74,11 +76,13 @@ export function DeleteAccountDialog({ disabled }: { disabled: boolean }) {
                         />
                     </div>
                     <DialogFooter>
-                        <DialogClose asChild>
-                            <Button type="button" variant="outline" disabled={isDeleting}>
-                                Cancel
-                            </Button>
-                        </DialogClose>
+                        <DialogClose
+                            render={
+                                <Button type="button" variant="outline" disabled={isDeleting}>
+                                    Cancel
+                                </Button>
+                            }
+                        />
                         <Button type="submit" variant="destructive" disabled={isDeleting}>
                             {isDeleting ? "Deleting..." : "Delete account"}
                         </Button>

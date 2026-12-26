@@ -1,8 +1,14 @@
 "use client";
 
-import { AlertCircle, Loader2, Minimize2, ZoomIn, ZoomOut } from "lucide-react";
+import {
+    CornersInIcon,
+    MagnifyingGlassMinusIcon,
+    MagnifyingGlassPlusIcon,
+    WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import type { DebridFileNode } from "@/lib/debrid/types";
 import { cn } from "@/lib/utils";
 
@@ -101,13 +107,13 @@ export function ImagePreview({ file, downloadUrl, onLoad, onError }: ImagePrevie
             onMouseLeave={handleMouseUp}>
             {loading && (
                 <div className="absolute inset-0 flex items-center justify-center z-10">
-                    <Loader2 className="h-8 w-8 animate-spin text-white" />
+                    <Spinner className="h-8 w-8 text-white" />
                 </div>
             )}
 
             {error && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-10">
-                    <AlertCircle className="h-12 w-12 mb-2" />
+                    <WarningCircleIcon className="h-12 w-12 mb-2" />
                     <p className="text-sm">Failed to load image</p>
                     <p className="text-xs text-white/70 mt-1">{file.name}</p>
                 </div>
@@ -145,7 +151,7 @@ export function ImagePreview({ file, downloadUrl, onLoad, onError }: ImagePrevie
                                 onClick={handleZoomIn}
                                 disabled={scale >= MAX_SCALE}
                                 title="Zoom In">
-                                <ZoomIn className="h-4 w-4" />
+                                <MagnifyingGlassPlusIcon className="h-4 w-4" />
                             </Button>
                             <Button
                                 variant="ghost"
@@ -154,7 +160,7 @@ export function ImagePreview({ file, downloadUrl, onLoad, onError }: ImagePrevie
                                 onClick={handleZoomOut}
                                 disabled={scale <= MIN_SCALE}
                                 title="Zoom Out">
-                                <ZoomOut className="h-4 w-4" />
+                                <MagnifyingGlassMinusIcon className="h-4 w-4" />
                             </Button>
                             <Button
                                 variant="ghost"
@@ -163,7 +169,7 @@ export function ImagePreview({ file, downloadUrl, onLoad, onError }: ImagePrevie
                                 onClick={handleReset}
                                 disabled={scale === 1 && position.x === 0 && position.y === 0}
                                 title="Reset Zoom">
-                                <Minimize2 className="h-4 w-4" />
+                                <CornersInIcon weight="bold" className="h-4 w-4" />
                             </Button>
                         </div>
                     )}

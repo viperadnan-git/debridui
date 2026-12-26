@@ -1,6 +1,6 @@
 "use client";
 
-import { Slot } from "radix-ui";
+import { useRender } from "@base-ui/react/use-render";
 import { memo, type ReactElement, useCallback } from "react";
 import { type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
 
@@ -29,9 +29,12 @@ export const WatchButton = memo(function WatchButton({ request, children }: Watc
         [play, request, isLoading]
     );
 
-    return (
-        <Slot.Root onClick={handleClick} data-loading={isLoading || undefined} data-disabled={isLoading || undefined}>
-            {children}
-        </Slot.Root>
-    );
+    return useRender({
+        render: children,
+        props: {
+            onClick: handleClick,
+            "data-loading": isLoading || undefined,
+            "data-disabled": isLoading || undefined,
+        },
+    });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { User } from "lucide-react";
+import { UserIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { memo } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
@@ -64,7 +64,7 @@ function CastCard({ member: { person, characters } }: { member: TraktCastMember 
                         loading="lazy"
                     />
                 ) : (
-                    <User className="size-10 text-muted-foreground/50" aria-hidden />
+                    <UserIcon className="size-10 text-muted-foreground/50" aria-hidden />
                 )}
             </AspectRatio>
             <div className="min-h-[3lh] text-sm leading-snug">

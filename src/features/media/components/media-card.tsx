@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { memo, useState } from "react";
+import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
@@ -24,9 +25,10 @@ export const MediaCard = memo(function MediaCard({ media, type, hideRating, clas
 
     return (
         <Link href={linkHref} className="group block rounded-lg outline-none focus-ring">
-            <div
+            <AspectRatio
+                ratio={2 / 3}
                 className={cn(
-                    "relative aspect-2/3 overflow-hidden rounded-lg bg-muted/30 transition-transform duration-300 ease-out hover:scale-hover active:scale-[0.97] [content-visibility:auto]",
+                    "overflow-hidden rounded-lg bg-muted/30 transition-transform duration-300 ease-out hover:scale-hover active:scale-[0.97] [content-visibility:auto]",
                     className
                 )}>
                 {posterUrl && !imgError ? (
@@ -62,7 +64,7 @@ export const MediaCard = memo(function MediaCard({ media, type, hideRating, clas
                         )}
                     </p>
                 </div>
-            </div>
+            </AspectRatio>
         </Link>
     );
 });

@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { StarIcon } from "@phosphor-icons/react/ssr";
 import { cn } from "@/lib/utils";
 
 interface RatingProps {
@@ -23,7 +23,12 @@ export function Rating({ imdb, fallback, className }: RatingProps) {
                     />
                 </svg>
             ) : (
-                <Star className="size-[1.1em] shrink-0 fill-brand text-brand" role="img" aria-label="Rating" />
+                <StarIcon
+                    weight="fill"
+                    className="size-[1.1em] shrink-0 fill-brand text-brand"
+                    role="img"
+                    aria-label="Rating"
+                />
             )}
             {value.toFixed(1)}
         </span>

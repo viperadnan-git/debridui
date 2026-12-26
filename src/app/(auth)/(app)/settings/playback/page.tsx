@@ -1,6 +1,6 @@
 "use client";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { detectPlatform, isSupportedPlayer, PLAYER_PLATFORM_SUPPORT } from "@/lib/media/player";
 import type { MediaPlayer } from "@/lib/schemas";
@@ -31,17 +31,19 @@ export default function PlaybackPage() {
                         <SelectTrigger id="media-player">
                             <SelectValue>{playerLabel}</SelectValue>
                         </SelectTrigger>
-                        <SelectContent>
-                            {players.map((player) => (
-                                <SelectItem key={player.value} value={player.value}>
-                                    <div className="flex flex-col gap-0.5">
-                                        <span>{player.label}</span>
-                                        <span className="text-xs font-normal text-muted-foreground">
-                                            {player.description}
-                                        </span>
-                                    </div>
-                                </SelectItem>
-                            ))}
+                        <SelectContent align="end" alignItemWithTrigger={false} className="w-auto">
+                            <SelectGroup>
+                                {players.map((player) => (
+                                    <SelectItem key={player.value} value={player.value}>
+                                        <div className="flex flex-col gap-0.5">
+                                            <span>{player.label}</span>
+                                            <span className="text-xs font-normal text-muted-foreground">
+                                                {player.description}
+                                            </span>
+                                        </div>
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
                         </SelectContent>
                     </Select>
                 </SettingsRow>

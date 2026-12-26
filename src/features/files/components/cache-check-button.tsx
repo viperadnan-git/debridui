@@ -1,6 +1,6 @@
 "use client";
 
-import { SearchCheck } from "lucide-react";
+import { CloudCheckIcon } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,7 @@ export function CacheCheckButton() {
                 }}
                 aria-label="Check cache"
                 className="size-8 sm:size-9 text-muted-foreground hover:text-foreground">
-                <SearchCheck className="size-5 sm:size-[22px]" strokeWidth={1.5} />
+                <CloudCheckIcon className="size-5 sm:size-[22px]" />
             </Button>
 
             {session > 0 ? <CacheCheckPanel key={session} open={open} onOpenChange={setOpen} /> : null}

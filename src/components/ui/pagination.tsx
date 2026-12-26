@@ -1,7 +1,7 @@
-import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon, DotsThreeIcon } from "@phosphor-icons/react/ssr";
+import { cn } from "cn";
 import type * as React from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
     return (
@@ -30,21 +30,19 @@ type PaginationLinkProps = {
 function PaginationLink({ className, isActive, size = "icon", ...props }: PaginationLinkProps) {
     return (
         <Button
-            asChild
             variant={isActive ? "outline" : "ghost"}
             size={size}
-            className={cn(
-                isActive &&
-                    "border-primary bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground",
-                className
-            )}>
-            <a
-                aria-current={isActive ? "page" : undefined}
-                data-slot="pagination-link"
-                data-active={isActive}
-                {...props}
-            />
-        </Button>
+            className={cn(className)}
+            nativeButton={false}
+            render={
+                <a
+                    aria-current={isActive ? "page" : undefined}
+                    data-slot="pagination-link"
+                    data-active={isActive}
+                    {...props}
+                />
+            }
+        />
     );
 }
 
@@ -55,7 +53,7 @@ function PaginationPrevious({
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
     return (
         <PaginationLink aria-label="Go to previous page" size="default" className={cn("pl-2!", className)} {...props}>
-            <ChevronLeftIcon data-icon="inline-start" />
+            <CaretLeftIcon weight="bold" data-icon="inline-start" />
             <span className="hidden sm:block">{text}</span>
         </PaginationLink>
     );
@@ -69,7 +67,7 @@ function PaginationNext({
     return (
         <PaginationLink aria-label="Go to next page" size="default" className={cn("pr-2!", className)} {...props}>
             <span className="hidden sm:block">{text}</span>
-            <ChevronRightIcon data-icon="inline-end" />
+            <CaretRightIcon weight="bold" data-icon="inline-end" />
         </PaginationLink>
     );
 }
@@ -81,7 +79,7 @@ function PaginationEllipsis({ className, ...props }: React.ComponentProps<"span"
             data-slot="pagination-ellipsis"
             className={cn("flex size-9 items-center justify-center [&_svg:not([class*='size-'])]:size-4", className)}
             {...props}>
-            <MoreHorizontalIcon />
+            <DotsThreeIcon weight="bold" />
             <span className="sr-only">More pages</span>
         </span>
     );

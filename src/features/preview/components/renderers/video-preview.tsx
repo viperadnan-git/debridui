@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { VideoCodecWarning } from "@/features/preview/components/video-codec-warning";
 import type { DebridFileNode } from "@/lib/debrid/types";
@@ -42,7 +42,7 @@ export function VideoPreview({ file, downloadUrl, onLoad, onError }: VideoPrevie
         <div className="relative w-full h-full flex flex-col bg-black">
             {error ? (
                 <div className="flex-1 flex flex-col items-center justify-center text-white">
-                    <AlertCircle className="h-12 w-12 mb-2" />
+                    <WarningCircleIcon className="h-12 w-12 mb-2" />
                     <p className="text-sm">Failed to load video</p>
                     <p className="text-xs text-white/70 mt-1">{file.name}</p>
                 </div>

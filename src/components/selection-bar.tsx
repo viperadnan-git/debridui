@@ -1,6 +1,6 @@
 "use client";
 
-import { type LucideIcon, X } from "lucide-react";
+import { XIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -37,7 +37,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, chi
                 className={cn("transition-[height] duration-300 ease-in-out", visible ? "h-16 md:h-20" : "h-0")}
             />
 
-            <TooltipProvider delayDuration={250}>
+            <TooltipProvider delay={250}>
                 {/* biome-ignore lint/a11y/useSemanticElements: needs to remain a div for transform/positioning composition */}
                 <div
                     role="region"
@@ -65,7 +65,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, chi
                             aria-label="Clear selection"
                             onClick={onClear}
                             className="text-muted-foreground">
-                            <X />
+                            <XIcon weight="bold" />
                         </Button>
                         <p className="flex items-baseline gap-2 whitespace-nowrap tabular-nums md:mr-3">
                             <span className="text-sm font-semibold text-brand-text">{summaryText.at(-1)}</span>
@@ -95,7 +95,7 @@ interface SelectionBarActionProps {
     label: string;
     /** One word shown with the icon */
     text: string;
-    icon: LucideIcon;
+    icon: ReactNode;
     isPending?: boolean;
     disabled?: boolean;
     onClick: () => void;
@@ -105,7 +105,7 @@ interface SelectionBarActionProps {
 export function SelectionBarAction({
     label,
     text,
-    icon: Icon,
+    icon,
     isPending,
     disabled,
     onClick,
@@ -113,20 +113,22 @@ export function SelectionBarAction({
 }: SelectionBarActionProps) {
     return (
         <Tooltip>
-            <TooltipTrigger asChild>
-                <Button
-                    variant="ghost"
-                    aria-label={label}
-                    disabled={isPending || disabled}
-                    onClick={onClick}
-                    className={cn(
-                        "max-md:h-14 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5 max-md:px-0 max-md:text-xs max-md:has-[>svg]:px-0 max-md:[&_svg]:size-5",
-                        destructive && "text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    )}>
-                    {isPending ? <Spinner /> : <Icon />}
-                    {text}
-                </Button>
-            </TooltipTrigger>
+            <TooltipTrigger
+                render={
+                    <Button
+                        variant="ghost"
+                        aria-label={label}
+                        disabled={isPending || disabled}
+                        onClick={onClick}
+                        className={cn(
+                            "max-md:h-14 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5 max-md:px-0 max-md:text-xs max-md:has-[>svg]:px-0 max-md:[&_svg]:size-5",
+                            destructive && "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        )}>
+                        {isPending ? <Spinner /> : icon}
+                        {text}
+                    </Button>
+                }
+            />
             <TooltipContent side="top" className="text-xs">
                 {label}
             </TooltipContent>

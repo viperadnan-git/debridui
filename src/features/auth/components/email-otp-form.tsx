@@ -4,6 +4,7 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
@@ -110,11 +111,7 @@ export function EmailOTPForm({
                         ))}
                     </InputOTPGroup>
                 </InputOTP>
-                {error && (
-                    <p id="otp-error" role="alert" className="text-sm text-destructive">
-                        {error}
-                    </p>
-                )}
+                {error && <FieldError id="otp-error">{error}</FieldError>}
             </div>
 
             <Button size="lg" className="w-full" disabled={otp.length < 6 || isVerifying} onClick={() => verify(otp)}>
@@ -128,23 +125,15 @@ export function EmailOTPForm({
                     {cooldown > 0 ? (
                         <span className="tabular-nums">Resend in {cooldown}s</span>
                     ) : (
-                        <button
-                            type="button"
-                            onClick={resend}
-                            disabled={isResending}
-                            className="text-foreground underline underline-offset-4 hover:text-primary disabled:opacity-50">
+                        <Button variant="link" onClick={resend} disabled={isResending} className="h-auto p-0 underline">
                             {isResending ? "Sending..." : "Resend code"}
-                        </button>
+                        </Button>
                     )}
                 </p>
                 <p className="text-xs text-muted-foreground">Check your spam folder if it doesn&apos;t arrive.</p>
-                <button
-                    type="button"
-                    onClick={onBack}
-                    disabled={isVerifying}
-                    className="underline underline-offset-4 hover:text-primary disabled:opacity-50">
+                <Button variant="link" onClick={onBack} disabled={isVerifying} className="h-auto p-0 underline">
                     Use a different email
-                </button>
+                </Button>
             </div>
         </div>
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -35,7 +35,8 @@ export function FileListHeader({
             <div className="shrink-0 mobile-touch:hidden">
                 <Checkbox
                     aria-label="Select all files on this page"
-                    checked={isAllSelected}
+                    checked={isAllSelected === true}
+                    indeterminate={isAllSelected === "indeterminate"}
                     className={FILE_CHECKBOX}
                     onCheckedChange={(checked) => {
                         if (isAllSelected === "indeterminate" || isAllSelected === true) {
@@ -60,7 +61,7 @@ export function FileListHeader({
                         size="icon-sm"
                         aria-label="Refresh"
                         className="-mr-2">
-                        <RefreshCw className={cn(isRefreshing && "animate-spin")} />
+                        <ArrowsClockwiseIcon weight="bold" className={cn(isRefreshing && "animate-spin")} />
                     </Button>
                 )}
             </div>

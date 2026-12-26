@@ -1,8 +1,10 @@
 "use client";
 
-import { Link2Off } from "lucide-react";
+import { LinkBreakIcon } from "@phosphor-icons/react";
 import { useCallback, useMemo, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { ListPagination } from "@/components/list-pagination";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { LinkContextMenu } from "./link-context-menu";
@@ -56,7 +58,7 @@ export function LinkList() {
     }, [pageIds, selectedIds]);
 
     const handleSelectAll = useCallback(
-        (checked: boolean | "indeterminate") => {
+        (checked: boolean) => {
             setSelection((prev) => {
                 const next = new Set(prev.ids);
                 if (checked) {
@@ -75,33 +77,32 @@ export function LinkList() {
 
     if (isLoading) {
         return (
-            <div className="-mx-4 md:mx-0 rounded-none md:rounded-lg border-y md:border border-border/50 overflow-hidden">
+            <Card className="-mx-4 gap-0 rounded-none py-0 md:mx-0 md:rounded-4xl">
                 {[1, 2, 3].map((i) => (
                     <LinkRowSkeleton key={i} />
                 ))}
-            </div>
+            </Card>
         );
     }
 
     if (downloads.length === 0 && currentPage === 1) {
         return (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Link2Off className="size-10 text-muted-foreground/50 mb-3" />
-                <p className="text-sm text-foreground">No downloads yet</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                    Add links above to unlock and download files from supported hosters
-                </p>
-            </div>
+            <EmptyState
+                icon={<LinkBreakIcon weight="bold" />}
+                title="No downloads yet"
+                description="Add links above to unlock and download files from supported hosters"
+            />
         );
     }
 
     return (
         <>
-            <div className="-mx-4 md:mx-0 rounded-none md:rounded-lg border-y md:border border-border/50 overflow-hidden">
+            <Card className="-mx-4 gap-0 rounded-none py-0 md:mx-0 md:rounded-4xl">
                 {/* Header with select all */}
                 <div className="flex items-center gap-3 px-3 py-2.5 border-b border-border/50 bg-muted/20">
                     <Checkbox
-                        checked={headerCheckboxState}
+                        checked={headerCheckboxState === true}
+                        indeterminate={headerCheckboxState === "indeterminate"}
                         onCheckedChange={handleSelectAll}
                         aria-label="Select all downloads on this page"
                     />
@@ -129,7 +130,7 @@ export function LinkList() {
                         ))}
                     </div>
                 </LinkContextMenu>
-            </div>
+            </Card>
 
             {/* Pagination */}
             {totalPages > 1 && (

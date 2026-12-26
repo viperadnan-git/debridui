@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Play, Star } from "lucide-react";
+import { CaretDownIcon, PlayIcon, StarIcon } from "@phosphor-icons/react";
 import { memo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -74,7 +74,7 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                             )}>
                             {image}
                             <span className="absolute inset-0 m-auto flex size-9 items-center justify-center rounded-full bg-black/60 text-white transition-opacity duration-300 pointer-fine:opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100">
-                                <Play className="size-4 fill-current" aria-hidden />
+                                <PlayIcon className="size-4" aria-hidden />
                             </span>
                         </Button>
                     </WatchButton>
@@ -102,14 +102,15 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                             )}
                             {!isUpcoming && !!episode.rating && (
                                 <span className="flex items-center gap-1">
-                                    <Star className="size-3 fill-brand text-brand" aria-hidden />
+                                    <StarIcon className="size-3 fill-brand text-brand" aria-hidden />
                                     <span className="sr-only">Rating</span>
                                     {episode.rating.toFixed(1)}
                                 </span>
                             )}
                         </span>
                     </span>
-                    <ChevronDown
+                    <CaretDownIcon
+                        weight="bold"
                         className={cn(
                             "mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform duration-300",
                             isOpen && "rotate-180"

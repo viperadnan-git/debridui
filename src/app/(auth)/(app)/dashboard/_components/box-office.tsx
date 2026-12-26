@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArtPlaceholder } from "@/features/media/components/art-placeholder";
 import { MediaRow } from "@/features/media/components/media-row";
@@ -59,12 +60,7 @@ export function BoxOffice() {
                                     )}
                                 </AspectRatio>
                                 {/* Takings relative to the top film */}
-                                <div className="h-1 overflow-hidden rounded-full bg-foreground/15" aria-hidden>
-                                    <div
-                                        className="h-full rounded-full bg-brand"
-                                        style={{ width: `${top ? (revenue / top) * 100 : 0}%` }}
-                                    />
-                                </div>
+                                <Progress aria-hidden value={top ? (revenue / top) * 100 : 0} />
                                 <div className="flex items-baseline justify-between gap-4">
                                     <h3 className="min-h-[2lh] leading-snug font-medium">{movie.title}</h3>
                                     <p className="text-lg leading-none font-semibold tabular-nums">

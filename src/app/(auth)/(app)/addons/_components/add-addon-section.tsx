@@ -1,11 +1,12 @@
 "use client";
 
-import { ClipboardPaste, Loader2, Plus, Puzzle, X } from "lucide-react";
+import { ClipboardIcon, PlusIcon, PuzzlePieceIcon, XIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Spinner } from "@/components/ui/spinner";
 import { useAddAddon, useUserAddons } from "@/features/addons/hooks/use-addons";
 import { AddonClient } from "@/lib/addons/client";
 import type { CreateAddon } from "@/types";
@@ -71,50 +72,40 @@ export function AddAddonSection() {
             <div className="space-y-3">
                 {/* URL Input — always visible */}
                 <div className="flex gap-2">
-                    <div className="relative flex-1">
-                        <Input
+                    <InputGroup className="flex-1">
+                        <InputGroupInput
                             type="url"
+                            aria-label="Addon URL"
                             placeholder="https://addon.example.com/manifest.json"
                             value={newAddonUrl}
                             onChange={(e) => setNewAddonUrl(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && newAddonUrl.trim() && handleAddAddon()}
                             disabled={validating}
-                            className="font-mono text-sm pr-9"
                         />
-                        <button
-                            type="button"
-                            onClick={
-                                newAddonUrl
-                                    ? () => setNewAddonUrl("")
-                                    : async () => {
-                                          try {
-                                              const text = await navigator.clipboard.readText();
-                                              if (text.trim()) setNewAddonUrl(text.trim());
-                                          } catch {
-                                              toast.error("Unable to read clipboard");
+                        <InputGroupAddon align="inline-end">
+                            <InputGroupButton
+                                size="icon-xs"
+                                onClick={
+                                    newAddonUrl
+                                        ? () => setNewAddonUrl("")
+                                        : async () => {
+                                              try {
+                                                  const text = await navigator.clipboard.readText();
+                                                  if (text.trim()) setNewAddonUrl(text.trim());
+                                              } catch {
+                                                  toast.error("Unable to read clipboard");
+                                              }
                                           }
-                                      }
-                            }
-                            disabled={validating}
-                            aria-label={newAddonUrl ? "Clear" : "Paste"}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50">
-                            {newAddonUrl ? <X className="size-4" /> : <ClipboardPaste className="size-4" />}
-                        </button>
-                    </div>
+                                }
+                                disabled={validating}
+                                aria-label={newAddonUrl ? "Clear" : "Paste"}>
+                                {newAddonUrl ? <XIcon weight="bold" /> : <ClipboardIcon />}
+                            </InputGroupButton>
+                        </InputGroupAddon>
+                    </InputGroup>
                     <Button onClick={() => handleAddAddon()} disabled={validating || !newAddonUrl.trim()}>
-                        {validating && !newAddonUrl.trim() ? (
-                            <Loader2 className="size-4 animate-spin" />
-                        ) : validating ? (
-                            <>
-                                <Loader2 className="size-4 animate-spin" />
-                                <span className="max-sm:sr-only">Add</span>
-                            </>
-                        ) : (
-                            <>
-                                <Plus className="size-4" />
-                                <span className="max-sm:sr-only">Add</span>
-                            </>
-                        )}
+                        {validating ? <Spinner /> : <PlusIcon weight="bold" />}
+                        <span className="max-sm:sr-only">Add</span>
                     </Button>
                 </div>
 
@@ -130,9 +121,9 @@ export function AddAddonSection() {
                                 onClick={() => handleAddAddon(preset.url)}
                                 disabled={validating}>
                                 {validating && !newAddonUrl.trim() ? (
-                                    <Loader2 className="size-3 animate-spin" />
+                                    <Spinner className="size-3" />
                                 ) : (
-                                    <Puzzle className="size-3" />
+                                    <PuzzlePieceIcon className="size-3" />
                                 )}
                                 {preset.name}
                             </Button>

@@ -1,11 +1,10 @@
 "use client";
 
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { memo, useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import type { DebridFile } from "@/lib/debrid/types";
 
@@ -76,35 +75,29 @@ interface SearchBarProps {
 }
 
 function SearchBar({ value, onChange, placeholder = "Search files...", onSubmit }: SearchBarProps) {
-    const hasValue = value.length > 0;
     return (
-        <div className="flex-1 relative min-w-0 group">
-            <Search
-                className={`absolute left-3 top-1/2 -translate-y-1/2 size-4 transition-colors duration-200 ${
-                    hasValue ? "text-foreground" : "text-muted-foreground group-focus-within:text-foreground"
-                }`}
-            />
-            <Input
+        <InputGroup className="flex-1">
+            <InputGroupInput
+                aria-label={placeholder}
                 placeholder={placeholder}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="pl-10 pr-9"
                 onKeyDown={(e) => {
                     if (e.key === "Enter") {
                         onSubmit?.(value);
                     }
                 }}
             />
-            {hasValue && (
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Clear search"
-                    className="absolute right-1 top-1/2 -translate-y-1/2 size-7 text-muted-foreground hover:text-foreground animate-in fade-in-0 zoom-in-90 duration-200"
-                    onClick={() => onChange("")}>
-                    <X className="size-3.5" />
-                </Button>
+            <InputGroupAddon>
+                <MagnifyingGlassIcon weight="bold" />
+            </InputGroupAddon>
+            {value && (
+                <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={() => onChange("")}>
+                        <XIcon weight="bold" />
+                    </InputGroupButton>
+                </InputGroupAddon>
             )}
-        </div>
+        </InputGroup>
     );
 }

@@ -83,11 +83,13 @@ export function PasswordDialog({ hasPassword }: { hasPassword?: boolean }) {
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogTrigger asChild>
-                <Button size="sm" disabled={hasPassword === undefined}>
-                    {hasPassword === false ? "Set" : "Change"}
-                </Button>
-            </DialogTrigger>
+            <DialogTrigger
+                render={
+                    <Button size="sm" disabled={hasPassword === undefined}>
+                        {hasPassword === false ? "Set" : "Change"}
+                    </Button>
+                }
+            />
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
@@ -122,11 +124,13 @@ export function PasswordDialog({ hasPassword }: { hasPassword?: boolean }) {
                             )
                         )}
                         <DialogFooter>
-                            <DialogClose asChild>
-                                <Button type="button" variant="outline" disabled={isSubmitting}>
-                                    Cancel
-                                </Button>
-                            </DialogClose>
+                            <DialogClose
+                                render={
+                                    <Button type="button" variant="outline" disabled={isSubmitting}>
+                                        Cancel
+                                    </Button>
+                                }
+                            />
                             <Button type="submit" disabled={isSubmitting}>
                                 {title}
                             </Button>

@@ -1,8 +1,9 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useParams, useRouter } from "next/navigation";
 import { memo, useCallback } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -48,20 +49,13 @@ const DiscoverAddonPage = memo(function DiscoverAddonPage() {
             />
 
             {/* Error */}
-            {error && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground py-16">
-                    <AlertCircle className="size-4" />
-                    <span>Failed to load catalog</span>
-                </div>
-            )}
+            {error && <EmptyState icon={<WarningCircleIcon />} title="Failed to load catalog" />}
 
             {(isLoading || (data && !error)) && <MediaGrid items={data?.items} />}
 
             {/* Not found */}
             {!isDefLoading && !catalogDef && !isLoading && (
-                <div className="text-sm text-muted-foreground py-16 text-center">
-                    Catalog not found. The addon may no longer be installed.
-                </div>
+                <EmptyState title="Catalog not found" description="The addon may no longer be installed." />
             )}
         </div>
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Film, Star, Tv } from "lucide-react";
+import { ArrowUpRightIcon, FilmSlateIcon, StarIcon, TelevisionSimpleIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { getPosterUrl } from "@/lib/media/images";
 import type { TraktSearchResult } from "@/lib/trakt";
@@ -23,7 +23,7 @@ export const SearchMediaItem = memo(function SearchMediaItem({
     if (!media) return null;
 
     const type = result.movie ? "movie" : "show";
-    const Icon = type === "movie" ? Film : Tv;
+    const Icon = type === "movie" ? FilmSlateIcon : TelevisionSimpleIcon;
     const posterImage = getPosterUrl(media.images);
     const kicker = type === "movie" ? "Film" : "Series";
 
@@ -56,7 +56,10 @@ export const SearchMediaItem = memo(function SearchMediaItem({
                 {/* Title row */}
                 <div className="flex items-baseline gap-2">
                     <h3 className="font-medium truncate text-sm sm:text-base lg:text-lg">{media.title}</h3>
-                    <ArrowUpRight className="hidden sm:block size-3.5 text-muted-foreground/40 -translate-x-1 opacity-0 group-hover/row:opacity-100 group-hover/row:translate-x-0 transition-all" />
+                    <ArrowUpRightIcon
+                        weight="bold"
+                        className="hidden sm:block size-3.5 text-muted-foreground/40 -translate-x-1 opacity-0 group-hover/row:opacity-100 group-hover/row:translate-x-0 transition-all"
+                    />
                 </div>
 
                 {/* Metadata */}
@@ -72,7 +75,7 @@ export const SearchMediaItem = memo(function SearchMediaItem({
                         <>
                             <span className="text-muted-foreground/60">·</span>
                             <span className="inline-flex items-center gap-1">
-                                <Star className="size-3 fill-brand text-brand shrink-0 -translate-y-px" />
+                                <StarIcon className="size-3 fill-brand text-brand shrink-0 -translate-y-px" />
                                 <span className="tabular-nums">{media.rating.toFixed(1)}</span>
                             </span>
                         </>

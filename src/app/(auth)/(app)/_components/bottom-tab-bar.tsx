@@ -1,15 +1,16 @@
 "use client";
 
-import { FolderOpen, HomeIcon, Link2, type LucideIcon, SearchIcon } from "lucide-react";
+import { FolderIcon, HouseIcon, LinkIcon, MagnifyingGlassIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, useRef, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
     ContextMenu,
     ContextMenuContent,
+    ContextMenuGroup,
     ContextMenuLabel,
     ContextMenuRadioGroup,
     ContextMenuRadioItem,
@@ -26,15 +27,17 @@ interface Tab {
     label: string;
     href: string;
     /** Null shows the user's avatar */
-    icon: LucideIcon | null;
+    icon: PhosphorIcon | null;
+    /** Weight when active; line drawings have no solid version worth showing */
+    solid?: "fill" | "bold";
     owns?: string[];
 }
 
 export const TABS: Tab[] = [
-    { label: "Home", href: "/dashboard", icon: HomeIcon },
-    { label: "Files", href: "/files", icon: FolderOpen },
-    { label: "Search", href: "/search", icon: SearchIcon },
-    { label: "Links", href: "/links", icon: Link2 },
+    { label: "Home", href: "/dashboard", icon: HouseIcon, solid: "fill" },
+    { label: "Files", href: "/files", icon: FolderIcon, solid: "fill" },
+    { label: "Search", href: "/search", icon: MagnifyingGlassIcon, solid: "bold" },
+    { label: "Links", href: "/links", icon: LinkIcon, solid: "bold" },
     { label: "Settings", href: "/settings", icon: null, owns: ["/accounts", "/addons", "/help"] },
 ];
 
@@ -74,7 +77,7 @@ export function BottomTabBar() {
                     style={{ transform: `translateX(${pillIndex * 100}%)` }}>
                     <span
                         className={cn(
-                            "h-9 w-14 rounded-full bg-primary transition-[opacity,scale] duration-200",
+                            "h-9 w-14 rounded-full bg-foreground/15 transition-[opacity,scale] duration-200",
                             activeIndex < 0 && "scale-75 opacity-0"
                         )}
                     />
@@ -82,24 +85,22 @@ export function BottomTabBar() {
                 {TABS.map((tab, index) => {
                     const active = index === activeIndex;
                     const link = (
-                        <Button
-                            asChild
-                            variant="ghost"
+                        <Link
+                            href={tab.href}
+                            aria-label={tab.label}
+                            aria-current={active ? "page" : undefined}
+                            onClick={tab.href === "/search" ? handleSearchTap : undefined}
                             className={cn(
+                                buttonVariants({ variant: "ghost" }),
                                 "relative h-full w-full rounded-full hover:bg-transparent active:scale-90",
-                                active && "text-primary-foreground hover:text-primary-foreground"
+                                active ? "text-foreground" : "text-muted-foreground"
                             )}>
-                            <Link
-                                href={tab.href}
-                                aria-label={tab.label}
-                                aria-current={active ? "page" : undefined}
-                                onClick={(event) => {
-                                    if (!active) haptic("selection");
-                                    if (tab.href === "/search") handleSearchTap(event);
-                                }}>
-                                {tab.icon ? <tab.icon className="size-5" aria-hidden /> : <AccountBadge />}
-                            </Link>
-                        </Button>
+                            {tab.icon ? (
+                                <tab.icon weight={active ? tab.solid : "regular"} className="size-6" aria-hidden />
+                            ) : (
+                                <AccountBadge />
+                            )}
+                        </Link>
                     );
 
                     return (
@@ -137,26 +138,39 @@ function AccountBadge() {
 /** Holding the tab switches debrid account from any page */
 function AccountMenu({ children }: { children: React.ReactNode }) {
     const { userAccounts, currentAccount, switchAccount } = useAuth();
+    const isOpen = useRef(false);
 
     return (
-        <ContextMenu onOpenChange={(open) => open && haptic("hold")}>
-            <ContextMenuTrigger asChild>
-                <div className="h-full">{children}</div>
-            </ContextMenuTrigger>
+        <ContextMenu
+            onOpenChange={(open) => {
+                isOpen.current = open;
+                if (open) haptic("hold");
+            }}>
+            {/* Lifting the finger after a hold still clicks the link */}
+            <ContextMenuTrigger
+                onClickCapture={(event) => isOpen.current && event.preventDefault()}
+                render={<div className="h-full">{children}</div>}
+            />
             <ContextMenuContent className="min-w-56" collisionPadding={{ bottom: 72, right: 12 }}>
-                <ContextMenuLabel>Debrid account</ContextMenuLabel>
-                <ContextMenuRadioGroup value={currentAccount?.id} onValueChange={switchAccount}>
-                    {userAccounts.map((account) => (
-                        <ContextMenuRadioItem key={account.id} value={account.id} className="min-h-11 gap-3">
-                            <ServiceIcon
-                                type={account.type as AccountType}
-                                className="size-5 object-contain"
-                                alt={formatAccountType(account.type)}
-                            />
-                            <span className="truncate">{account.name}</span>
-                        </ContextMenuRadioItem>
-                    ))}
-                </ContextMenuRadioGroup>
+                <ContextMenuGroup>
+                    <ContextMenuLabel>Debrid account</ContextMenuLabel>
+                    <ContextMenuRadioGroup value={currentAccount?.id} onValueChange={switchAccount}>
+                        {userAccounts.map((account) => (
+                            <ContextMenuRadioItem
+                                closeOnClick
+                                key={account.id}
+                                value={account.id}
+                                className="min-h-11 gap-3">
+                                <ServiceIcon
+                                    type={account.type as AccountType}
+                                    className="size-5 object-contain"
+                                    alt={formatAccountType(account.type)}
+                                />
+                                <span className="truncate">{account.name}</span>
+                            </ContextMenuRadioItem>
+                        ))}
+                    </ContextMenuRadioGroup>
+                </ContextMenuGroup>
             </ContextMenuContent>
         </ContextMenu>
     );

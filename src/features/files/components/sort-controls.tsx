@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpDown, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowsDownUpIcon, CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,15 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { SORT_OPTIONS } from "@/features/files/utils/file";
 
 export function SortControls() {
@@ -46,32 +54,32 @@ export function SortControls() {
         <>
             {/* Mobile: compact dropdown trigger */}
             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        variant="outline"
-                        size="icon"
-                        aria-label={`Sort: ${currentLabel}, ${sortOrder === "asc" ? "ascending" : "descending"}`}
-                        className="sm:hidden relative group">
-                        <ArrowUpDown className="size-4 transition-transform duration-300 group-data-[state=open]:rotate-180" />
-                        {!isDefault && (
-                            <span
-                                aria-hidden
-                                className="absolute top-1 right-1 size-1.5 rounded-full bg-primary animate-in fade-in-0 zoom-in-50 duration-200"
+                <DropdownMenuTrigger
+                    render={
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label={`Sort: ${currentLabel}, ${sortOrder === "asc" ? "ascending" : "descending"}`}
+                            className="sm:hidden relative group">
+                            <ArrowsDownUpIcon
+                                weight="bold"
+                                className="size-4 transition-transform duration-300 group-aria-expanded:rotate-180"
                             />
-                        )}
-                    </Button>
-                </DropdownMenuTrigger>
+                            {!isDefault && (
+                                <span
+                                    aria-hidden
+                                    className="absolute top-1 right-1 size-1.5 rounded-full bg-primary animate-in fade-in-0 zoom-in-50 duration-200"
+                                />
+                            )}
+                        </Button>
+                    }
+                />
                 <DropdownMenuContent align="end" sideOffset={6} className="w-44">
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel className="py-1 text-xs text-muted-foreground">
-                            Sort this page by
-                        </DropdownMenuLabel>
+                        <DropdownMenuLabel>Sort this page by</DropdownMenuLabel>
                         <DropdownMenuRadioGroup value={sortBy} onValueChange={handleSortChange}>
                             {SORT_OPTIONS.map((option) => (
-                                <DropdownMenuRadioItem
-                                    key={option.value}
-                                    value={option.value}
-                                    className="cursor-pointer">
+                                <DropdownMenuRadioItem closeOnClick key={option.value} value={option.value}>
                                     {option.label}
                                 </DropdownMenuRadioItem>
                             ))}
@@ -79,16 +87,16 @@ export function SortControls() {
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel className="py-1 text-xs text-muted-foreground">Order</DropdownMenuLabel>
+                        <DropdownMenuLabel>Order</DropdownMenuLabel>
                         <DropdownMenuRadioGroup
                             value={sortOrder}
                             onValueChange={(v) => updateURLParams(sortBy, v as "asc" | "desc")}>
-                            <DropdownMenuRadioItem value="desc" className="cursor-pointer">
-                                <ChevronDown className="text-muted-foreground" />
+                            <DropdownMenuRadioItem closeOnClick value="desc">
+                                <CaretDownIcon weight="bold" className="text-muted-foreground" />
                                 Descending
                             </DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="asc" className="cursor-pointer">
-                                <ChevronUp className="text-muted-foreground" />
+                            <DropdownMenuRadioItem closeOnClick value="asc">
+                                <CaretUpIcon weight="bold" className="text-muted-foreground" />
                                 Ascending
                             </DropdownMenuRadioItem>
                         </DropdownMenuRadioGroup>
@@ -98,17 +106,19 @@ export function SortControls() {
 
             {/* Desktop: inline Select + direction toggle */}
             <div className="hidden sm:flex items-center gap-2 shrink-0">
-                <Select value={sortBy} onValueChange={handleSortChange}>
+                <Select items={SORT_OPTIONS} value={sortBy} onValueChange={(value) => value && handleSortChange(value)}>
                     <SelectTrigger className="w-[180px]" aria-label="Sort by">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        <div className="px-2 py-1.5 text-xs text-muted-foreground">Sort this page</div>
-                        {SORT_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {option.label}
-                            </SelectItem>
-                        ))}
+                        <SelectGroup>
+                            <SelectLabel>Sort this page</SelectLabel>
+                            {SORT_OPTIONS.map((option) => (
+                                <SelectItem key={option.value} value={option.value}>
+                                    {option.label}
+                                </SelectItem>
+                            ))}
+                        </SelectGroup>
                     </SelectContent>
                 </Select>
                 <Button
@@ -118,7 +128,11 @@ export function SortControls() {
                     aria-label={`Order: ${sortOrder === "asc" ? "ascending" : "descending"}`}
                     className="overflow-hidden">
                     <span key={sortOrder} className="inline-flex animate-in fade-in-0 zoom-in-90 duration-200">
-                        {sortOrder === "desc" ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
+                        {sortOrder === "desc" ? (
+                            <CaretDownIcon weight="bold" className="size-4" />
+                        ) : (
+                            <CaretUpIcon weight="bold" className="size-4" />
+                        )}
                     </span>
                 </Button>
             </div>

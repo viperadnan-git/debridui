@@ -1,7 +1,7 @@
 "use client";
 
+import { PlayIcon, SkipForwardIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Play, SkipForward, X } from "lucide-react";
 import Link from "next/link";
 import { memo, useCallback, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -147,7 +147,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                 onClick={handlePlay}
                 aria-label={`Resume ${entry.title}${label ? ` ${label}` : ""}`}
                 className="group/play h-auto w-full overflow-hidden rounded-lg border-0 bg-card p-0">
-                <AspectRatio ratio={16 / 9}>
+                <AspectRatio ratio={16 / 9} className="w-full">
                     {artwork ? (
                         <img
                             key={artwork}
@@ -161,7 +161,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                         <ArtPlaceholder />
                     )}
                     <span className="absolute inset-0 m-auto flex size-11 items-center justify-center rounded-full bg-black/60 text-white transition-colors group-hover/play:bg-black/80">
-                        {isLoading ? <Spinner /> : <Play className="fill-current" aria-hidden />}
+                        {isLoading ? <Spinner /> : <PlayIcon aria-hidden />}
                     </span>
                 </AspectRatio>
             </Button>
@@ -185,7 +185,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                         disabled={isLoading}
                         onClick={handlePlayNext}
                         aria-label={`Play next episode, ${episodeLabel(nextEpisode)}`}>
-                        <SkipForward />
+                        <SkipForwardIcon />
                     </Button>
                 )}
                 <Button
@@ -194,7 +194,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                     className="-mr-2 text-muted-foreground"
                     onClick={handleRemove}
                     aria-label={`Remove ${entry.title} from Continue Watching`}>
-                    <X />
+                    <XIcon weight="bold" />
                 </Button>
             </div>
         </article>

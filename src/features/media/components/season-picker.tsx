@@ -16,7 +16,7 @@ export function SeasonPicker({ seasons, value, onValueChange, onPrefetch }: Seas
     // biome-ignore lint/correctness/useExhaustiveDependencies: re-centre whenever the selection changes
     useEffect(() => {
         const row = ref.current;
-        const selected = row?.querySelector<HTMLElement>("[data-state=on]");
+        const selected = row?.querySelector<HTMLElement>("[aria-pressed=true]");
         if (!row || !selected) return;
         row.scrollTo({ left: selected.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2 });
     }, [value]);
@@ -25,10 +25,9 @@ export function SeasonPicker({ seasons, value, onValueChange, onPrefetch }: Seas
         // Swipes on touch; wraps for a mouse, which has no easy way to scroll sideways
         <div ref={ref} className="relative -mx-4 overflow-x-auto scrollbar-none lg:mx-0">
             <ToggleGroup
-                type="single"
                 spacing={2}
-                value={value}
-                onValueChange={(next) => next && onValueChange(next)}
+                value={[value]}
+                onValueChange={([next]) => next && onValueChange(next)}
                 aria-label="Season"
                 className="w-max px-4 py-1 pointer-fine:w-auto pointer-fine:flex-wrap lg:px-0">
                 {seasons.map((season) => (
@@ -36,7 +35,7 @@ export function SeasonPicker({ seasons, value, onValueChange, onPrefetch }: Seas
                         key={season.value}
                         value={season.value}
                         onMouseEnter={() => onPrefetch?.(season.value)}
-                        className="rounded-full bg-card px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
+                        className="rounded-full bg-card px-4 aria-pressed:bg-primary aria-pressed:text-primary-foreground">
                         {season.label}
                     </ToggleGroupItem>
                 ))}

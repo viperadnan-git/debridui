@@ -1,45 +1,33 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import { type ComponentProps, useState } from "react";
-import { cn } from "@/lib/utils";
-import { Input } from "./input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "./input-group";
 
-interface PasswordInputProps extends Omit<ComponentProps<typeof Input>, "type"> {
+interface PasswordInputProps extends Omit<ComponentProps<typeof InputGroupInput>, "type"> {
     /** Initial reveal state. Defaults to false (masked). */
     defaultRevealed?: boolean;
     /** Override input type when revealed. Defaults to "text". */
     revealAs?: "text" | "email" | "url";
 }
 
-export function PasswordInput({
-    className,
-    defaultRevealed = false,
-    revealAs = "text",
-    disabled,
-    ...props
-}: PasswordInputProps) {
+export function PasswordInput({ defaultRevealed = false, revealAs = "text", disabled, ...props }: PasswordInputProps) {
     const [revealed, setRevealed] = useState(defaultRevealed);
-    const ToggleIcon = revealed ? EyeOff : Eye;
 
     return (
-        <div className="relative">
-            <Input
-                {...props}
-                type={revealed ? revealAs : "password"}
-                disabled={disabled}
-                className={cn("pr-9", className)}
-            />
-            <button
-                type="button"
-                onClick={() => setRevealed((v) => !v)}
-                disabled={disabled}
-                tabIndex={-1}
-                aria-label={revealed ? "Hide value" : "Show value"}
-                aria-pressed={revealed}
-                className="absolute inset-y-0 right-0 inline-flex w-9 items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50">
-                <ToggleIcon className="size-4" strokeWidth={1.5} />
-            </button>
-        </div>
+        <InputGroup>
+            <InputGroupInput {...props} type={revealed ? revealAs : "password"} disabled={disabled} />
+            <InputGroupAddon align="inline-end">
+                <InputGroupButton
+                    size="icon-xs"
+                    onClick={() => setRevealed((v) => !v)}
+                    disabled={disabled}
+                    tabIndex={-1}
+                    aria-label={revealed ? "Hide value" : "Show value"}
+                    aria-pressed={revealed}>
+                    {revealed ? <EyeSlashIcon /> : <EyeIcon />}
+                </InputGroupButton>
+            </InputGroupAddon>
+        </InputGroup>
     );
 }

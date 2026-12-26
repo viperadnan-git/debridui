@@ -1,8 +1,9 @@
 "use client";
 
-import { Lock } from "lucide-react";
+import { LockIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTouchSelect } from "@/features/files/hooks/use-touch-select";
 import type { DebridFile } from "@/lib/debrid/types";
@@ -21,7 +22,7 @@ interface FileListItemProps {
 }
 
 export const FILE_CHECKBOX =
-    "data-checked:border-brand data-checked:bg-brand data-checked:text-brand-foreground dark:data-checked:bg-brand data-[state=indeterminate]:border-brand data-[state=indeterminate]:bg-brand data-[state=indeterminate]:text-brand-foreground";
+    "data-checked:border-brand data-checked:bg-brand data-checked:text-brand-foreground dark:data-checked:bg-brand data-indeterminate:border-brand data-indeterminate:bg-brand data-indeterminate:text-brand-foreground";
 
 /** Shared with the skeleton */
 export const FILE_ROW = "flex items-center gap-2.5 px-3 py-1.5 md:py-2";
@@ -88,9 +89,9 @@ const TransferDetails = memo(function TransferDetails({
                 <>
                     <span className="text-muted-foreground/60">·</span>
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span className="text-brand-text">{formatSpeed(downloadSpeed)}</span>
-                        </TooltipTrigger>
+                        <TooltipTrigger
+                            render={<span className="text-brand-text">{formatSpeed(downloadSpeed)}</span>}
+                        />
                         <TooltipContent>Download speed</TooltipContent>
                     </Tooltip>
                 </>
@@ -99,9 +100,7 @@ const TransferDetails = memo(function TransferDetails({
                 <>
                     <span className="text-muted-foreground/60">·</span>
                     <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span className="text-brand-text">{formatSpeed(uploadSpeed)}</span>
-                        </TooltipTrigger>
+                        <TooltipTrigger render={<span className="text-brand-text">{formatSpeed(uploadSpeed)}</span>} />
                         <TooltipContent>Upload speed</TooltipContent>
                     </Tooltip>
                 </>
@@ -125,10 +124,8 @@ const TimeDisplay = memo(function TimeDisplay({
     const label = status === "completed" ? "Completed" : "Added";
 
     return (
-        <Tooltip delayDuration={2000}>
-            <TooltipTrigger asChild>
-                <span className="cursor-pointer">{formatRelativeTime(date)}</span>
-            </TooltipTrigger>
+        <Tooltip>
+            <TooltipTrigger delay={2000} render={<span className="cursor-pointer">{formatRelativeTime(date)}</span>} />
             <TooltipContent>
                 {label} {date.toLocaleString()}
             </TooltipContent>
@@ -182,13 +179,14 @@ export const FileListItem = memo(function FileListItem({
                 )}
                 <div className="shrink-0 mobile-touch:not-focus-within:sr-only">
                     <Checkbox
-                        checked={isSelected}
+                        checked={isSelected === true}
+                        indeterminate={isSelected === "indeterminate"}
                         className={FILE_CHECKBOX}
                         onCheckedChange={() => onToggleSelect(false)}
                         onClick={(e) => {
                             e.stopPropagation();
                             if (!e.shiftKey) return;
-                            e.preventDefault();
+                            e.preventBaseUIHandler();
                             onToggleSelect(true);
                         }}
                         aria-label={`Select ${file.name}`}
@@ -199,10 +197,7 @@ export const FileListItem = memo(function FileListItem({
                     <div className="flex flex-col gap-0.5">
                         <div className="flex min-h-5 justify-between gap-2">
                             {canExpand ? (
-                                <button
-                                    type="button"
-                                    aria-expanded={isExpanded}
-                                    aria-controls={`files-${file.id}`}
+                                <CollapsibleTrigger
                                     title={file.name}
                                     // Closed rows all stay one height; opening one shows its full name
                                     className={cn(
@@ -210,7 +205,7 @@ export const FileListItem = memo(function FileListItem({
                                         isExpanded ? "wrap-anywhere" : "truncate"
                                     )}>
                                     {file.name}
-                                </button>
+                                </CollapsibleTrigger>
                             ) : (
                                 <div title={file.name} className="truncate text-sm/5 font-medium">
                                     {file.name}
@@ -219,9 +214,9 @@ export const FileListItem = memo(function FileListItem({
                             <div className="flex h-5 shrink-0 items-center gap-2">
                                 {file.airlocked && (
                                     <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Lock className="size-3.5 shrink-0 text-muted-foreground" />
-                                        </TooltipTrigger>
+                                        <TooltipTrigger
+                                            render={<LockIcon className="size-3.5 shrink-0 text-muted-foreground" />}
+                                        />
                                         <TooltipContent>In Airlock — never removed for inactivity</TooltipContent>
                                     </Tooltip>
                                 )}

@@ -1,16 +1,17 @@
 import {
-    CircleCheckIcon,
-    CircleXIcon,
+    CheckCircleIcon,
     ClockIcon,
-    DownloadIcon,
+    DownloadSimpleIcon,
     InfoIcon,
-    OctagonAlertIcon,
     PauseIcon,
-    UploadIcon,
-} from "lucide-react";
+    UploadSimpleIcon,
+    WarningOctagonIcon,
+    XCircleIcon,
+} from "@phosphor-icons/react/ssr";
+import type { ReactNode } from "react";
 import { memo } from "react";
+import { Badge } from "@/components/ui/badge";
 import type { DebridFileStatus } from "@/lib/debrid/types";
-import { cn } from "@/lib/utils";
 
 // Unified color palette for status indicators
 // Semantic colors with background, border, and text in one definition
@@ -29,22 +30,22 @@ const statusStyles = {
 type StatusColor = keyof typeof statusStyles;
 
 interface StatusConfig {
-    icon: typeof ClockIcon;
+    icon: ReactNode;
     color: StatusColor;
     name: string;
 }
 
 const statusConfig: Record<DebridFileStatus, StatusConfig> = {
-    waiting: { icon: ClockIcon, color: "slate", name: "Waiting" },
-    downloading: { icon: DownloadIcon, color: "blue", name: "Downloading" },
-    seeding: { icon: UploadIcon, color: "emerald", name: "Seeding" },
-    paused: { icon: PauseIcon, color: "amber", name: "Paused" },
-    completed: { icon: CircleCheckIcon, color: "green", name: "Completed" },
-    uploading: { icon: UploadIcon, color: "sky", name: "Uploading" },
-    failed: { icon: OctagonAlertIcon, color: "red", name: "Failed" },
-    processing: { icon: ClockIcon, color: "violet", name: "Processing" },
-    inactive: { icon: CircleXIcon, color: "gray", name: "Inactive" },
-    unknown: { icon: InfoIcon, color: "slate", name: "Unknown" },
+    waiting: { icon: <ClockIcon weight="fill" />, color: "slate", name: "Waiting" },
+    downloading: { icon: <DownloadSimpleIcon weight="bold" />, color: "blue", name: "Downloading" },
+    seeding: { icon: <UploadSimpleIcon weight="bold" />, color: "emerald", name: "Seeding" },
+    paused: { icon: <PauseIcon weight="fill" />, color: "amber", name: "Paused" },
+    completed: { icon: <CheckCircleIcon weight="fill" />, color: "green", name: "Completed" },
+    uploading: { icon: <UploadSimpleIcon weight="bold" />, color: "sky", name: "Uploading" },
+    failed: { icon: <WarningOctagonIcon weight="fill" />, color: "red", name: "Failed" },
+    processing: { icon: <ClockIcon weight="fill" />, color: "violet", name: "Processing" },
+    inactive: { icon: <XCircleIcon weight="fill" />, color: "gray", name: "Inactive" },
+    unknown: { icon: <InfoIcon weight="fill" />, color: "slate", name: "Unknown" },
 };
 
 export const FileStatusBadge = memo(function FileStatusBadge({
@@ -58,16 +59,10 @@ export const FileStatusBadge = memo(function FileStatusBadge({
     if (!config) return null;
     if (hide && status === hide) return null;
 
-    const Icon = config.icon;
-
     return (
-        <span
-            className={cn(
-                "inline-flex items-center justify-center gap-1.5 h-5 px-1.5 border rounded-sm text-xs font-medium shrink-0",
-                statusStyles[config.color]
-            )}>
-            <Icon className="size-3 shrink-0" strokeWidth={2.5} />
-            <span className="hidden sm:inline tracking-wide">{config.name}</span>
-        </span>
+        <Badge className={statusStyles[config.color]}>
+            {config.icon}
+            <span className="max-sm:sr-only">{config.name}</span>
+        </Badge>
     );
 });

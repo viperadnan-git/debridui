@@ -1,6 +1,13 @@
 "use client";
 
-import { Copy, Download, Lock, LockOpen, RotateCcw, Trash2 } from "lucide-react";
+import {
+    ArrowCounterClockwiseIcon,
+    CopyIcon,
+    DownloadSimpleIcon,
+    LockIcon,
+    LockOpenIcon,
+    TrashIcon,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { SelectionBar, SelectionBarAction } from "@/components/selection-bar";
@@ -115,7 +122,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                         <SelectionBarAction
                             text="Retry"
                             label="Retry failed"
-                            icon={RotateCcw}
+                            icon={<ArrowCounterClockwiseIcon weight="bold" />}
                             isPending={loading === "retry"}
                             disabled={loading !== null}
                             onClick={handleRetry}
@@ -125,7 +132,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                         <SelectionBarAction
                             text={isUnairlocking ? "Unlock" : "Airlock"}
                             label={isUnairlocking ? "Remove from Airlock" : "Add to Airlock"}
-                            icon={isUnairlocking ? LockOpen : Lock}
+                            icon={isUnairlocking ? <LockOpenIcon /> : <LockIcon />}
                             isPending={loading === "airlock"}
                             disabled={loading !== null}
                             onClick={handleAirlock}
@@ -134,7 +141,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                     <SelectionBarAction
                         label="Remove"
                         text="Remove"
-                        icon={Trash2}
+                        icon={<TrashIcon />}
                         destructive
                         isPending={loading === "delete"}
                         disabled={loading !== null}
@@ -147,7 +154,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                     <SelectionBarAction
                         text="Copy"
                         label="Copy links"
-                        icon={Copy}
+                        icon={<CopyIcon />}
                         isPending={loading === "copy"}
                         disabled={loading !== null}
                         onClick={handleCopy}
@@ -155,7 +162,7 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
                     <SelectionBarAction
                         label="Download"
                         text="Download"
-                        icon={Download}
+                        icon={<DownloadSimpleIcon weight="bold" />}
                         isPending={loading === "download"}
                         disabled={loading !== null}
                         onClick={handleDownload}

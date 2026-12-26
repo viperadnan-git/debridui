@@ -1,6 +1,14 @@
 "use client";
 
-import { Copy, Download, List, Lock, LockOpen, RotateCw, Trash2 } from "lucide-react";
+import {
+    ArrowClockwiseIcon,
+    CopyIcon,
+    DownloadSimpleIcon,
+    LockIcon,
+    LockOpenIcon,
+    PlaylistIcon,
+    TrashIcon,
+} from "@phosphor-icons/react";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -12,8 +20,8 @@ import { canAirlock, useFileLinkActions, useFileMutationActions } from "@/featur
 import { useListContextMenu } from "@/hooks/use-list-context-menu";
 import type { DebridFile } from "@/lib/debrid/types";
 
-/** One menu for the whole list instead of a Radix root + six mutations per row. Rows need `data-file-id`. */
-export function FileContextMenu({ files, children }: { files: DebridFile[]; children: React.ReactNode }) {
+/** One menu for the whole list instead of a menu root + six mutations per row. Rows need `data-file-id`. */
+export function FileContextMenu({ files, children }: { files: DebridFile[]; children: React.ReactElement }) {
     const { targetId, onOpenChange, triggerProps } = useListContextMenu("data-file-id");
     const file = files.find((f) => f.id === targetId);
     const { copyMutation, downloadMutation, playlistMutation } = useFileLinkActions(targetId ?? "", {
@@ -23,44 +31,42 @@ export function FileContextMenu({ files, children }: { files: DebridFile[]; chil
 
     return (
         <ContextMenu onOpenChange={onOpenChange}>
-            <ContextMenuTrigger asChild {...triggerProps}>
-                {children}
-            </ContextMenuTrigger>
+            <ContextMenuTrigger {...triggerProps} render={children} />
             {file && (
                 <ContextMenuContent className="w-60">
                     {file.status === "completed" && (
                         <>
-                            <ContextMenuItem onSelect={() => downloadMutation.mutate()}>
-                                <Download />
+                            <ContextMenuItem onClick={() => downloadMutation.mutate()}>
+                                <DownloadSimpleIcon weight="bold" />
                                 Download
                             </ContextMenuItem>
-                            <ContextMenuItem onSelect={() => copyMutation.mutate()}>
-                                <Copy />
+                            <ContextMenuItem onClick={() => copyMutation.mutate()}>
+                                <CopyIcon />
                                 Copy links
                             </ContextMenuItem>
-                            <ContextMenuItem onSelect={() => playlistMutation.mutate()}>
-                                <List />
+                            <ContextMenuItem onClick={() => playlistMutation.mutate()}>
+                                <PlaylistIcon />
                                 Download playlist
                             </ContextMenuItem>
                             <ContextMenuSeparator />
                         </>
                     )}
                     {file.status === "failed" && (
-                        <ContextMenuItem onSelect={() => retryMutation.mutate([file.id])}>
-                            <RotateCw />
+                        <ContextMenuItem onClick={() => retryMutation.mutate([file.id])}>
+                            <ArrowClockwiseIcon weight="bold" />
                             Retry
                         </ContextMenuItem>
                     )}
                     {supportsAirlock && canAirlock(file) && (
                         <ContextMenuItem
-                            onSelect={() => airlockMutation.mutate({ fileIds: [file.id], airlocked: !file.airlocked })}>
-                            {file.airlocked ? <LockOpen /> : <Lock />}
+                            onClick={() => airlockMutation.mutate({ fileIds: [file.id], airlocked: !file.airlocked })}>
+                            {file.airlocked ? <LockOpenIcon /> : <LockIcon />}
                             {file.airlocked ? "Remove from Airlock" : "Add to Airlock"}
                         </ContextMenuItem>
                     )}
                     {(file.status === "failed" || (supportsAirlock && canAirlock(file))) && <ContextMenuSeparator />}
-                    <ContextMenuItem variant="destructive" onSelect={() => deleteMutation.mutate([file.id])}>
-                        <Trash2 />
+                    <ContextMenuItem variant="destructive" onClick={() => deleteMutation.mutate([file.id])}>
+                        <TrashIcon />
                         Delete
                     </ContextMenuItem>
                 </ContextMenuContent>

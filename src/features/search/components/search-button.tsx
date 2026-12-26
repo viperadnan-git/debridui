@@ -1,8 +1,9 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { detectPlatform } from "@/lib/media/player";
 import { cn } from "@/lib/utils";
 import { Platform } from "@/types";
@@ -26,11 +27,11 @@ export const SearchButton = memo(function SearchButton({ className }: SearchButt
             size="sm"
             onClick={() => setOpen(true)}
             className={cn("text-muted-foreground hover:text-foreground", className)}>
-            <Search className="size-4" />
-            <span className="hidden sm:inline ml-2">Search</span>
-            <kbd className="hidden md:inline-flex ml-2 px-1.5 py-0.5 text-[10px] font-medium tracking-wide bg-muted/50 rounded">
+            <MagnifyingGlassIcon weight="bold" />
+            <span className="max-sm:sr-only">Search</span>
+            <Kbd className="ml-1 max-md:hidden">
                 <SearchShortcut />
-            </kbd>
+            </Kbd>
         </Button>
     );
 });

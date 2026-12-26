@@ -1,11 +1,13 @@
 "use client";
 
+import { ArrowsLeftRightIcon, TrashIcon } from "@phosphor-icons/react";
 import { format } from "date-fns";
-import { ArrowRightLeft, Trash2 } from "lucide-react";
 import * as React from "react";
 import { useCallback, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDebridUserInfo, useRemoveUserAccount } from "@/features/accounts/hooks/use-user-accounts";
 import { useAuth } from "@/features/auth/components/auth-provider";
@@ -41,17 +43,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
 
     return (
         <>
-            <div
-                className={cn(
-                    "group relative rounded-lg border bg-card p-3 sm:p-5 transition-colors duration-300",
-                    isCurrentAccount ? "border-primary" : "border-border/50 hover:border-border"
-                )}>
-                {/* Active badge on border */}
-                {isCurrentAccount && (
-                    <span className="absolute -top-2.5 left-3 sm:left-4 px-2 py-0.5 text-xs bg-primary text-primary-foreground rounded-sm">
-                        Active
-                    </span>
-                )}
+            <Card size="sm" className={cn("block px-4 sm:px-5", isCurrentAccount && "ring-primary dark:ring-primary")}>
                 {/* Header: Icon + Name + Actions */}
                 <div className="flex items-center gap-2.5 sm:gap-3 mb-3 sm:mb-4">
                     <div
@@ -71,7 +63,10 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                     <div className="flex-1 min-w-0">
                         {userInfo ? (
                             <>
-                                <h2 className="text-sm sm:text-base font-medium">{userInfo.name}</h2>
+                                <h2 className="flex items-center gap-2 text-sm font-medium sm:text-base">
+                                    <span className="truncate">{userInfo.name}</span>
+                                    {isCurrentAccount && <Badge>Active</Badge>}
+                                </h2>
                                 <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
                                     {formatAccountType(account.type)}
                                 </div>
@@ -92,7 +87,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                                 size="sm"
                                 onClick={handleSwitch}
                                 className="text-muted-foreground hover:text-foreground">
-                                <ArrowRightLeft className="size-4" />
+                                <ArrowsLeftRightIcon weight="bold" className="size-4" />
                                 Switch
                             </Button>
                         )}
@@ -102,7 +97,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                             className="size-8 text-muted-foreground hover:text-destructive"
                             onClick={() => setRemoveDialogOpen(true)}
                             aria-label="Remove account">
-                            <Trash2 className="size-4" />
+                            <TrashIcon className="size-4" />
                         </Button>
                     </div>
                 </div>
@@ -169,7 +164,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                 <div className="flex sm:hidden items-center gap-2 mt-3 pt-3 border-t border-border/50">
                     {!isCurrentAccount && (
                         <Button variant="outline" size="sm" onClick={handleSwitch} className="flex-1">
-                            <ArrowRightLeft className="size-4" />
+                            <ArrowsLeftRightIcon weight="bold" className="size-4" />
                             Switch
                         </Button>
                     )}
@@ -181,11 +176,11 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                             isCurrentAccount && "flex-1"
                         )}
                         onClick={() => setRemoveDialogOpen(true)}>
-                        <Trash2 className="size-4" />
+                        <TrashIcon className="size-4" />
                         Remove
                     </Button>
                 </div>
-            </div>
+            </Card>
 
             <ConfirmDialog
                 open={removeDialogOpen}

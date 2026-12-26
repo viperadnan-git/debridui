@@ -3,7 +3,7 @@
 A dark, artwork-led streaming interface. Dark first, light supported; mobile first, then tablet and desktop. One codebase for fast and slow devices.
 
 - **Artwork first:** a true black page, so posters and backdrops carry the colour.
-- **Grey acts, white selects, yellow informs:** `button` fills the main action, `primary` marks the active or selected thing, `brand` marks ratings, progress and small accents.
+- **White acts, grey selects, yellow informs:** `primary` fills the main action, a translucent grey marks the active tab or row, `brand` marks ratings, progress and small accents.
 - **Surfaces, not outlines:** `bg-card` lifts content. Borders are for nested panels and lists.
 - **Quiet text:** sentence case, no icon beside a page or section title.
 
@@ -11,12 +11,22 @@ Where files go: [project-structure.md](./project-structure.md).
 
 ## Before you build
 
-1. Look in `src/components/ui/`, `src/components/` and the feature's `components/` for something that already does it.
-2. Read the component before using it. Colour, radius, weight and transitions are already in it, so pass only layout classes (`w-full`, `ml-auto`).
-3. Use the sizes below. Never set a height on a button, input or select from outside.
+1. **shadcn first.** If [shadcn/ui](https://ui.shadcn.com/docs/components) has the component, build on it; never hand-roll one, and never style a raw `button`, `input`, `label`, `kbd` or spinner. Not installed yet? `bunx shadcn add <name>`.
+2. Look in `src/components/` and the feature's `components/` for something that already does it.
+3. Read the component before using it. Colour, radius, weight and transitions are already in it, so pass only layout classes (`w-full`, `ml-auto`).
 4. Extract a shared component when a pattern appears three times, not before.
 
-The base is [shadcn/ui](https://ui.shadcn.com/docs) on Radix, style `radix-vega`. `bunx shadcn add <name> --overwrite` replaces our styling: diff the result, restore the defaults under [Controls](#controls), and import `cn` from `@/lib/utils`.
+The theme is the shadcn preset `b306anSEls` (style `base-luma`) on [Base UI](https://base-ui.com/react/overview/quick-start), used as it comes. We changed only the brand colours, the black page, overlays without blur and `Progress` (thin, yellow). When adding components, answer no to overwriting ours, and set the icon weights under [Icons](#icons).
+
+- Base UI has no `asChild`: pass `render={<Link … />}`. A link that looks like a button is a `Link` with `buttonVariants()`. `Select` takes `items`, `ToggleGroup` values are arrays, menu items take `onClick`.
+
+On purpose without a shadcn component:
+
+| Part                            | Why                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `ScrollCarousel`, the Home hero | Native scrolling, as everywhere; `Carousel` and `ScrollArea` add JavaScript |
+| `bottom-tab-bar.tsx`            | shadcn has no tab bar                                                       |
+| Rows of the file explorer       | Denser than `Item` or `Table` allow                                         |
 
 ## Colour
 
@@ -25,8 +35,7 @@ Values are in `src/app/globals.css`. Use tokens, not palette colours or hex valu
 | Token                            | Use                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------- |
 | `background`, `card`, `popover`  | Page; raised surfaces; menus, sheets and dialogs                          |
-| `button`                         | The main action. A white button would outshine the artwork                |
-| `primary`                        | Active navigation and selection                                           |
+| `primary`                        | The main action, checked controls, the chosen season                      |
 | `secondary`, `accent`            | Quiet fills; hover and focus fills                                        |
 | `muted`                          | With opacity: `/30` fill, `/50` hover                                     |
 | `foreground`, `muted-foreground` | Main text; secondary text and metadata                                    |
@@ -43,7 +52,7 @@ Values are in `src/app/globals.css`. Use tokens, not palette colours or hex valu
 
 ## Type
 
-Instrument Sans, through `next/font` in `src/app/layout.tsx`. Use Tailwind's sizes, never `text-[…]`.
+Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrument Sans for everything else, through `next/font` in `src/app/layout.tsx`. Use Tailwind's sizes, never `text-[…]`.
 
 | Role                      | Classes                                      |
 | ------------------------- | -------------------------------------------- |
@@ -54,20 +63,19 @@ Instrument Sans, through `next/font` in `src/app/layout.tsx`. Use Tailwind's siz
 | Body                      | `text-sm` or `text-base`, `leading-relaxed`  |
 | Label, caption, metadata  | `text-xs text-muted-foreground`              |
 
-- Avoid `font-light`. Uppercase only for `line` tabs.
+- Avoid `font-light`. Uppercase only for the kind of a search result.
 - Metadata is plain text split by `·` in `text-muted-foreground/60`, not badges. Badges are for certificates and status.
 - `tabular-nums` for numbers in lists and progress.
 
 ## Shape and space
 
-| Radius         | Use                                     |
-| -------------- | --------------------------------------- |
-| `rounded-sm`   | Buttons, badges, menu items             |
-| `rounded-md`   | Inputs, selects, toggles, icon tiles    |
-| `rounded-lg`   | Posters, stills, bordered panels, menus |
-| `rounded-xl`   | Cards, dialogs                          |
-| `rounded-2xl`  | Bottom sheets                           |
-| `rounded-full` | Avatars, chips, segmented tabs, tab bar |
+| Radius         | Use                                            |
+| -------------- | ---------------------------------------------- |
+| `rounded-md`   | Icon tiles                                     |
+| `rounded-lg`   | Posters, stills                                |
+| `rounded-2xl`  | Multi-line fields, bordered panels, menu items |
+| `rounded-4xl`  | Buttons, inputs, badges, cards, dialogs        |
+| `rounded-full` | Avatars, tab bar and sidebar marks             |
 
 - Spacing follows Tailwind's 4px steps: `gap-2` inline, `gap-3` cards and buttons, `gap-4` standard, `space-y-8` between sections.
 - Nest smaller radii inside larger ones.
@@ -76,26 +84,36 @@ Instrument Sans, through `next/font` in `src/app/layout.tsx`. Use Tailwind's siz
 
 ## Controls
 
-| Control       | Sizes                                             | Already built in                                                                                          |
-| ------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Button        | `sm` 32px, `default` 36px, `lg` 44px, `icon` 36px | `default` grey, `secondary` translucent over artwork, `outline`, `ghost`. Dims on hover, shrinks on press |
-| Input, Select | `sm` 32px, `default` 36px                         | Borderless `bg-input` fill, yellow border on focus. Don't add borders                                     |
-| Tabs          |                                                   | `default` is a pill with a `primary` thumb; `line` is uppercase and underlined                            |
-| Item          |                                                   | Title and description truncate; pass `whitespace-normal` to wrap                                          |
-| Icon          | `size-4`, `size-5` for brands and large buttons   |                                                                                                           |
+Never set a height on a button, input or select from outside; pick a size.
 
-- `Item` for rows, `Empty` for empty states, `Spinner` for loading, `ButtonGroup` for joined buttons, `AspectRatio` for thumbnails.
-- `InputOTPSlot` is larger on purpose, so one-time codes are easy to read and tap.
-- Focus is the `focus-ring` utility; text fields turn their border yellow instead (`focus-visible:border-ring`). Never both, and no decorative `ring-*`.
-- Selected cards: `ring-2 ring-primary ring-offset-1 ring-offset-background`.
+| Control         | Sizes                                                     | Use                                                                          |
+| --------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `Button`        | `xs` 24px, `sm` 32px, `default` 36px, `lg` 40px, `icon-*` | One `default` per view; `secondary`, `outline`, `ghost`, `link` for the rest |
+| `InputGroup`    | As `Input`, 36px                                          | Any field with an icon or a button in it                                     |
+| `Field`, `Form` |                                                           | Label, control, hint and error                                               |
+| `Item`          | `xs`, `sm`, `default`                                     | Rows with a title, a description and actions                                 |
+| `Card`          | `sm`, `default`                                           | Raised blocks. It clips, so nothing may hang over its edge                   |
+
+- `EmptyState` for empty and failed lists, `LinkBox` for pasting links, `Spinner` for waiting, `Skeleton` for loading content, `AspectRatio` for artwork, `Separator` for lines.
+- Focus styles are built in. Links that wrap artwork or rows use the `focus-ring` utility.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
+- Never nest a button in a row that is itself a button; lay it beside the row (`action` of `SearchItemWrapper`).
+
+### Icons
+
+[Phosphor](https://phosphoricons.com), named with the `Icon` suffix. `size-4`, `size-5` for brands and large buttons.
+
+- Solid by default, set once in `src/app/providers.tsx`.
+- Marks drawn with lines have no useful solid version: give carets, arrows, `X`, `Check`, `Plus`, `Minus`, `Link`, dots, refresh, magnifier, upload and download `weight="bold"`.
+- Pass icons as elements (`icon={<CopyIcon />}`), so each keeps its weight. Files without `"use client"` import from `@phosphor-icons/react/ssr` and set the weight themselves.
+- Both entries are in `optimizePackageImports` in `next.config.ts`. Add a library there if it is not tree-shaken; never `import *`.
 
 ## Pages and navigation
 
 - `src/app/(auth)/(app)/layout.tsx` gives every page its padding (`p-4`). Add only desktop padding (`lg:px-6`); `px-4` on a page doubles it.
 - One `h1` per page, usually through `PageHeader`. Section headings are `SectionDivider`.
-- Phones: `bottom-tab-bar.tsx` shows icons in equal slots, with one `bg-primary` pill that slides to the active tab. Holding the Settings tab switches debrid account. Tapping Search again focuses the field.
-- From `md`: `app-sidebar.tsx` is a fixed icon rail (`w-18`) with the same destinations (`TABS`), names as tooltips, and the debrid account menu above the avatar.
+- Phones: `bottom-tab-bar.tsx` shows icons in equal slots, outlined, and solid when active, with one `bg-foreground/15` pill that slides to the active tab. Holding the Settings tab switches debrid account. Tapping Search again focuses the field.
+- From `md`: `app-sidebar.tsx` is shadcn's `Sidebar` as a fixed icon rail (`w-18`), always collapsed, with the same destinations and icon states (`TABS`), names as tooltips, and the debrid account menu above the avatar.
 - Phones have no header; Home shows the logo over its hero. `mobile-chrome.tsx` floats a back button over every page that isn't a tab, so pages must not add their own.
 - From `md` the app header is transparent over artwork and solid on scroll. Artwork pulls itself up by `--page-top` and `--header-h`, set in the app layout.
 - `ErrorScreen` covers failed and missing pages, `SplashScreen` the first load.
@@ -163,13 +181,12 @@ Content replaces its skeleton without moving anything.
 
 `haptic()` in `src/lib/haptics.ts`, never `navigator.vibrate`: it follows the Vibration setting. It works on Android; iPhones have no vibration API for websites.
 
-| Kind               | When                                                  | Played by                                                                           |
-| ------------------ | ----------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `selection`        | A choice changed: tab, switch, checkbox, selected row | `src/components/haptics.tsx`, by `data-slot`. The tab bar and row selection call it |
-| `hold`             | Press and hold took effect                            | `useTouchSelect`, the account menu                                                  |
-| `success`, `error` | A task finished                                       | Every success or error toast                                                        |
+| Kind     | When                       | Played by                                              |
+| -------- | -------------------------- | ------------------------------------------------------ |
+| `toggle` | A switch flips             | `src/components/haptics.tsx`, for every `Switch`       |
+| `hold`   | Press and hold took effect | `useTouchSelect`, the account menu on the Settings tab |
 
-- Always beside a visible change. Never for a plain button or link, scrolling, or something the person did not start.
+- Only these two, where phones themselves vibrate. Never for tabs, buttons, links, checkboxes, menus, toasts or scrolling.
 - Background: [Apple](https://developer.apple.com/design/human-interface-guidelines/playing-haptics), [Android](https://developer.android.com/develop/ui/views/haptics/haptics-principles).
 
 ## Performance

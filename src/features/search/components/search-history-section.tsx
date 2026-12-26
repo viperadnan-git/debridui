@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "@bprogress/next/app";
-import { Film, Star, Tv, X } from "lucide-react";
+import { FilmSlateIcon, StarIcon, TelevisionSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { memo, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Button } from "@/components/ui/button";
 import {
     useClearSearchHistory,
     useRecordSearchPick,
@@ -82,7 +83,7 @@ const HistoryRow = memo(function HistoryRow({
     const year = deriveYear(entry);
     const rating = deriveRating(entry);
     const isMovie = entry.metadata.kind === "trakt" && entry.metadata.type === "movie";
-    const Icon = isMovie ? Film : Tv;
+    const Icon = isMovie ? FilmSlateIcon : TelevisionSimpleIcon;
 
     return (
         <SearchItemWrapper
@@ -90,7 +91,22 @@ const HistoryRow = memo(function HistoryRow({
             variant={variant}
             onSelect={onSelect}
             commandValue={`history-${entry.provider}-${entry.providerId}`}
-            commandKeywords={[entry.title, kicker, subtitle ?? ""]}>
+            commandKeywords={[entry.title, kicker, subtitle ?? ""]}
+            className={variant === "page" ? "pr-14 lg:pr-16" : undefined}
+            action={
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onRemove();
+                    }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    aria-label="Remove from history"
+                    className="text-muted-foreground">
+                    <XIcon weight="bold" />
+                </Button>
+            }>
             <div className="shrink-0 w-12 h-[72px] sm:w-14 sm:h-[84px] overflow-hidden rounded-lg bg-muted/50">
                 {poster && !imgError ? (
                     <img
@@ -121,7 +137,7 @@ const HistoryRow = memo(function HistoryRow({
                         <>
                             <span className="text-muted-foreground/60">·</span>
                             <span className="inline-flex items-center gap-1">
-                                <Star className="size-3 fill-brand text-brand -translate-y-px" />
+                                <StarIcon className="size-3 fill-brand text-brand -translate-y-px" />
                                 <span className="tabular-nums">{rating.toFixed(1)}</span>
                             </span>
                         </>
@@ -133,17 +149,6 @@ const HistoryRow = memo(function HistoryRow({
                     </p>
                 )}
             </div>
-            <button
-                type="button"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onRemove();
-                }}
-                onPointerDown={(e) => e.stopPropagation()}
-                aria-label="Remove from history"
-                className="shrink-0 inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer">
-                <X className="size-3.5" />
-            </button>
         </SearchItemWrapper>
     );
 });
@@ -193,12 +198,13 @@ export const SearchHistorySection = memo(function SearchHistorySection({
                         · {String(entries.length).padStart(2, "0")}
                     </span>
                 </div>
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setConfirmOpen(true)}
-                    className="text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
+                    className="-mr-3 text-muted-foreground">
                     Clear
-                </button>
+                </Button>
             </div>
 
             <div className={listClass}>

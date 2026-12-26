@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -36,7 +36,7 @@ export function MobileChrome() {
                         "md:hidden top-[calc(env(safe-area-inset-top)+0.5rem)] z-40 rounded-full bg-background/60 backdrop-blur-md hover:bg-background/80",
                         ARTWORK_ROUTE.test(pathname) ? "fixed left-3" : "sticky -mt-3 -ml-2"
                     )}>
-                    <ChevronLeft className="size-6" />
+                    <CaretLeftIcon weight="bold" className="size-6" />
                 </Button>
             )}
         </>

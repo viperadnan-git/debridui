@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo } from "react";
+import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useSelectionStore } from "@/features/files/stores/selection";
 import { collectNodeIds, processFileNodes } from "@/features/files/utils/file";
@@ -14,7 +14,7 @@ import { useSettingsStore } from "@/stores/settings";
 const FileTree = dynamic(() => import("./file-tree").then((m) => ({ default: m.FileTree })), {
     loading: () => (
         <div className="flex items-center justify-center py-4 px-3">
-            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            <Spinner className="text-muted-foreground" />
         </div>
     ),
     ssr: false,
@@ -69,7 +69,7 @@ export function ExpandedRow({ file }: ExpandedRowProps) {
             {/* File Tree */}
             {showLoading ? (
                 <div className="flex items-center justify-center py-4 px-3">
-                    <Loader2 className="size-4 animate-spin text-muted-foreground" />
+                    <Spinner className="text-muted-foreground" />
                 </div>
             ) : error && !file.files ? (
                 <div className="text-center py-4 text-xs text-destructive px-3">Error loading files</div>

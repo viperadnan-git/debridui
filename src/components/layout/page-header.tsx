@@ -1,5 +1,7 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
 interface BackLink {
@@ -47,15 +49,16 @@ export function PageHeader({
                 {hasKicker && (
                     <div className={cn("flex items-center gap-2.5", back ? "max-md:hidden pb-1.5 sm:pb-2" : "-mb-0.5")}>
                         {back && (
-                            <button
-                                type="button"
+                            <Button
+                                variant="ghost"
+                                size="xs"
                                 onClick={back.onClick}
-                                className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
-                                <ArrowLeft className="size-3" />
-                                <span>{back.label ?? "Back"}</span>
-                            </button>
+                                className="-ml-2.5 text-muted-foreground">
+                                <ArrowLeftIcon weight="bold" />
+                                {back.label ?? "Back"}
+                            </Button>
                         )}
-                        {!back && accent && <span className="h-px w-5 sm:w-6 bg-primary" />}
+                        {!back && accent && <Separator className="bg-primary data-horizontal:w-6" />}
                         {eyebrow && <span className="text-xs text-muted-foreground">{eyebrow}</span>}
                     </div>
                 )}
@@ -87,7 +90,7 @@ export function PageHeader({
                     </div>
                 )}
             </div>
-            {divider && <div className="h-px bg-border/50" />}
+            {divider && <Separator />}
         </div>
     );
 }

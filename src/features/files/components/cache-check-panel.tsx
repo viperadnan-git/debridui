@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardPaste, Info, Paperclip, Plus, SearchCheck, X } from "lucide-react";
+import { ClipboardIcon, CloudCheckIcon, InfoIcon, PaperclipIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
@@ -208,7 +208,7 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
                     <InputGroupAddon align="inline-end">
                         <input {...getInputProps()} />
                         <InputGroupButton onClick={openFilePicker} size="icon-xs" aria-label="Pick .torrent files">
-                            <Paperclip />
+                            <PaperclipIcon weight="bold" />
                         </InputGroupButton>
                         <InputGroupButton
                             onClick={async () => {
@@ -217,14 +217,14 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
                             }}
                             size="icon-xs"
                             aria-label="Paste from clipboard">
-                            <ClipboardPaste />
+                            <ClipboardIcon />
                         </InputGroupButton>
                         <InputGroupButton
                             type="submit"
                             size="icon-xs"
                             disabled={!draft.trim()}
                             aria-label="Add to list">
-                            <Plus />
+                            <PlusIcon weight="bold" />
                         </InputGroupButton>
                     </InputGroupAddon>
                 </InputGroup>
@@ -233,7 +233,7 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
             <div className="flex-1 overflow-y-auto border-t border-border/50">
                 {!isNative && !rows.length && (
                     <Alert className="rounded-none border-0 px-4 py-3 text-xs sm:text-sm">
-                        <Info className="size-3.5 sm:size-4" />
+                        <InfoIcon className="size-3.5 sm:size-4" />
                         <AlertDescription className="text-xs sm:text-sm">{PROBE_EXPLAINER}</AlertDescription>
                     </Alert>
                 )}
@@ -255,7 +255,7 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
                     <Empty className="gap-4 border-0 p-4 sm:gap-6 sm:p-6">
                         <EmptyHeader>
                             <EmptyMedia variant="icon" className="mb-0 size-8 sm:mb-2 sm:size-10">
-                                <SearchCheck className="size-4 sm:size-6" strokeWidth={1.5} />
+                                <CloudCheckIcon className="size-4 sm:size-6" />
                             </EmptyMedia>
                             <EmptyTitle className="text-base font-medium sm:text-lg">Nothing to check yet</EmptyTitle>
                             <EmptyDescription className="text-xs sm:text-sm/relaxed">
@@ -353,57 +353,62 @@ const CacheRow = memo(function CacheRow({
     return (
         <Item
             size="sm"
-            asChild
-            className={cn("group rounded-none border-b-border/50", selected ? "bg-muted/30" : "hover:bg-muted/20")}>
-            <label htmlFor={row.key} className="cursor-pointer border-b">
-                <ItemMedia>
-                    <Checkbox id={row.key} checked={selected} onCheckedChange={() => onToggle(row.key, !selected)} />
-                </ItemMedia>
-                <ItemContent>
-                    <ItemTitle>{result?.filename || row.label}</ItemTitle>
-                    <ItemDescription>
-                        {size > 0 && (
-                            <>
-                                {formatSize(size)} <span className="text-muted-foreground/60">·</span>{" "}
-                            </>
-                        )}
-                        <button
-                            type="button"
+            className={cn("group rounded-none border-b-border/50", selected ? "bg-muted/30" : "hover:bg-muted/20")}
+            render={
+                <label htmlFor={row.key} className="cursor-pointer border-b">
+                    <ItemMedia>
+                        <Checkbox
+                            id={row.key}
+                            checked={selected}
+                            onCheckedChange={() => onToggle(row.key, !selected)}
+                        />
+                    </ItemMedia>
+                    <ItemContent>
+                        <ItemTitle>{result?.filename || row.label}</ItemTitle>
+                        <ItemDescription>
+                            {size > 0 && (
+                                <>
+                                    {formatSize(size)} <span className="text-muted-foreground/60">·</span>{" "}
+                                </>
+                            )}
+                            <Button
+                                variant="link"
+                                onClick={(e) => {
+                                    // Inside the row label; keep the click off the checkbox
+                                    e.preventDefault();
+                                    navigator.clipboard.writeText(row.hash);
+                                    toast.success("Infohash copied");
+                                }}
+                                title={row.hash}
+                                className="h-auto p-0 font-mono text-muted-foreground hover:text-foreground">
+                                {row.hash.slice(0, 8)}
+                            </Button>
+                            {result && (
+                                <>
+                                    {" "}
+                                    <span className="text-muted-foreground/60">·</span>{" "}
+                                    <span className={cn(result.cached && "text-primary")}>
+                                        {result.cached ? "Cached" : result.unknown ? "No answer" : "Not cached"}
+                                    </span>
+                                </>
+                            )}
+                        </ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                        <Button
+                            variant="ghost"
+                            size="icon-xs"
                             onClick={(e) => {
-                                // Inside the row label; keep the click off the checkbox
                                 e.preventDefault();
-                                navigator.clipboard.writeText(row.hash);
-                                toast.success("Infohash copied");
+                                onRemove(row.key);
                             }}
-                            title={row.hash}
-                            className="cursor-pointer font-mono transition-colors hover:text-foreground">
-                            {row.hash.slice(0, 8)}
-                        </button>
-                        {result && (
-                            <>
-                                {" "}
-                                <span className="text-muted-foreground/60">·</span>{" "}
-                                <span className={cn(result.cached && "text-primary")}>
-                                    {result.cached ? "Cached" : result.unknown ? "No answer" : "Not cached"}
-                                </span>
-                            </>
-                        )}
-                    </ItemDescription>
-                </ItemContent>
-                <ItemActions>
-                    <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            onRemove(row.key);
-                        }}
-                        aria-label={`Remove ${row.label}`}
-                        className="text-muted-foreground transition-opacity hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100">
-                        <X className="size-3.5" />
-                    </Button>
-                </ItemActions>
-            </label>
-        </Item>
+                            aria-label={`Remove ${row.label}`}
+                            className="text-muted-foreground transition-opacity hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100">
+                            <XIcon weight="bold" className="size-3.5" />
+                        </Button>
+                    </ItemActions>
+                </label>
+            }
+        />
     );
 });

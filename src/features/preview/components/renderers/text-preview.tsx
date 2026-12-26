@@ -1,7 +1,9 @@
 "use client";
 
-import { AlertCircle, Loader2 } from "lucide-react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import type { DebridFileNode } from "@/lib/debrid/types";
 import { AccountType } from "@/lib/schemas";
@@ -52,18 +54,19 @@ export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) 
     if (loading) {
         return (
             <div className="w-full h-full flex items-center justify-center bg-background">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <Spinner className="h-8 w-8 text-muted-foreground" />
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-background text-foreground">
-                <AlertCircle className="h-12 w-12 mb-2 text-destructive" />
-                <p className="text-sm">Failed to load file</p>
-                <p className="text-xs text-muted-foreground mt-1">{error}</p>
-            </div>
+            <EmptyState
+                icon={<WarningCircleIcon />}
+                title="Failed to load file"
+                description={error}
+                className="h-full bg-background"
+            />
         );
     }
 

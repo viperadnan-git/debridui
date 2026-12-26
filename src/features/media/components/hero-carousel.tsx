@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowRight, Film, Play, Star, Tv } from "lucide-react";
+import { ArrowRightIcon, FilmSlateIcon, PlayIcon, StarIcon, TelevisionSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useTraktTrendingMixed } from "@/features/media/hooks/use-trakt";
 import { getBackdropUrl, getPosterUrl, resolveImageUrl } from "@/lib/media/images";
 import type { TraktMediaItem } from "@/lib/trakt";
@@ -30,7 +30,7 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
     const slug = media.ids?.slug || media.ids?.imdb;
     const href = slug ? `/${type}s/${slug}` : "#";
     const genres = media.genres?.slice(0, 2).join(", ").replaceAll("-", " ");
-    const TypeIcon = type === "movie" ? Film : Tv;
+    const TypeIcon = type === "movie" ? FilmSlateIcon : TelevisionSimpleIcon;
 
     return (
         <div
@@ -96,7 +96,7 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                     <div className="flex flex-col items-end gap-2 landscape:col-start-2 landscape:row-start-1 landscape:row-end-4">
                         {!!media.rating && (
                             <p className="flex items-center gap-1.5 text-4xl lg:text-5xl font-medium leading-none tabular-nums">
-                                <Star className="size-4 lg:size-5 fill-brand text-brand" aria-hidden />
+                                <StarIcon className="size-4 lg:size-5 fill-brand text-brand" aria-hidden />
                                 <span className="sr-only">Rating</span>
                                 {media.rating.toFixed(1)}
                             </p>
@@ -114,32 +114,31 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                     )}
                     <div className="flex items-center gap-3 portrait:col-span-2">
                         {type === "show" ? (
-                            <Button size="lg" className="portrait:flex-1" asChild>
-                                <Link href={`${href}?season=latest#seasons`}>
-                                    <Play className="fill-current" />
-                                    Browse Episodes
-                                </Link>
-                            </Button>
+                            <Link
+                                href={`${href}?season=latest#seasons`}
+                                className={cn(buttonVariants({ size: "lg" }), "portrait:flex-1")}>
+                                <PlayIcon />
+                                Browse Episodes
+                            </Link>
                         ) : (
                             media.ids?.imdb && (
                                 <WatchButton request={{ imdbId: media.ids.imdb, type, media }}>
                                     <Button size="lg" className="portrait:flex-1">
-                                        <Play className="fill-current" />
+                                        <PlayIcon />
                                         Watch Now
                                     </Button>
                                 </WatchButton>
                             )
                         )}
-                        <Button
-                            size="lg"
-                            variant="secondary"
-                            className="backdrop-blur-sm portrait:max-md:size-11 portrait:max-md:px-0"
-                            asChild>
-                            <Link href={href}>
-                                <span className="portrait:max-md:sr-only">More Info</span>
-                                <ArrowRight className="md:hidden landscape:hidden" />
-                            </Link>
-                        </Button>
+                        <Link
+                            href={href}
+                            className={cn(
+                                buttonVariants({ variant: "secondary", size: "lg" }),
+                                "backdrop-blur-sm portrait:max-md:size-11 portrait:max-md:px-0"
+                            )}>
+                            <span className="portrait:max-md:sr-only">More Info</span>
+                            <ArrowRightIcon weight="bold" className="md:hidden landscape:hidden" />
+                        </Link>
                     </div>
                 </div>
             </div>
@@ -213,13 +212,13 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                     const isActive = index === current;
 
                     return (
-                        <button
-                            type="button"
+                        <Button
+                            variant="ghost"
                             key={media?.ids?.trakt ?? `thumb-${index}`}
                             onClick={() => showSlide(index)}
                             aria-label={`Show ${media?.title}`}
                             aria-current={isActive || undefined}
-                            className="group/thumb min-w-0 flex-1 cursor-pointer rounded-md py-3 outline-none focus-ring lg:max-w-28 lg:py-0">
+                            className="group/thumb block h-auto min-w-0 flex-1 rounded-md border-0 px-0 py-3 hover:bg-transparent lg:max-w-28 lg:py-0 dark:hover:bg-transparent">
                             {src && (
                                 <img
                                     src={src}
@@ -244,7 +243,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                                     />
                                 )}
                             </span>
-                        </button>
+                        </Button>
                     );
                 })}
             </div>

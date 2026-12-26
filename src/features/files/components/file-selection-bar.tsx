@@ -1,6 +1,14 @@
 "use client";
 
-import { Copy, Download, ListMusic, Lock, LockOpen, RotateCcw, Trash2 } from "lucide-react";
+import {
+    ArrowCounterClockwiseIcon,
+    CopyIcon,
+    DownloadSimpleIcon,
+    LockIcon,
+    LockOpenIcon,
+    PlaylistIcon,
+    TrashIcon,
+} from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { SelectionBar, SelectionBarAction } from "@/components/selection-bar";
@@ -91,7 +99,7 @@ export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSele
                             <SelectionBarAction
                                 text="Retry"
                                 label="Retry failed"
-                                icon={RotateCcw}
+                                icon={<ArrowCounterClockwiseIcon weight="bold" />}
                                 isPending={retryMutation.isPending}
                                 onClick={() => retryMutation.mutate(canRetry.map((f) => f.id))}
                             />
@@ -100,7 +108,7 @@ export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSele
                             <SelectionBarAction
                                 text={isUnairlocking ? "Unlock" : "Airlock"}
                                 label={isUnairlocking ? "Remove from Airlock" : "Add to Airlock"}
-                                icon={isUnairlocking ? LockOpen : Lock}
+                                icon={isUnairlocking ? <LockOpenIcon /> : <LockIcon />}
                                 isPending={airlockMutation.isPending}
                                 onClick={() =>
                                     airlockMutation.mutate({
@@ -114,7 +122,7 @@ export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSele
                             <SelectionBarAction
                                 label="Delete"
                                 text="Delete"
-                                icon={Trash2}
+                                icon={<TrashIcon />}
                                 destructive
                                 isPending={deleteMutation.isPending}
                                 onClick={() => deleteMutation.mutate(fullySelectedFiles.map((f) => f.id))}
@@ -128,21 +136,21 @@ export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSele
                     <SelectionBarAction
                         text="Copy"
                         label="Copy links"
-                        icon={Copy}
+                        icon={<CopyIcon />}
                         isPending={copyMutation.isPending}
                         onClick={() => copyMutation.mutate()}
                     />
                     <SelectionBarAction
                         label="Download"
                         text="Download"
-                        icon={Download}
+                        icon={<DownloadSimpleIcon weight="bold" />}
                         isPending={downloadMutation.isPending}
                         onClick={() => downloadMutation.mutate()}
                     />
                     <SelectionBarAction
                         text="Playlist"
                         label="Download M3U playlist"
-                        icon={ListMusic}
+                        icon={<PlaylistIcon />}
                         isPending={playlistMutation.isPending}
                         onClick={() => playlistMutation.mutate()}
                     />

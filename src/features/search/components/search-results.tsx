@@ -1,6 +1,12 @@
 "use client";
 
-import { Loader2, Search } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { CommandGroup } from "@/components/ui/command";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { FileContextMenu } from "@/features/files/components/file-context-menu";
 import type { SearchState } from "@/features/search/hooks/use-search-logic";
 import type { DebridFile } from "@/lib/debrid/types";
@@ -21,16 +27,6 @@ interface SearchResultsProps {
     className?: string;
 }
 
-function EmptyState({ title, subtitle }: { title: string; subtitle: string }) {
-    return (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-            <Search className="size-8 text-muted-foreground/40 mb-4" />
-            <span className="text-sm text-foreground">{title}</span>
-            <span className="text-xs text-muted-foreground mt-1">{subtitle}</span>
-        </div>
-    );
-}
-
 function PageSectionHeader({
     label,
     count,
@@ -49,7 +45,7 @@ function PageSectionHeader({
             <h2 className="text-sm font-medium">{label}</h2>
             {detail ? <span className="text-xs text-muted-foreground">· {detail}</span> : null}
             {loading ? (
-                <Loader2 className="size-3 text-muted-foreground/60 animate-spin" />
+                <Spinner className="size-3 text-muted-foreground/60" />
             ) : count !== undefined ? (
                 <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums">
                     · {String(count).padStart(2, "0")}
@@ -64,17 +60,30 @@ function SectionSkeleton({ rows = 3 }: { rows?: number }) {
         <div className="divide-y divide-border/30">
             {Array.from({ length: rows }, (_, i) => `skeleton-${i}`).map((id) => (
                 <div key={id} className="flex items-start gap-3 sm:gap-4 px-4 lg:px-5 py-3.5 lg:py-4">
-                    <div className="w-16 h-24 sm:w-20 sm:h-28 shrink-0 bg-muted/40 rounded-lg animate-pulse" />
+                    <Skeleton className="w-16 h-24 sm:w-20 sm:h-28 shrink-0 rounded-lg" />
                     <div className="flex-1 min-w-0 space-y-2 pt-1">
-                        <div className="h-4 sm:h-5 bg-muted/40 rounded-sm w-3/4 animate-pulse" />
-                        <div className="h-3 bg-muted/30 rounded-sm w-1/3 animate-pulse" />
-                        <div className="h-3 bg-muted/30 rounded-sm w-full animate-pulse" />
-                        <div className="h-3 bg-muted/30 rounded-sm w-2/3 animate-pulse" />
+                        <Skeleton className="h-4 sm:h-5 w-3/4" />
+                        <Skeleton className="h-3 w-1/3" />
+                        <Skeleton className="h-3 w-full" />
+                        <Skeleton className="h-3 w-2/3" />
                     </div>
                 </div>
             ))}
         </div>
     );
+}
+
+/** A titled block of rows: a command group in the dialog, a page section elsewhere */
+function ResultSection({ isModal, header, children }: { isModal: boolean; header: ReactNode; children: ReactNode }) {
+    if (!isModal) {
+        return (
+            <section className="space-y-4 sm:space-y-5">
+                {header}
+                {children}
+            </section>
+        );
+    }
+    return <CommandGroup heading={header}>{children}</CommandGroup>;
 }
 
 export function SearchResults({
@@ -108,8 +117,9 @@ export function SearchResults({
             <div className={cn(variant === "modal" ? "py-4 space-y-6" : "space-y-8", className)}>
                 <SearchHistorySection variant={variant} onItemClick={onHistoryItemClick} />
                 <EmptyState
+                    icon={<MagnifyingGlassIcon weight="bold" />}
                     title="Start searching"
-                    subtitle={
+                    description={
                         trimmedQuery.length > 0
                             ? "Type at least 3 characters"
                             : "Type to discover movies, TV shows, and your files"
@@ -125,25 +135,23 @@ export function SearchResults({
     const listClass = isModal
         ? "divide-y divide-border/30"
         : "-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-lg lg:overflow-hidden";
-    const sectionsWrap = cn(isModal ? "py-4 space-y-8" : "space-y-10 sm:space-y-12", className);
-    // In modal there's no outer page padding — align header with the row's image position (row uses px-4 lg:px-5)
-    const headerPadding = isModal ? "px-4 lg:px-5" : undefined;
+    const sectionsWrap = cn(isModal ? "py-2 space-y-4" : "space-y-10 sm:space-y-12", className);
 
     return (
         <div className={sectionsWrap}>
             {linkedResult && (
-                <section className="space-y-4 sm:space-y-5">
-                    <PageSectionHeader label="From link" detail={linkedSource} className={headerPadding} />
+                <ResultSection isModal={isModal} header={<PageSectionHeader label="From link" detail={linkedSource} />}>
                     <div className={listClass}>
                         <SearchMediaItem result={linkedResult} onSelect={onMediaSelect} variant={variant} />
                     </div>
-                </section>
+                </ResultSection>
             )}
 
             {/* Your Files */}
             {hasFileResults && (
-                <section className="space-y-4 sm:space-y-5">
-                    <PageSectionHeader label="Your Files" count={fileResults.length} className={headerPadding} />
+                <ResultSection
+                    isModal={isModal}
+                    header={<PageSectionHeader label="Your Files" count={fileResults.length} />}>
                     <FileContextMenu files={fileResults}>
                         <div className={listClass}>
                             {fileResults.map((file) => (
@@ -151,18 +159,20 @@ export function SearchResults({
                             ))}
                         </div>
                     </FileContextMenu>
-                </section>
+                </ResultSection>
             )}
 
             {/* Movies & Shows */}
             {(hasTraktResults || (isTraktSearching && !hasAnyResults)) && (
-                <section className="space-y-4 sm:space-y-5">
-                    <PageSectionHeader
-                        label="Movies & Shows"
-                        count={hasTraktResults ? traktResults.length : undefined}
-                        loading={isTraktSearching && !hasTraktResults}
-                        className={headerPadding}
-                    />
+                <ResultSection
+                    isModal={isModal}
+                    header={
+                        <PageSectionHeader
+                            label="Movies & Shows"
+                            count={hasTraktResults ? traktResults.length : undefined}
+                            loading={isTraktSearching && !hasTraktResults}
+                        />
+                    }>
                     {hasTraktResults ? (
                         <div className={listClass}>
                             {traktResults.map((result) => {
@@ -183,34 +193,39 @@ export function SearchResults({
                             <SectionSkeleton rows={3} />
                         </div>
                     )}
-                </section>
+                </ResultSection>
             )}
 
             {/* Sources */}
             {hasSourceResults && (
-                <section className="space-y-4 sm:space-y-5">
-                    <PageSectionHeader label="Sources" count={sourceResults.length} className={headerPadding} />
+                <ResultSection
+                    isModal={isModal}
+                    header={<PageSectionHeader label="Sources" count={sourceResults.length} />}>
                     <div className={listClass}>
                         {sourceResults.map((result) => (
                             <SearchSourceItem key={result.hash} result={result} variant={variant} />
                         ))}
                     </div>
-                </section>
+                </ResultSection>
             )}
 
             {/* Summary footer */}
             {isSettled && hasAnyResults && (
                 <div className="flex items-center justify-center gap-3 pt-2">
-                    <span className="h-px w-12 bg-border/40" />
+                    <Separator className="data-horizontal:w-12" />
                     <span className="text-xs text-muted-foreground tabular-nums">
                         End · {String(totalCount).padStart(2, "0")} results
                     </span>
-                    <span className="h-px w-12 bg-border/40" />
+                    <Separator className="data-horizontal:w-12" />
                 </div>
             )}
 
             {isSettled && !hasAnyResults && (
-                <EmptyState title="No results found" subtitle="Try different keywords or check your spelling" />
+                <EmptyState
+                    icon={<MagnifyingGlassIcon weight="bold" />}
+                    title="No results found"
+                    description="Try different keywords or check your spelling"
+                />
             )}
         </div>
     );

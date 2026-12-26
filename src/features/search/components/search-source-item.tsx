@@ -1,6 +1,6 @@
 "use client";
 
-import { HardDrive, Users, Zap } from "lucide-react";
+import { HardDrivesIcon, LightningIcon, UsersThreeIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import { AddSourceButton } from "@/features/media/components/sources";
 import type { TorBoxSearchResult } from "@/lib/debrid/torbox";
@@ -21,7 +21,7 @@ const SourceContent = memo(function SourceContent({ result }: { result: TorBoxSe
                 <div className="flex items-center gap-2">
                     {result.cached ? (
                         <span className="inline-flex items-center gap-1 text-xs text-foreground">
-                            <Zap className="size-3 fill-current" /> Cached
+                            <LightningIcon className="size-3" /> Cached
                         </span>
                     ) : (
                         <span className="text-xs text-muted-foreground">Uncached</span>
@@ -36,7 +36,7 @@ const SourceContent = memo(function SourceContent({ result }: { result: TorBoxSe
                 {/* Metadata */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                        <HardDrive className="size-3" />
+                        <HardDrivesIcon className="size-3" />
                         <span className="tabular-nums">{formatSize(result.size)}</span>
                     </span>
                     {result.files > 1 && (
@@ -47,7 +47,7 @@ const SourceContent = memo(function SourceContent({ result }: { result: TorBoxSe
                     )}
                     <span className="text-muted-foreground/60">·</span>
                     <span className="inline-flex items-center gap-1">
-                        <Users className="size-3" />
+                        <UsersThreeIcon className="size-3" />
                         <span className="tabular-nums">
                             {result.last_known_seeders}/{result.last_known_peers}
                         </span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { CirclePlay, View } from "lucide-react";
+import { EyeIcon, PlayIcon } from "@phosphor-icons/react";
 import { memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { usePreviewStore } from "@/features/preview/stores/preview";
@@ -27,7 +27,7 @@ export const PreviewButton = memo(function PreviewButton({ node, allNodes, fileI
 
     const isVideo = getFileType(node.name) === FileType.VIDEO;
     const label = isVideo ? "Play" : "Preview";
-    const Icon = isVideo ? CirclePlay : View;
+    const Icon = isVideo ? PlayIcon : EyeIcon;
 
     return (
         <Button

@@ -1,10 +1,13 @@
 "use client";
 
-import { Star } from "lucide-react";
+import { StarIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import Link from "next/link";
 import { memo, useMemo, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { SectionDivider } from "@/components/layout/section-divider";
+import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArtPlaceholder } from "@/features/media/components/art-placeholder";
@@ -31,8 +34,8 @@ const CreditCard = memo(function CreditCard({
 
     return (
         <Link href={linkHref} className="block group">
-            <div className="relative aspect-2/3 overflow-hidden rounded-lg transition-transform duration-300 ease-out hover:scale-hover [content-visibility:auto]">
-                <div className="aspect-2/3 relative overflow-hidden bg-muted/50 rounded-lg">
+            <div className="overflow-hidden rounded-lg transition-transform duration-300 ease-out hover:scale-hover [content-visibility:auto]">
+                <AspectRatio ratio={2 / 3} className="overflow-hidden rounded-lg bg-muted/50">
                     {posterUrl && !imgError ? (
                         <Image
                             src={posterUrl}
@@ -49,9 +52,9 @@ const CreditCard = memo(function CreditCard({
                     )}
 
                     {/* Type badge */}
-                    <span className="absolute top-2 left-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white backdrop-blur-md">
+                    <Badge className="absolute top-2 left-2 z-10 bg-black/70 text-white">
                         {type === "movie" ? "Film" : "Series"}
-                    </span>
+                    </Badge>
 
                     {/* Hover overlay */}
                     <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -68,7 +71,7 @@ const CreditCard = memo(function CreditCard({
                                 <>
                                     <span className="text-white/30">·</span>
                                     <span className="flex items-center gap-1">
-                                        <Star className="size-3.5 fill-brand text-brand -translate-y-px" />
+                                        <StarIcon className="size-3.5 fill-brand text-brand -translate-y-px" />
                                         {media.rating.toFixed(1)}
                                     </span>
                                 </>
@@ -82,7 +85,7 @@ const CreditCard = memo(function CreditCard({
                             </p>
                         )}
                     </div>
-                </div>
+                </AspectRatio>
             </div>
         </Link>
     );
@@ -114,7 +117,7 @@ const CreditsGrid = memo(function CreditsGrid({
     }
 
     if (credits.length === 0) {
-        return <p className="text-sm text-muted-foreground py-8 text-center">No credits found</p>;
+        return <EmptyState title="No credits found" />;
     }
 
     return (
@@ -304,7 +307,7 @@ export const FilmographyTabs = memo(function FilmographyTabs({ slug }: { slug: s
         return (
             <div className="space-y-6">
                 <SectionDivider label="Filmography" />
-                <p className="text-sm text-muted-foreground py-8 text-center">No filmography available</p>
+                <EmptyState title="No filmography available" />
             </div>
         );
     }

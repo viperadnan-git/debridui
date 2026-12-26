@@ -1,6 +1,6 @@
 "use client";
 
-import { Play } from "lucide-react";
+import { PlayIcon } from "@phosphor-icons/react";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { ScrollCarousel, ScrollCarouselItem } from "@/components/scroll-carousel";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -57,7 +57,7 @@ export function MediaVideos({ mediaId, type }: { mediaId: string; type: "movies"
                                         className="size-full object-cover transition-transform duration-500 ease-out group-hover/video:scale-105"
                                     />
                                     <span className="absolute inset-0 m-auto flex size-9 items-center justify-center rounded-full bg-black/60 text-white">
-                                        <Play className="fill-current" aria-hidden />
+                                        <PlayIcon aria-hidden />
                                     </span>
                                 </AspectRatio>
                                 <span className="min-h-[2lh] leading-snug">{video.title}</span>

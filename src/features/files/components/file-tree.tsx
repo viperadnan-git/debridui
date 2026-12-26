@@ -1,12 +1,13 @@
 "use client";
 
+import { CaretRightIcon, CopyIcon, DownloadSimpleIcon, PlayIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, CirclePlay, Copy, Download, Loader2 } from "lucide-react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { List, type RowComponentProps } from "react-window";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useTouchSelect } from "@/features/files/hooks/use-touch-select";
@@ -124,14 +125,6 @@ const FileActionButton = memo(function FileActionButton({
         await handleAction(linkInfo);
     };
 
-    const ActionIcon = isButtonLoading
-        ? Loader2
-        : action === "copy"
-          ? Copy
-          : action === "download"
-            ? Download
-            : CirclePlay;
-
     return (
         <Button
             variant="ghost"
@@ -140,7 +133,15 @@ const FileActionButton = memo(function FileActionButton({
             className={cn("size-8 text-muted-foreground md:size-7", action === "play" && "text-brand-text")}
             onClick={handleClick}
             disabled={isButtonLoading || !node.id}>
-            <ActionIcon className={cn("size-4", isButtonLoading && "animate-spin")} />
+            {isButtonLoading ? (
+                <Spinner />
+            ) : action === "copy" ? (
+                <CopyIcon />
+            ) : action === "download" ? (
+                <DownloadSimpleIcon weight="bold" />
+            ) : (
+                <PlayIcon />
+            )}
         </Button>
     );
 });
@@ -209,8 +210,9 @@ const VirtualizedNode = memo(function VirtualizedNode({
             onClick={() => hasChildren && onToggleExpand(path)}
             {...touchSelect}>
             {hasChildren && (
-                <button
-                    type="button"
+                <Button
+                    variant="ghost"
+                    size="icon-xs"
                     data-tap-through
                     aria-expanded={isExpanded}
                     aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name}`}
@@ -218,42 +220,48 @@ const VirtualizedNode = memo(function VirtualizedNode({
                         e.stopPropagation();
                         onToggleExpand(path);
                     }}
-                    className="shrink-0 cursor-pointer">
-                    <ChevronRight
+                    className="-mx-1">
+                    <CaretRightIcon
+                        weight="bold"
                         className={cn(
                             "size-4 text-muted-foreground transition-transform duration-200",
                             isExpanded && "rotate-90"
                         )}
                     />
-                </button>
+                </Button>
             )}
 
             <Checkbox
-                checked={isIndeterminate ? "indeterminate" : isSelected}
-                onCheckedChange={(checked) => handleCheckboxChange(checked === true)}
+                checked={isSelected}
+                indeterminate={isIndeterminate}
+                onCheckedChange={handleCheckboxChange}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Select ${node.name}`}
                 className={cn(FILE_CHECKBOX, "mobile-touch:not-focus:sr-only")}
             />
 
-            <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen} delayDuration={isMobile ? 0 : 2000}>
-                <TooltipTrigger asChild>
-                    {/* biome-ignore lint/a11y/noStaticElementInteractions: span toggles tooltip on mobile or selection on desktop; activation is handled by parent Checkbox keyboard path */}
-                    <span
-                        className="flex-1 cursor-pointer truncate"
-                        onClick={(e) => {
-                            if (isFile) {
-                                e.stopPropagation();
-                                if (isMobile) {
-                                    setTooltipOpen(!tooltipOpen);
-                                } else {
-                                    handleCheckboxChange(!isSelected);
+            <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
+                <TooltipTrigger
+                    delay={2000}
+                    closeOnClick={false}
+                    render={
+                        // biome-ignore lint/a11y/noStaticElementInteractions: span toggles tooltip on mobile or selection on desktop; activation is handled by parent Checkbox keyboard path
+                        <span
+                            className="flex-1 cursor-pointer truncate"
+                            onClick={(e) => {
+                                if (isFile) {
+                                    e.stopPropagation();
+                                    if (isMobile) {
+                                        setTooltipOpen(!tooltipOpen);
+                                    } else {
+                                        handleCheckboxChange(!isSelected);
+                                    }
                                 }
-                            }
-                        }}>
-                        {node.name}
-                    </span>
-                </TooltipTrigger>
+                            }}>
+                            {node.name}
+                        </span>
+                    }
+                />
                 <TooltipContent className="max-sm:max-w-[calc(100vw-2rem)] wrap-break-word">
                     <p>{node.name}</p>
                 </TooltipContent>

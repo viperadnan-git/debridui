@@ -1,12 +1,12 @@
 "use client";
 
-import { ClipboardPaste, FileUp, Paperclip, X } from "lucide-react";
+import { FileArrowUpIcon, PaperclipIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { LinkBox } from "@/components/link-box";
+import { InputGroupButton } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
-import { Textarea } from "@/components/ui/textarea";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { invalidateTorrentQueries } from "@/features/files/hooks/use-file-actions";
 import type { OperationResult } from "@/lib/debrid/types";
@@ -147,68 +147,31 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
         <div {...getRootProps()} className="flex-1">
             <div className="flex flex-col gap-3 pb-24 max-md:-mx-1 md:mx-auto md:w-full md:max-w-4xl md:gap-4">
                 {header}
-                <section
-                    aria-label="Add content"
-                    className="rounded-md border border-transparent bg-input transition-[color,box-shadow] focus-within:border-ring">
+                <section aria-label="Add content">
                     <input {...getInputProps()} />
-
-                    <Textarea
+                    <LinkBox
                         ref={inputRef}
                         aria-label="Links to add"
                         placeholder="Paste magnet or .torrent links, one per line"
                         value={links}
-                        onChange={(e) => setLinks(e.target.value)}
-                        disabled={isAddingLinks}
-                        rows={2}
-                        className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 wrap-anywhere focus-visible:ring-0"
-                    />
-
-                    <div className="flex items-center gap-1 p-1.5">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={openFilePicker}
-                            disabled={isBusy}
-                            className="text-muted-foreground">
-                            {isUploadingFiles ? <Spinner /> : <Paperclip />}
+                        onChange={setLinks}
+                        onPasteClick={handlePaste}
+                        onSubmit={handleAddLinks}
+                        submitLabel={isAddingLinks ? "Adding…" : linkCount > 1 ? `Add ${linkCount}` : "Add"}
+                        canSubmit={linkCount > 0}
+                        isSubmitting={isAddingLinks}
+                        disabled={isAddingLinks}>
+                        <InputGroupButton size="sm" onClick={openFilePicker} disabled={isBusy}>
+                            {isUploadingFiles ? <Spinner /> : <PaperclipIcon weight="bold" />}
                             {isUploadingFiles ? "Uploading…" : "Upload .torrent"}
-                        </Button>
-                        {links.trim() ? (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setLinks("")}
-                                disabled={isAddingLinks}
-                                className="text-muted-foreground">
-                                <X />
-                                Clear
-                            </Button>
-                        ) : (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={handlePaste}
-                                disabled={isBusy}
-                                className="text-muted-foreground">
-                                <ClipboardPaste />
-                                Paste
-                            </Button>
-                        )}
-                        <Button
-                            size="sm"
-                            onClick={handleAddLinks}
-                            disabled={isAddingLinks || linkCount === 0}
-                            className="ml-auto bg-brand text-brand-foreground hover:bg-brand/85">
-                            {isAddingLinks && <Spinner />}
-                            {isAddingLinks ? "Adding…" : linkCount > 1 ? `Add ${linkCount}` : "Add"}
-                        </Button>
-                    </div>
+                        </InputGroupButton>
+                    </LinkBox>
                 </section>
                 {children}
             </div>
             {isDragActive && (
-                <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brand bg-background/90 text-sm font-medium md:left-21">
-                    <FileUp className="size-5 text-brand-text" />
+                <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center gap-2 rounded-4xl border-2 border-dashed border-brand bg-background/90 text-sm font-medium md:left-21">
+                    <FileArrowUpIcon className="size-5 text-brand-text" />
                     Drop .torrent files to upload
                 </div>
             )}

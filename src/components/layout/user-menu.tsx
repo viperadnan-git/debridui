@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { SignOutIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
@@ -34,37 +35,38 @@ export function UserMenu({ className }: { className?: string }) {
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Account"
-                        className={cn("fixed top-4 right-4 z-50 rounded-full", className)}>
-                        <Avatar className="size-7 rounded-full border border-border/50">
-                            <AvatarImage src={image || ""} alt={label} />
-                            <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>
-                        </Avatar>
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" sideOffset={8} className="min-w-56">
-                    <DropdownMenuLabel className="p-0 font-normal">
-                        <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                            <Avatar className="size-8 rounded-md border border-border/50">
+                <DropdownMenuTrigger
+                    render={
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Account"
+                            className={cn("fixed top-4 right-4 z-50 rounded-full", className)}>
+                            <Avatar className="size-7 rounded-full border border-border/50">
                                 <AvatarImage src={image || ""} alt={label} />
                                 <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>
                             </Avatar>
-                            <div className="grid flex-1 leading-tight">
-                                <span className="truncate">{label}</span>
-                                {email && <span className="truncate text-xs text-muted-foreground">{email}</span>}
+                        </Button>
+                    }
+                />
+                <DropdownMenuContent align="end" sideOffset={8} className="min-w-56">
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel className="p-0">
+                            <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                                <Avatar className="size-8 rounded-md border border-border/50">
+                                    <AvatarImage src={image || ""} alt={label} />
+                                    <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>
+                                </Avatar>
+                                <div className="grid flex-1 leading-tight">
+                                    <span className="truncate">{label}</span>
+                                    {email && <span className="truncate text-xs text-muted-foreground">{email}</span>}
+                                </div>
                             </div>
-                        </div>
-                    </DropdownMenuLabel>
+                        </DropdownMenuLabel>
+                    </DropdownMenuGroup>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                        onClick={() => setConfirming(true)}
-                        disabled={isLoggingOut}
-                        className="text-destructive focus:text-destructive">
-                        <LogOut />
+                    <DropdownMenuItem onClick={() => setConfirming(true)} disabled={isLoggingOut} variant="destructive">
+                        <SignOutIcon />
                         {isLoggingOut ? "Logging out..." : "Log out"}
                     </DropdownMenuItem>
                 </DropdownMenuContent>

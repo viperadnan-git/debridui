@@ -1,6 +1,16 @@
 "use client";
 
-import { Copy, Download, Link, Lock, LockOpen, PlayCircle, RotateCw, Trash2, View } from "lucide-react";
+import {
+    ArrowClockwiseIcon,
+    CopyIcon,
+    DownloadSimpleIcon,
+    EyeIcon,
+    LinkIcon,
+    LockIcon,
+    LockOpenIcon,
+    PlayIcon,
+    TrashIcon,
+} from "@phosphor-icons/react";
 import {
     ContextMenu,
     ContextMenuContent,
@@ -12,8 +22,8 @@ import { useLinkActions } from "@/features/links/hooks/use-link-actions";
 import { useListContextMenu } from "@/hooks/use-list-context-menu";
 import type { WebDownload } from "@/lib/debrid/types";
 
-/** One menu for the whole list instead of a Radix root per row. Rows need `data-download-id`. */
-export function LinkContextMenu({ downloads, children }: { downloads: WebDownload[]; children: React.ReactNode }) {
+/** One menu for the whole list instead of a menu root per row. Rows need `data-download-id`. */
+export function LinkContextMenu({ downloads, children }: { downloads: WebDownload[]; children: React.ReactElement }) {
     const { targetId, onOpenChange, triggerProps } = useListContextMenu("data-download-id");
     const { actions, supportsAirlock, canPreview, usesExternalPlayer } = useLinkActions();
     const target = downloads.find((d) => d.id === targetId);
@@ -23,33 +33,31 @@ export function LinkContextMenu({ downloads, children }: { downloads: WebDownloa
 
     return (
         <ContextMenu onOpenChange={onOpenChange}>
-            <ContextMenuTrigger asChild {...triggerProps}>
-                {children}
-            </ContextMenuTrigger>
+            <ContextMenuTrigger {...triggerProps} render={children} />
             {target && (
                 <ContextMenuContent className="w-60">
                     {isReady && (
                         <>
                             {canPreview(target) && (
-                                <ContextMenuItem onSelect={() => actions.preview(target)}>
-                                    {external ? <PlayCircle /> : <View />}
+                                <ContextMenuItem onClick={() => actions.preview(target)}>
+                                    {external ? <PlayIcon /> : <EyeIcon />}
                                     {external ? "Play" : "Preview"}
                                 </ContextMenuItem>
                             )}
-                            <ContextMenuItem onSelect={() => actions.download(target)}>
-                                <Download />
+                            <ContextMenuItem onClick={() => actions.download(target)}>
+                                <DownloadSimpleIcon weight="bold" />
                                 Download
                             </ContextMenuItem>
                             <ContextMenuSeparator />
-                            <ContextMenuItem onSelect={() => actions.copy(target)}>
-                                <Copy />
+                            <ContextMenuItem onClick={() => actions.copy(target)}>
+                                <CopyIcon />
                                 Copy link
                             </ContextMenuItem>
                         </>
                     )}
                     {target.originalLink && (
-                        <ContextMenuItem onSelect={() => actions.copyOriginal(target)}>
-                            <Link />
+                        <ContextMenuItem onClick={() => actions.copyOriginal(target)}>
+                            <LinkIcon weight="bold" />
                             Copy original link
                         </ContextMenuItem>
                     )}
@@ -57,20 +65,20 @@ export function LinkContextMenu({ downloads, children }: { downloads: WebDownloa
                         <ContextMenuSeparator />
                     )}
                     {isReady && supportsAirlock && (
-                        <ContextMenuItem onSelect={() => actions.airlock(target)}>
-                            {target.airlocked ? <LockOpen /> : <Lock />}
+                        <ContextMenuItem onClick={() => actions.airlock(target)}>
+                            {target.airlocked ? <LockOpenIcon /> : <LockIcon />}
                             {target.airlocked ? "Remove from Airlock" : "Add to Airlock"}
                         </ContextMenuItem>
                     )}
                     {target.status === "failed" && target.originalLink && (
-                        <ContextMenuItem onSelect={() => actions.retry(target)}>
-                            <RotateCw />
+                        <ContextMenuItem onClick={() => actions.retry(target)}>
+                            <ArrowClockwiseIcon weight="bold" />
                             Retry
                         </ContextMenuItem>
                     )}
                     <ContextMenuSeparator />
-                    <ContextMenuItem variant="destructive" onSelect={() => actions.delete(target)}>
-                        <Trash2 />
+                    <ContextMenuItem variant="destructive" onClick={() => actions.delete(target)}>
+                        <TrashIcon />
                         Remove
                     </ContextMenuItem>
                 </ContextMenuContent>

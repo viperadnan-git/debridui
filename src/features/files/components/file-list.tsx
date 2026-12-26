@@ -1,6 +1,7 @@
 "use client";
 
 import type React from "react";
+import { EmptyState } from "@/components/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { FILE_ROW } from "./file-list-item";
@@ -32,10 +33,9 @@ interface FileListEmptyProps {
 
 export function FileListEmpty({ message, children }: FileListEmptyProps) {
     return (
-        <div className="flex flex-col items-center justify-center gap-3 px-4 py-12 text-center text-sm wrap-anywhere text-muted-foreground md:py-16">
-            {message}
+        <EmptyState title={message} className="wrap-anywhere">
             {children}
-        </div>
+        </EmptyState>
     );
 }
 

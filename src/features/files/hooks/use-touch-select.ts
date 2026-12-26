@@ -33,10 +33,12 @@ export function useTouchSelect(onToggle: () => void) {
             cancel();
             fired.current = false;
             if (e.pointerType !== "touch" || !isMobileTouch()) return;
-            // Keeps the list's context menu from starting its own long-press timer
-            e.stopPropagation();
             if (e.isPrimary)
                 press.current = { x: e.clientX, y: e.clientY, timer: window.setTimeout(fire, LONG_PRESS_MS) };
+        },
+        // Keeps the list's context menu from starting its own long-press timer
+        onTouchStart: (e: React.TouchEvent) => {
+            if (isMobileTouch()) e.stopPropagation();
         },
         onPointerMove: (e: React.PointerEvent) => {
             if (!press.current) return;
@@ -57,7 +59,6 @@ export function useTouchSelect(onToggle: () => void) {
             fired.current = false;
             if (!afterLongPress) {
                 if (!selecting || !isMobileTouch() || (e.target as Element).closest("[data-tap-through]")) return;
-                haptic("selection");
                 onToggle();
             }
             e.preventDefault();

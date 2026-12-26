@@ -1,6 +1,6 @@
 "use client";
 
-import { HardDrive } from "lucide-react";
+import { HardDrivesIcon } from "@phosphor-icons/react";
 import { memo } from "react";
 import type { DebridFile } from "@/lib/debrid/types";
 import { cn, formatSize } from "@/lib/utils";
@@ -31,7 +31,7 @@ export const SearchFileItem = memo(function SearchFileItem({
             className={cn("py-2.5 lg:py-3", className)}>
             <div data-file-id={file.id} className="flex items-center gap-3 flex-1 min-w-0">
                 <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/50">
-                    <HardDrive className="size-4 text-muted-foreground" />
+                    <HardDrivesIcon className="size-4 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0">
                     <div className="truncate mb-0.5 text-sm">{file.name}</div>

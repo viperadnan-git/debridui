@@ -1,8 +1,16 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Puzzle, Settings, Share2, Trash2 } from "lucide-react";
+import {
+    ArrowDownIcon,
+    ArrowUpIcon,
+    GearSixIcon,
+    PuzzlePieceIcon,
+    ShareNetworkIcon,
+    TrashIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -22,7 +30,7 @@ interface AddonCardProps {
 
 export function AddonCardSkeleton() {
     return (
-        <div className="rounded-lg border border-border/50 p-4 space-y-3">
+        <Card size="sm" className="gap-3 px-4">
             {/* Row 1: Icon + Name/Version */}
             <div className="flex gap-3 items-start">
                 <Skeleton className="h-10 w-10 rounded-md shrink-0" />
@@ -39,7 +47,7 @@ export function AddonCardSkeleton() {
             </div>
 
             {/* Row 3: Actions */}
-            <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/50">
+            <div className="flex items-center justify-between gap-3 border-t border-border/50 pt-3">
                 <div className="flex items-center gap-2">
                     <Skeleton className="h-5 w-9 rounded-full" />
                     <Skeleton className="h-4 w-16" />
@@ -51,7 +59,7 @@ export function AddonCardSkeleton() {
                     <Skeleton className="h-9 w-9 rounded-md" />
                 </div>
             </div>
-        </div>
+        </Card>
     );
 }
 
@@ -59,11 +67,7 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
     const { data: manifest, isLoading } = useAddon({ addonId: addon.id, url: addon.url });
 
     return (
-        <div
-            className={cn(
-                "rounded-lg border border-border/50 p-4 transition-all duration-300 space-y-3",
-                addon.enabled ? "bg-card" : "bg-muted/30"
-            )}>
+        <Card size="sm" className={cn("gap-3 px-4", !addon.enabled && "bg-card/50")}>
             {/* Row 1: Icon + Name/Version */}
             <div className="flex gap-3 items-start">
                 {/* Column 1: Icon */}
@@ -77,7 +81,7 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
                     ) : manifest?.logo ? (
                         <img src={manifest.logo} alt={addon.name} className="h-full w-full object-contain p-1" />
                     ) : (
-                        <Puzzle className="size-5 text-muted-foreground" />
+                        <PuzzlePieceIcon className="size-5 text-muted-foreground" />
                     )}
                 </div>
 
@@ -113,7 +117,7 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
             )}
 
             {/* Row 3: Actions */}
-            <div className="flex items-center justify-between gap-2 pt-3 border-t border-border/50">
+            <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-3">
                 <div className="flex items-center gap-2">
                     <Switch id={`toggle-${addon.id}`} checked={addon.enabled} onCheckedChange={() => onToggle(addon)} />
                     <Label
@@ -131,7 +135,7 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
                             disabled={isFirst}
                             aria-label={`Move ${addon.name} up`}
                             title="Move up">
-                            <ArrowUp className="size-4" />
+                            <ArrowUpIcon weight="bold" className="size-4" />
                         </Button>
                     )}
                     {onMoveDown && (
@@ -142,19 +146,19 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
                             disabled={isLast}
                             aria-label={`Move ${addon.name} down`}
                             title="Move down">
-                            <ArrowDown className="size-4" />
+                            <ArrowDownIcon weight="bold" className="size-4" />
                         </Button>
                     )}
                     {manifest?.behaviorHints?.configurable && (
-                        <Button variant="ghost" size="icon" asChild title="Configure addon">
-                            <a
-                                href={`${addon.url.replace(/\/manifest\.json$/, "").replace(/\/$/, "")}/configure`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                aria-label={`Configure ${addon.name}`}>
-                                <Settings className="size-4" />
-                            </a>
-                        </Button>
+                        <a
+                            title="Configure addon"
+                            href={`${addon.url.replace(/\/manifest\.json$/, "").replace(/\/$/, "")}/configure`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Configure ${addon.name}`}
+                            className={buttonVariants({ variant: "ghost", size: "icon" })}>
+                            <GearSixIcon className="size-4" />
+                        </a>
                     )}
                     <Button
                         variant="ghost"
@@ -165,7 +169,7 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
                         }}
                         aria-label={`Copy ${addon.name} URL`}
                         title="Copy addon URL">
-                        <Share2 className="size-4" />
+                        <ShareNetworkIcon className="size-4" />
                     </Button>
                     <Button
                         variant="ghost"
@@ -174,10 +178,10 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
                         className="text-destructive hover:text-destructive hover:bg-destructive/10"
                         aria-label={`Remove ${addon.name}`}
                         title="Remove addon">
-                        <Trash2 className="size-4" />
+                        <TrashIcon className="size-4" />
                     </Button>
                 </div>
             </div>
-        </div>
+        </Card>
     );
 }

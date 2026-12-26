@@ -1,6 +1,7 @@
 "use client";
 
 import { ProgressProvider } from "@bprogress/next/app";
+import { IconContext } from "@phosphor-icons/react";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { ThemeProvider } from "next-themes";
 import { Haptics } from "@/components/haptics";
@@ -9,12 +10,17 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { persistOptions, queryClient } from "@/lib/query-client";
 import "@/features/preview/utils/register-renderers"; // Register preview renderers
 
+// Solid icons everywhere; marks such as arrows and ticks ask for `bold` themselves
+const ICONS = { weight: "fill" } as const;
+
 const Providers = ({ children }: { children: React.ReactNode }) => {
     return (
         <ThemeProvider attribute="class" defaultTheme="dark">
             <ProgressProvider height="4px" color="var(--brand)" options={{ showSpinner: false }} shallowRouting>
                 <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-                    <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+                    <IconContext.Provider value={ICONS}>
+                        <TooltipProvider delay={300}>{children}</TooltipProvider>
+                    </IconContext.Provider>
                 </PersistQueryClientProvider>
                 <Haptics />
                 <Toaster position="top-right" closeButton richColors />

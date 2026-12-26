@@ -1,9 +1,10 @@
-import { ArrowRightIcon, ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon, CaretDownIcon } from "@phosphor-icons/react/ssr";
 import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { ACCOUNT_TYPE_ICONS, ACCOUNT_TYPE_LABELS, DISCORD_URL } from "@/lib/constants";
 import { AccountType } from "@/lib/schemas";
+import { cn } from "@/lib/utils";
 
 export function HeroSection() {
     return (
@@ -47,7 +48,7 @@ export function HeroSection() {
                         rel="noopener noreferrer"
                         className="text-xs text-muted-foreground hover:text-foreground transition-colors">
                         GitHub
-                        <ArrowUpRightIcon className="inline size-2.5 ml-0.5 opacity-40" />
+                        <ArrowUpRightIcon weight="bold" className="inline size-2.5 ml-0.5 opacity-40" />
                     </Link>
                     {DISCORD_URL && (
                         <Link
@@ -116,27 +117,29 @@ export function HeroSection() {
                                 Manage files, discover content, and stream to any player — with stremio addons support.
                             </p>
                             <div className="flex flex-wrap items-center gap-3">
-                                <Button asChild size="lg" className="h-10 px-6 tracking-wide">
-                                    <Link href="/dashboard">
-                                        Get Started
-                                        <ArrowRightIcon className="size-4 ml-2" />
-                                    </Link>
-                                </Button>
-                                <Button asChild variant="outline" size="lg" className="h-10 px-5 tracking-wide">
-                                    <Link
-                                        href="https://github.com/viperadnan-git/debridui"
-                                        target="_blank"
-                                        rel="noopener noreferrer">
-                                        <img
-                                            src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/github.svg"
-                                            alt="GitHub logo"
-                                            width={14}
-                                            height={14}
-                                            className="size-3.5 dark:invert mr-2 opacity-50"
-                                        />
-                                        Source
-                                    </Link>
-                                </Button>
+                                <Link
+                                    href="/dashboard"
+                                    className={cn(buttonVariants({ size: "lg" }), "h-10 px-6 tracking-wide")}>
+                                    Get Started
+                                    <ArrowRightIcon weight="bold" className="size-4 ml-2" />
+                                </Link>
+                                <Link
+                                    href="https://github.com/viperadnan-git/debridui"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={cn(
+                                        buttonVariants({ variant: "outline", size: "lg" }),
+                                        "h-10 px-5 tracking-wide"
+                                    )}>
+                                    <img
+                                        src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/github.svg"
+                                        alt="GitHub logo"
+                                        width={14}
+                                        height={14}
+                                        className="size-3.5 dark:invert mr-2 opacity-50"
+                                    />
+                                    Source
+                                </Link>
                             </div>
                         </div>
 
@@ -179,7 +182,7 @@ export function HeroSection() {
                 aria-label="Scroll down"
                 className="absolute bottom-6 left-1/2 -translate-x-1/2 text-muted-foreground/80 hover:text-foreground transition-colors animate-in fade-in-0"
                 style={{ animationDuration: "600ms", animationDelay: "1000ms", animationFillMode: "backwards" }}>
-                <ChevronDownIcon className="size-5 animate-bounce" style={{ animationDuration: "2s" }} />
+                <CaretDownIcon weight="bold" className="size-5 animate-bounce" style={{ animationDuration: "2s" }} />
             </a>
         </section>
     );
