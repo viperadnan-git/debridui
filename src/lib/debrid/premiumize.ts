@@ -34,15 +34,7 @@ interface PremiumizeAccountInfo extends PremiumizeApiResponse {
 }
 
 type PremiumizeTransferStatus =
-    | "waiting"
-    | "finished"
-    | "running"
-    | "deleted"
-    | "banned"
-    | "error"
-    | "timeout"
-    | "seeding"
-    | "queued";
+    "waiting" | "finished" | "running" | "deleted" | "banned" | "error" | "timeout" | "seeding" | "queued";
 
 interface PremiumizeTransfer {
     id: string;

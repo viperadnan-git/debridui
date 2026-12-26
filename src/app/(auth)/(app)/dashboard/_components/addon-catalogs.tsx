@@ -1,7 +1,6 @@
 "use client";
 
-import { Film, Puzzle, Tv } from "lucide-react";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { Children, memo, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import {
     type AddonCatalogDef,
     catalogSlug,
@@ -9,7 +8,6 @@ import {
     useAddonCatalogDefs,
 } from "@/features/addons/hooks/use-addons";
 import { MediaSection } from "@/features/media/components/media-section";
-import { ContentSection } from "./content-section";
 
 // Individual catalog row — receives visibility from parent observer
 const AddonCatalogRow = memo(function AddonCatalogRow({
@@ -20,23 +18,24 @@ const AddonCatalogRow = memo(function AddonCatalogRow({
     isVisible: boolean;
 }) {
     const { data, error } = useAddonCatalog(catalog, isVisible);
-    const items = data?.items;
 
     return (
         <MediaSection
             title={catalog.name}
-            titleIcon={catalog.type === "movie" ? Film : Tv}
-            items={items}
-            isLoading={isVisible && !data && !error}
+            note={`${catalog.type === "movie" ? "Films" : "Series"} from ${catalog.addonName}`}
+            href={`/discover/addon/${catalogSlug(catalog)}`}
+            items={data?.items}
+            // Also while off screen: the placeholder's height keeps later rows from loading early
+            isLoading={!data && !error}
             error={error}
-            rows={1}
-            viewAllHref={`/discover/addon/${catalogSlug(catalog)}`}
         />
     );
 });
 
-// Single shared IntersectionObserver for all catalog rows
-export const AddonCatalogs = memo(function AddonCatalogs() {
+const CATALOGS_PER_ROW = 2;
+
+/** Addon catalogs first, with one of the `children` rows after every two of them */
+export function AddonCatalogs({ children }: { children: ReactNode }) {
     const { catalogs, isLoading } = useAddonCatalogDefs();
     const [visibleKeys, setVisibleKeys] = useState<Set<string>>(new Set());
     const observerRef = useRef<IntersectionObserver>(undefined);
@@ -79,20 +78,25 @@ export const AddonCatalogs = memo(function AddonCatalogs() {
         }
     }, []);
 
-    if (isLoading || catalogs.length === 0) return null;
+    // Placeholders fill the first slots, so the first child row stays put when the catalogs arrive
+    const catalogRows = isLoading
+        ? Array.from({ length: CATALOGS_PER_ROW }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
+              <MediaSection key={`loading-${i}`} title="From your addons" isLoading />
+          ))
+        : catalogs.map((catalog) => {
+              const key = `${catalog.addonId}-${catalog.type}-${catalog.id}`;
+              return (
+                  <div key={key} ref={observeRef} data-catalog-key={key}>
+                      <AddonCatalogRow catalog={catalog} isVisible={visibleKeys.has(key)} />
+                  </div>
+              );
+          });
 
-    return (
-        <ContentSection label="From Your Addons" icon={Puzzle}>
-            <div className="space-y-1 md:space-y-3">
-                {catalogs.map((catalog) => {
-                    const key = `${catalog.addonId}-${catalog.type}-${catalog.id}`;
-                    return (
-                        <div key={key} ref={observeRef} data-catalog-key={key}>
-                            <AddonCatalogRow catalog={catalog} isVisible={visibleKeys.has(key)} />
-                        </div>
-                    );
-                })}
-            </div>
-        </ContentSection>
-    );
-});
+    const rows = Children.toArray(children).flatMap((row, i) => [
+        ...catalogRows.slice(i * CATALOGS_PER_ROW, (i + 1) * CATALOGS_PER_ROW),
+        row,
+    ]);
+
+    return [...rows, ...catalogRows.slice(Children.count(children) * CATALOGS_PER_ROW)];
+}

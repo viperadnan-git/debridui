@@ -63,10 +63,10 @@ export const FileStatusBadge = memo(function FileStatusBadge({
     return (
         <span
             className={cn(
-                "inline-flex items-center justify-center gap-1.5 h-6 px-2 border rounded-sm text-xs font-medium shrink-0",
+                "inline-flex items-center justify-center gap-1.5 h-5 px-1.5 border rounded-sm text-xs font-medium shrink-0",
                 statusStyles[config.color]
             )}>
-            <Icon className="size-3.5 shrink-0" strokeWidth={2.5} />
+            <Icon className="size-3 shrink-0" strokeWidth={2.5} />
             <span className="hidden sm:inline tracking-wide">{config.name}</span>
         </span>
     );

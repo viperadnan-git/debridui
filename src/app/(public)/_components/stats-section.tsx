@@ -32,12 +32,10 @@ export function StatsSection() {
                         key={stat.label}
                         className={`px-5 py-5 sm:px-6 sm:py-6 md:py-8 lg:px-8 ${i % 2 === 1 ? "border-l border-border/40" : ""} ${i >= 2 ? "border-t md:border-t-0 border-border/40" : ""} ${i >= 2 ? "md:border-l md:border-border/40" : ""}`}>
                         <div className="sm:flex sm:items-baseline sm:gap-2 mb-1">
-                            <div className="text-2xl sm:text-3xl md:text-4xl font-light text-foreground leading-none tracking-tight">
+                            <div className="text-2xl sm:text-3xl md:text-4xl font-medium text-foreground leading-none tracking-tight">
                                 {stat.value}
                             </div>
-                            <div className="text-[9px] sm:text-[10px] tracking-widest uppercase text-muted-foreground/50 mt-1 sm:mt-0">
-                                {stat.label}
-                            </div>
+                            <div className="text-xs text-muted-foreground/50 mt-1 sm:mt-0">{stat.label}</div>
                         </div>
                         <p className="text-[11px] sm:text-xs text-muted-foreground/50 leading-relaxed">{stat.detail}</p>
                     </div>

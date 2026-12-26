@@ -14,7 +14,7 @@ export function CapabilitiesSection() {
             <div className="max-w-7xl mx-auto space-y-6 md:space-y-10">
                 <div className="flex items-center gap-4">
                     <div className="flex-1 h-px bg-border/50" />
-                    <span className="text-xs text-muted-foreground tracking-widest uppercase">What you can do</span>
+                    <span className="text-xs text-muted-foreground">What you can do</span>
                     <div className="flex-1 h-px bg-border/50" />
                 </div>
 
@@ -25,7 +25,7 @@ export function CapabilitiesSection() {
                             className={`py-4 first:pt-0 last:pb-0 md:py-0 md:px-6 lg:px-8 first:md:pl-0 last:md:pr-0 ${i > 0 ? "border-t md:border-t-0 md:border-l border-border/40" : ""}`}>
                             <div className="flex items-baseline gap-2 mb-1.5">
                                 <span className="text-xs tracking-widest text-primary/50">{step.num}</span>
-                                <h3 className="text-base sm:text-lg font-light">{step.title}</h3>
+                                <h3 className="text-base sm:text-lg font-medium">{step.title}</h3>
                             </div>
                             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
                         </div>

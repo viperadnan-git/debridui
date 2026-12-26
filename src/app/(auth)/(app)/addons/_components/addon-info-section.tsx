@@ -9,7 +9,7 @@ export function AddonInfoSection() {
         <section className="space-y-4">
             <SectionDivider label="Information" />
 
-            <div className="rounded-sm border border-border/50 p-4 space-y-3">
+            <div className="rounded-lg border border-border/50 p-4 space-y-3">
                 <div className="flex items-start gap-3">
                     <Info className="size-4 text-muted-foreground shrink-0 mt-0.5" />
                     <div className="space-y-2 text-xs text-muted-foreground">

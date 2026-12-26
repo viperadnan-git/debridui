@@ -1,65 +1,38 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import { cn } from "@/lib/utils";
 
-const SCROLL_AMOUNT = 300;
+const ARROW =
+    "z-10 bg-card opacity-0 transition-opacity duration-300 group-hover/scroll:opacity-100 focus-visible:opacity-100 disabled:hidden max-lg:hidden pointer-coarse:hidden";
 
-export function ScrollCarousel({ className, children, ...props }: React.ComponentProps<typeof ScrollArea>) {
-    const containerRef = useRef<HTMLDivElement>(null);
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const container = containerRef.current;
-        const viewport = scrollContainerRef.current?.querySelector("[data-radix-scroll-area-viewport]");
-        if (!container || !viewport) return;
-
-        const checkScrollable = () => {
-            const isScrollable = viewport.scrollWidth > viewport.clientWidth;
-            container.dataset.scrollable = String(isScrollable);
-        };
-
-        checkScrollable();
-
-        const resizeObserver = new ResizeObserver(checkScrollable);
-        resizeObserver.observe(viewport);
-
-        return () => resizeObserver.disconnect();
-    }, []);
-
-    const scroll = useCallback((direction: "left" | "right") => {
-        const viewport = scrollContainerRef.current?.querySelector("[data-radix-scroll-area-viewport]");
-        if (!viewport) return;
-
-        viewport.scrollBy({
-            left: direction === "left" ? -SCROLL_AMOUNT : SCROLL_AMOUNT,
-            behavior: "smooth",
-        });
-    }, []);
-
+/**
+ * Free-scrolling row, edge to edge below `lg`; from `lg` up it bleeds by the parent's `--row-bleed`.
+ * Children must be `ScrollCarouselItem`s.
+ */
+export function ScrollCarousel({ className, children, ...props }: React.ComponentProps<"div">) {
     return (
-        <div ref={containerRef} className="relative group/scroll">
-            <Button
-                variant="outline"
-                size="icon"
-                className="scroll-carousel-btn scroll-carousel-btn-left max-lg:hidden! absolute -left-4 top-1/2 -translate-y-1/2 z-10 size-8 rounded-sm bg-card/90 backdrop-blur-sm border-border/50 opacity-0 group-hover/scroll:opacity-100 transition-all duration-300 hover:bg-card hover:border-primary/30 hover:text-primary"
-                onClick={() => scroll("left")}>
-                <ChevronLeft className="size-4" />
-            </Button>
-            <Button
-                variant="outline"
-                size="icon"
-                className="scroll-carousel-btn scroll-carousel-btn-right max-lg:hidden! absolute -right-4 top-1/2 -translate-y-1/2 z-10 size-8 rounded-sm bg-card/90 backdrop-blur-sm border-border/50 opacity-0 group-hover/scroll:opacity-100 transition-all duration-300 hover:bg-card hover:border-primary/30 hover:text-primary"
-                onClick={() => scroll("right")}>
-                <ChevronRight className="size-4" />
-            </Button>
-            <ScrollArea ref={scrollContainerRef} className={cn(className)} {...props}>
-                {children}
-                <ScrollBar orientation="horizontal" className="hidden" />
-            </ScrollArea>
-        </div>
+        <Carousel
+            opts={{ align: "start", dragFree: true, slidesToScroll: "auto" }}
+            plugins={[WheelGesturesPlugin()]}
+            className={cn("group/scroll -mx-4 lg:mx-[calc(var(--row-bleed,0px)*-1)]", className)}
+            {...props}>
+            <CarouselContent className="ml-0 touch-pan-y">{children}</CarouselContent>
+            <CarouselPrevious className={cn(ARROW, "left-2")} />
+            <CarouselNext className={cn(ARROW, "right-2")} />
+        </Carousel>
+    );
+}
+
+export function ScrollCarouselItem({ className, ...props }: React.ComponentProps<"div">) {
+    return (
+        <CarouselItem
+            className={cn(
+                "basis-auto pl-3 first:pl-4 last:pr-4 lg:first:pl-[var(--row-bleed,0px)] lg:last:pr-[var(--row-bleed,0px)]",
+                className
+            )}
+            {...props}
+        />
     );
 }

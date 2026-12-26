@@ -38,7 +38,7 @@ export function QuickSettings() {
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle className="font-light">Quick Settings</DialogTitle>
+                    <DialogTitle>Quick Settings</DialogTitle>
                 </DialogHeader>
                 <DialogDescription asChild>
                     <div className="flex flex-col gap-4 py-4">

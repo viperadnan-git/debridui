@@ -20,22 +20,18 @@ const SourceContent = memo(function SourceContent({ result }: { result: TorBoxSe
                 {/* Status row */}
                 <div className="flex items-center gap-2">
                     {result.cached ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] tracking-[0.2em] uppercase text-primary">
+                        <span className="inline-flex items-center gap-1 text-xs text-foreground">
                             <Zap className="size-3 fill-current" /> Cached
                         </span>
                     ) : (
-                        <span className="text-[10px] tracking-[0.2em] uppercase text-muted-foreground/60">
-                            Uncached
-                        </span>
+                        <span className="text-xs text-muted-foreground/60">Uncached</span>
                     )}
-                    <span className="text-border">·</span>
-                    <span className="text-[10px] tracking-[0.2em] uppercase text-muted-foreground/70">
-                        {result.type}
-                    </span>
+                    <span className="text-muted-foreground/60">·</span>
+                    <span className="text-xs text-muted-foreground/70">{result.type}</span>
                 </div>
 
                 {/* Title */}
-                <h4 className="font-light leading-snug wrap-break-word text-sm sm:text-base">{result.raw_title}</h4>
+                <h4 className="font-medium leading-snug wrap-break-word text-sm sm:text-base">{result.raw_title}</h4>
 
                 {/* Metadata */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
@@ -45,18 +41,18 @@ const SourceContent = memo(function SourceContent({ result }: { result: TorBoxSe
                     </span>
                     {result.files > 1 && (
                         <>
-                            <span className="text-border">·</span>
+                            <span className="text-muted-foreground/60">·</span>
                             <span className="tabular-nums">{result.files} files</span>
                         </>
                     )}
-                    <span className="text-border">·</span>
+                    <span className="text-muted-foreground/60">·</span>
                     <span className="inline-flex items-center gap-1">
                         <Users className="size-3" />
                         <span className="tabular-nums">
                             {result.last_known_seeders}/{result.last_known_peers}
                         </span>
                     </span>
-                    <span className="text-border">·</span>
+                    <span className="text-muted-foreground/60">·</span>
                     <span>{result.age}</span>
                 </div>
             </div>

@@ -119,7 +119,7 @@ export function AddAddonSection() {
 
                 {/* Quick add presets */}
                 <div className="space-y-2">
-                    <p className="text-xs tracking-widest uppercase text-muted-foreground">Quick add</p>
+                    <p className="text-xs text-muted-foreground">Quick add</p>
                     <div className="flex flex-wrap gap-2">
                         {ADDON_PRESETS.map((preset) => (
                             <Button

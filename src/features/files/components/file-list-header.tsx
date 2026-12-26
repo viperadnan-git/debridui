@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
+import { FILE_CHECKBOX } from "./file-list-item";
 
 interface FileListHeaderProps {
     isAllSelected: boolean | "indeterminate";
@@ -28,13 +29,14 @@ export function FileListHeader({
     return (
         <div
             className={cn(
-                "relative flex items-center gap-1 sm:gap-2 md:gap-3 px-1 sm:px-2 md:px-4 py-1 sm:py-1.5 md:py-2 border-b border-border/50 bg-muted/20 text-xs sm:text-sm font-medium text-muted-foreground mobile-touch:ps-4",
+                "relative flex items-center gap-2.5 px-3 py-1 border-b border-border/50 bg-muted/20 text-sm text-muted-foreground",
                 className
             )}>
-            <div className="shrink-0 px-1 mobile-touch:hidden">
+            <div className="shrink-0 mobile-touch:hidden">
                 <Checkbox
                     aria-label="Select all files on this page"
                     checked={isAllSelected}
+                    className={FILE_CHECKBOX}
                     onCheckedChange={(checked) => {
                         if (isAllSelected === "indeterminate" || isAllSelected === true) {
                             onSelectAll(false);
@@ -45,7 +47,7 @@ export function FileListHeader({
                 />
             </div>
 
-            <div className="flex flex-1 items-center min-w-0 justify-between gap-2 pr-1 sm:pr-2">
+            <div className="flex flex-1 items-center min-w-0 justify-between gap-2">
                 <span className={cn(selectedCount > 0 && "max-md:hidden text-foreground")}>
                     {selectedCount > 0 ? `${selectedCount} Selected` : title}
                 </span>
@@ -55,10 +57,10 @@ export function FileListHeader({
                         onClick={onRefresh}
                         disabled={isRefreshing}
                         variant="ghost"
-                        size="icon"
+                        size="icon-sm"
                         aria-label="Refresh"
-                        className="size-5 -mr-1 text-muted-foreground hover:text-muted-foreground">
-                        <RefreshCw className={cn("size-3.5!", isRefreshing && "animate-spin")} />
+                        className="-mr-2">
+                        <RefreshCw className={cn(isRefreshing && "animate-spin")} />
                     </Button>
                 )}
             </div>

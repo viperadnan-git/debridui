@@ -3,9 +3,11 @@
 import { Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { memo, useMemo } from "react";
+import { memo, useMemo, useState } from "react";
+import { SectionDivider } from "@/components/layout/section-divider";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ArtPlaceholder } from "@/features/media/components/art-placeholder";
 import { useTraktPersonMovies, useTraktPersonShows } from "@/features/media/hooks/use-trakt";
 import { getPosterUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktPersonMovieCredit, TraktPersonShowCredit } from "@/lib/trakt";
@@ -24,26 +26,30 @@ const CreditCard = memo(function CreditCard({
 }) {
     const slug = media.ids?.slug || media.ids?.imdb;
     const linkHref = slug ? `/${type}s/${slug}` : "#";
-    const posterUrl =
-        getPosterUrl(media.images) ||
-        `https://placehold.co/300x450/1a1a1a/3e3e3e?text=${encodeURIComponent(media.title)}`;
+    const [imgError, setImgError] = useState(false);
+    const posterUrl = getPosterUrl(media.images);
 
     return (
         <Link href={linkHref} className="block group">
-            <div className="relative overflow-hidden transition-transform duration-300 ease-out hover:scale-hover [content-visibility:auto] [contain-intrinsic-size:120px_180px]">
-                <div className="aspect-2/3 relative overflow-hidden bg-muted/50 rounded-sm">
-                    <Image
-                        src={posterUrl}
-                        alt={media.title}
-                        fill
-                        sizes="(max-width: 640px) 120px, (max-width: 768px) 150px, 180px"
-                        className="object-cover transition-opacity duration-300"
-                        loading="lazy"
-                        unoptimized
-                    />
+            <div className="relative aspect-2/3 overflow-hidden rounded-lg transition-transform duration-300 ease-out hover:scale-hover [content-visibility:auto]">
+                <div className="aspect-2/3 relative overflow-hidden bg-muted/50 rounded-lg">
+                    {posterUrl && !imgError ? (
+                        <Image
+                            src={posterUrl}
+                            alt={media.title}
+                            fill
+                            sizes="(max-width: 640px) 120px, (max-width: 768px) 150px, 180px"
+                            className="object-cover transition-opacity duration-300"
+                            loading="lazy"
+                            unoptimized
+                            onError={() => setImgError(true)}
+                        />
+                    ) : (
+                        <ArtPlaceholder text={media.title} />
+                    )}
 
                     {/* Type badge */}
-                    <span className="absolute top-0 left-0 z-10 text-[10px] font-medium tracking-widest uppercase text-primary bg-black/50 backdrop-blur-md px-2 py-1 rounded-br-sm rounded-tl-sm">
+                    <span className="absolute top-2 left-2 z-10 rounded-sm bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white backdrop-blur-md">
                         {type === "movie" ? "Film" : "Series"}
                     </span>
 
@@ -62,7 +68,7 @@ const CreditCard = memo(function CreditCard({
                                 <>
                                     <span className="text-white/30">·</span>
                                     <span className="flex items-center gap-1">
-                                        <Star className="size-3.5 fill-[#F5C518] text-[#F5C518] -translate-y-px" />
+                                        <Star className="size-3.5 fill-brand text-brand -translate-y-px" />
                                         {media.rating.toFixed(1)}
                                     </span>
                                 </>
@@ -101,7 +107,7 @@ const CreditsGrid = memo(function CreditsGrid({
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-4">
                 {Array.from({ length: 14 }).map((_, i) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                    <Skeleton key={i} className="aspect-2/3 rounded-sm" />
+                    <Skeleton key={i} className="aspect-2/3 rounded-lg" />
                 ))}
             </div>
         );
@@ -277,11 +283,7 @@ export const FilmographyTabs = memo(function FilmographyTabs({ slug }: { slug: s
     if (isLoading) {
         return (
             <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                    <div className="h-px flex-1 bg-border/50" />
-                    <span className="text-xs tracking-widest uppercase text-muted-foreground">Filmography</span>
-                    <div className="h-px flex-1 bg-border/50" />
-                </div>
+                <SectionDivider label="Filmography" />
                 <div className="flex gap-2">
                     {Array.from({ length: 3 }).map((_, i) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
@@ -291,7 +293,7 @@ export const FilmographyTabs = memo(function FilmographyTabs({ slug }: { slug: s
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-4">
                     {Array.from({ length: 14 }).map((_, i) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                        <Skeleton key={i} className="aspect-2/3 rounded-sm" />
+                        <Skeleton key={i} className="aspect-2/3 rounded-lg" />
                     ))}
                 </div>
             </div>
@@ -301,11 +303,7 @@ export const FilmographyTabs = memo(function FilmographyTabs({ slug }: { slug: s
     if (availableTabs.length === 0) {
         return (
             <div className="space-y-6">
-                <div className="flex items-center gap-4">
-                    <div className="h-px flex-1 bg-border/50" />
-                    <span className="text-xs tracking-widest uppercase text-muted-foreground">Filmography</span>
-                    <div className="h-px flex-1 bg-border/50" />
-                </div>
+                <SectionDivider label="Filmography" />
                 <p className="text-sm text-muted-foreground py-8 text-center">No filmography available</p>
             </div>
         );
@@ -313,11 +311,7 @@ export const FilmographyTabs = memo(function FilmographyTabs({ slug }: { slug: s
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center gap-4">
-                <div className="h-px flex-1 bg-border/50" />
-                <span className="text-xs tracking-widest uppercase text-muted-foreground">Filmography</span>
-                <div className="h-px flex-1 bg-border/50" />
-            </div>
+            <SectionDivider label="Filmography" />
 
             <Tabs defaultValue={defaultTab} className="w-full">
                 <div className="-mx-4 px-4 overflow-x-auto scrollbar-none md:mx-0 md:px-0 md:overflow-visible">

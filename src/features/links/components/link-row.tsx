@@ -99,24 +99,24 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                     <LinkStatusLabel status={download.status} />
                     {showProgress && (
                         <>
-                            <span className="text-border">·</span>
+                            <span className="text-muted-foreground/60">·</span>
                             <span className="tabular-nums text-foreground/70">{Math.round(download.progress!)}%</span>
                         </>
                     )}
                     {download.size ? (
                         <>
-                            <span className="text-border">·</span>
+                            <span className="text-muted-foreground/60">·</span>
                             <span className="tabular-nums shrink-0">{formatSize(download.size)}</span>
                         </>
                     ) : null}
                     {host && (
                         <>
-                            <span className="text-border">·</span>
+                            <span className="text-muted-foreground/60">·</span>
                             <button
                                 type="button"
                                 onClick={run("copyOriginal")}
                                 title={download.originalLink}
-                                className="truncate cursor-pointer hover:text-foreground transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+                                className="truncate cursor-pointer hover:text-foreground transition-colors rounded-sm focus-ring">
                                 {host}
                             </button>
                         </>
@@ -186,7 +186,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                         onClick={() => setErrorExpanded((v) => !v)}
                         aria-expanded={errorExpanded}
                         className={cn(
-                            "col-span-2 sm:col-span-1 cursor-pointer mt-0.5 pl-2 border-l-2 border-destructive/40 text-left text-xs text-destructive/80 hover:text-destructive wrap-break-word transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-r-sm",
+                            "col-span-2 sm:col-span-1 cursor-pointer mt-0.5 pl-2 border-l-2 border-destructive/40 text-left text-xs text-destructive/80 hover:text-destructive wrap-break-word transition-colors focus-ring rounded-r-sm",
                             !errorExpanded && "line-clamp-1"
                         )}>
                         {download.error}
@@ -196,7 +196,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                 {showProgress && (
                     <div className="col-span-2 sm:col-span-1 mt-1 h-0.5 rounded-full bg-muted overflow-hidden">
                         <div
-                            className="h-full bg-primary transition-[width] duration-500"
+                            className="h-full bg-brand transition-[width] duration-500"
                             style={{ width: `${download.progress}%` }}
                         />
                     </div>
@@ -214,9 +214,9 @@ export function LinkRowSkeleton() {
                 <Skeleton className="col-span-2 sm:col-span-1 h-4 w-3/4" />
                 <Skeleton className="col-start-1 h-3 w-40" />
                 <div className="row-start-2 col-start-2 sm:row-start-1 sm:row-span-2 flex gap-0.5">
-                    <Skeleton className="size-8 rounded-sm" />
-                    <Skeleton className="size-8 rounded-sm" />
-                    <Skeleton className="size-8 rounded-sm" />
+                    <Skeleton className="size-8 rounded-md" />
+                    <Skeleton className="size-8 rounded-md" />
+                    <Skeleton className="size-8 rounded-md" />
                 </div>
             </div>
         </div>

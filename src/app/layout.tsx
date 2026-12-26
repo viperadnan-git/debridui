@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import { Instrument_Sans } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { Analytics } from "./_components/analytics";
 import Providers from "./providers";
+
+const instrumentSans = Instrument_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-instrument-sans" });
 
 const siteConfig = {
     name: "DebridUI",
@@ -74,7 +77,12 @@ export const metadata: Metadata = {
     },
     icons: {
         icon: "/icon.svg",
-        apple: "/icon.svg",
+        apple: "/icon-192.png",
+    },
+    appleWebApp: {
+        capable: true,
+        title: siteConfig.name,
+        statusBarStyle: "black-translucent",
     },
 };
 
@@ -82,6 +90,10 @@ export const viewport: Viewport = {
     width: "device-width",
     initialScale: 1,
     viewportFit: "cover",
+    themeColor: [
+        { media: "(prefers-color-scheme: dark)", color: "#000000" },
+        { media: "(prefers-color-scheme: light)", color: "#f3f4f8" },
+    ],
 };
 
 export default function RootLayout({
@@ -90,7 +102,7 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="en" suppressHydrationWarning>
+        <html lang="en" className={instrumentSans.variable} suppressHydrationWarning>
             <body className={cn("font-sans antialiased")}>
                 <Providers>{children}</Providers>
                 <Analytics />

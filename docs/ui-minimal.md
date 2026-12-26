@@ -1,18 +1,16 @@
-# Editorial Minimalism Design System — Quick Reference
+# Cinema Design System — Quick Reference
 
-> **Audience:** AI assistants & developers | **Version:** 1.0
+> **Audience:** AI assistants & developers | **Version:** 2.0
 > **Use this for:** Quick token lookups, copy-paste patterns, checklist verification
 > **Use [ui.md](./ui.md) for:** Deep dives, rationale, accessibility, full component specs
 > **Use [project-structure.md](./project-structure.md) for:** Where files go, import rules, naming
 
 ## Core Principles
 
-**Editorial Minimalism** — Refined, magazine-inspired aesthetic:
-
-- **Restraint over excess** — Every element earns its place
-- **Typography as hierarchy** — Text styling communicates structure
-- **Negative space as design** — Generous breathing room
-- **Subtle over loud** — Muted colors, thin borders, gentle transitions
+- **Artwork first** — True black page, so posters and backdrops carry the colour
+- **Grey acts, white selects, yellow informs** — `button` fills the main action; `primary` marks active navigation and selection; `brand` marks ratings, progress and film/series
+- **Surfaces, not outlines** — `bg-card` lifts content; borders are for nested panels and lists
+- **Sentence-case headings** — Semibold and direct; uppercase only for underline tabs and Film/Series kickers
 
 ---
 
@@ -24,7 +22,7 @@
 | --------- | ------ | -------- | ------------------ |
 | `sm`      | 32px   | `h-8`    | Compact, secondary |
 | `default` | 36px   | `h-9`    | Standard actions   |
-| `lg`      | 40px   | `h-10`   | Primary CTAs       |
+| `lg`      | 44px   | `h-11`   | Primary CTAs       |
 | `icon`    | 36px   | `size-9` | Icon-only buttons  |
 
 ### Input Sizes
@@ -36,11 +34,10 @@
 
 ### Icon Sizes
 
-| Size     | Pixels | Usage                              |
-| -------- | ------ | ---------------------------------- |
-| `size-4` | 16px   | Default (buttons, inline, list)    |
-| `size-5` | 20px   | Section headers, brand icons       |
-| `size-6` | 24px   | Page headers (with `text-primary`) |
+| Size     | Pixels | Usage                           |
+| -------- | ------ | ------------------------------- |
+| `size-4` | 16px   | Default (buttons, inline, list) |
+| `size-5` | 20px   | Brand icons, large buttons      |
 
 ### Spacing Scale (4px base)
 
@@ -55,11 +52,14 @@
 
 ### Border Radius
 
-| Class          | Usage                    |
-| -------------- | ------------------------ |
-| `rounded-sm`   | Cards, badges, inputs    |
-| `rounded-md`   | Buttons (shadcn default) |
-| `rounded-full` | Avatars, pills           |
+| Class          | Size   | Usage                                         |
+| -------------- | ------ | --------------------------------------------- |
+| `rounded-sm`   | 6px    | Buttons, badges, menu items                   |
+| `rounded-md`   | 8px    | Inputs, selects, toggles, icon tiles          |
+| `rounded-lg`   | 12px   | Posters, stills, bordered panels, menus       |
+| `rounded-xl`   | 20px   | Cards, dialogs                                |
+| `rounded-2xl`  | 24px   | Bottom sheets                                 |
+| `rounded-full` | 9999px | Avatars, genre chips, segmented tabs, tab bar |
 
 ---
 
@@ -75,27 +75,30 @@
 "text-2xl md:text-3xl"; // Section headings
 "text-3xl sm:text-4xl lg:text-5xl"; // Hero/display headings
 
-// Font weights
-"font-light"; // Headings (300)
+// Font weights (Instrument Sans)
 "font-normal"; // Body text (400)
-"font-medium"; // Emphasis, titles (500)
+"font-medium"; // Titles, buttons (500)
+"font-semibold"; // Section headings (600)
+"font-bold"; // Page and media titles (700)
 
-// Editorial label (signature pattern)
-"text-xs tracking-widest uppercase text-muted-foreground";
+// Label: sentence case. Uppercase only for line tabs and the Film/Series kicker
+"text-xs text-muted-foreground";
 
 // Backgrounds
+"bg-card"; // Raised surface, no border
 "bg-muted/30"; // Default fill
 "bg-muted/50"; // Hover state
 "bg-black/60 backdrop-blur-sm"; // Overlay badge
 
 // Borders
 "border-border/50"; // Subtle borders (50% opacity)
-"rounded-sm"; // Standard radius
+"rounded-lg"; // Panels and artwork
 
 // Text colors
 "text-foreground"; // Primary text
 "text-muted-foreground"; // Secondary text
-"text-primary"; // Accent (icons, highlights)
+"text-brand"; // Yellow accent: ratings, progress, small marks only
+"text-brand-text"; // Yellow for text; darker in light mode so it stays readable
 
 // Transitions
 "duration-200"; // Fast (micro-interactions)
@@ -113,30 +116,20 @@
 
 ```tsx
 <div className="space-y-2">
-    <div className="flex items-center gap-3">
-        <Icon className="size-6 text-primary" strokeWidth={1.5} />
-        <h1 className="text-2xl sm:text-3xl font-light">{title}</h1>
-    </div>
+    <h1 className="text-2xl sm:text-3xl font-bold">{title}</h1>
     <p className="text-sm text-muted-foreground">{description}</p>
 </div>;
 ```
 
-### Section Label (Editorial)
+### Section Heading
 
 ```tsx
-// With accent line
-<div className="flex items-center gap-4">
-  <div className="h-px w-8 bg-primary" />
-  <span className="text-xs tracking-widest uppercase text-muted-foreground">{label}</span>
-</div>
-
-// Centered divider
-<div className="flex items-center gap-4">
-  <div className="h-px flex-1 bg-border/50" />
-  <span className="text-xs tracking-widest uppercase text-muted-foreground">{label}</span>
-  <div className="h-px flex-1 bg-border/50" />
-</div>
+<SectionDivider label={label} />; // src/components/layout/section-divider.tsx
 ```
+
+### Rating
+
+A yellow star next to the number. On posters it appears with the title on hover, never as a permanent badge.
 
 ### Button Patterns
 
@@ -167,7 +160,8 @@
 ```tsx
 // Prefer this over badges
 <span className="text-xs text-muted-foreground">
-    {item1} <span className="text-border">·</span> {item2} <span className="text-border">·</span> {item3}
+    {item1} <span className="text-muted-foreground/60">·</span> {item2}{" "}
+    <span className="text-muted-foreground/60">·</span> {item3}
 </span>;
 ```
 
@@ -175,7 +169,7 @@
 
 ```tsx
 <div className="pl-3 border-l border-border/50">
-    <div className="text-xs tracking-wider uppercase text-muted-foreground mb-1">{label}</div>
+    <div className="text-xs text-muted-foreground mb-1">{label}</div>
     <div className="text-sm font-medium">{value}</div>
 </div>;
 ```
@@ -235,15 +229,12 @@
 
 ```tsx
 <section className="space-y-6">
-    <div className="flex items-center gap-4">
-        <div className="h-px w-8 bg-primary" />
-        <span className="text-xs tracking-widest uppercase text-muted-foreground">{label}</span>
-    </div>
+    <h2 className="text-lg sm:text-xl font-semibold">{label}</h2>
     <div className="grid lg:grid-cols-[1fr_auto] gap-8 items-start">
         <div className="space-y-4">
             <div className="flex items-center gap-3">
                 <Icon className="size-5" />
-                <h2 className="text-xl font-light">{title}</h2>
+                <h2 className="text-xl font-medium">{title}</h2>
             </div>
             <p className="text-sm text-muted-foreground max-w-lg">{description}</p>
         </div>
@@ -256,11 +247,11 @@
 
 ```tsx
 <div className="group cursor-pointer">
-    <div className="aspect-3/4 relative overflow-hidden bg-muted/30 rounded-sm">
+    <div className="aspect-3/4 relative overflow-hidden bg-muted/30 rounded-lg">
         <img className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-105" />
         <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         <div className="absolute inset-x-0 bottom-0 p-3 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-            <h4 className="font-light text-sm text-white">{title}</h4>
+            <h4 className="font-medium text-sm text-white">{title}</h4>
             <span className="text-xs text-white/70">{subtitle}</span>
         </div>
     </div>
@@ -270,7 +261,7 @@
 ### Horizontal Card
 
 ```tsx
-<div className="rounded-sm border border-border/50 overflow-hidden">
+<div className="rounded-lg border border-border/50 overflow-hidden">
     <div className="flex flex-col sm:flex-row">
         <div className="relative w-full sm:w-48 shrink-0 aspect-video bg-muted/30">
             <img className="object-cover w-full h-full" />
@@ -278,7 +269,7 @@
         <div className="flex-1 p-4 space-y-2">
             <h4 className="text-sm font-medium">{title}</h4>
             <span className="text-xs text-muted-foreground">
-                {meta1} <span className="text-border">·</span> {meta2}
+                {meta1} <span className="text-muted-foreground/60">·</span> {meta2}
             </span>
         </div>
     </div>
@@ -292,7 +283,7 @@
     <div className="text-sm">{title}</div>
     <div className="flex flex-col sm:flex-row sm:items-center gap-2">
         <span className="text-xs text-muted-foreground">
-            {meta1} <span className="text-border">·</span> {meta2}
+            {meta1} <span className="text-muted-foreground/60">·</span> {meta2}
         </span>
         <div className="flex gap-2 sm:ml-auto">
             <Button variant="outline" size="sm">
@@ -331,18 +322,23 @@
 
 ### shadcn/ui First (IMPORTANT)
 
-- **Always use shadcn components** for buttons, inputs, badges, cards, dialogs
+- **Always use shadcn components** when one exists: `Item` for rows, `Empty` for empty states, `Spinner` for loading, `ButtonGroup` for joined buttons, `AspectRatio` for thumbnails
+- Skeletons match the loaded size, padding and line count; nothing may shift when content arrives. Reserve late text with `min-h-[2lh]`
+- Rows of titles use `MediaSection`, or `MediaRow` for custom cards; other rows use `ScrollCarousel` with `ScrollCarouselItem`
+- Inputs and selects are borderless `bg-input` fills; don't add borders
+- Settings pages use `SettingsSection` and `SettingsRow`; phones have no header, only the floating back button (`docs/ui.md`)
+- Style is `radix-vega`; after `shadcn add --overwrite`, restore our defaults (see `docs/ui.md`)
 - **Always use standard shadcn sizes** — never create custom sizes
-- Button: `size="sm"` (h-8), `size="default"` (h-9), `size="lg"` (h-10)
+- Button: `size="sm"` (h-8), `size="default"` (h-9), `size="lg"` (h-11)
 - Input/Select: `size="sm"` (h-8), `size="default"` (h-9)
 - Icon in buttons: `size-4` (16px)
-- **You can override styles** to match editorial minimalism (colors, borders, typography) but **never change sizes or Radix primitives**
+- **You can override styles** to match this system (colors, borders, typography) but **never change sizes or Radix primitives**
 - Exception: `InputOTPSlot` is intentionally `h-14` with `text-2xl` mono digits for readable one-time codes (see `docs/ui.md`)
 
 ### Typography
 
-- Headings: `font-light` (300 weight)
-- Labels: `text-xs tracking-widest uppercase text-muted-foreground`
+- Section headings: `font-semibold`; titles: `font-medium`
+- Labels: `text-xs text-muted-foreground`, sentence case
 - Body: `text-sm` or `text-base`
 
 ### Spacing
@@ -354,29 +350,34 @@
 
 - Borders: `border-border/50` (50% opacity)
 - Backgrounds: `bg-muted/30` (default), `bg-muted/50` (hover)
-- Primary: Use sparingly for icons/highlights
+- Over artwork use `text-white`, not `text-primary`, which turns black in light mode
+- `button` (grey) is the main action; `primary` (white) is the active state; `brand` (yellow) is ratings, progress and small marks
 
 ### Borders
 
-- Always `rounded-sm` for cards, badges, inputs
-- Never use `rounded-lg` except for specific cases
+- Cards have no border; use `border-border/50` for nested panels and lists
+- Pick the radius by role from the table above
 
 ### Interactions
 
+- Press feedback is built into `Button` and `Toggle`; haptics only confirm a changed value or a press and hold (`src/components/haptics.tsx`)
+- Reduced motion is handled in `globals.css`
 - Standard: `duration-300` transitions
 - Hover: `hover:bg-muted/50` or `hover:text-foreground`
 - Selected: `ring-2 ring-primary ring-offset-1 ring-offset-background`
-- Focus: `focus-visible:ring-3 focus-visible:ring-ring/50`
+- Focus: `focus-ring`; text fields turn their border yellow (`border-ring`). No other `ring-*`
 
 ### Touch Selection
 
 - File explorer on phones (`mobile-touch:` variant): no checkboxes. Long-press selects, then taps toggle (`useTouchSelect`)
-- Selected rows there use `bg-primary/10`; partially selected ones use `bg-primary/5`
+- Selected files use `bg-brand/10`; partially selected folders use `bg-brand/5`
+- Actions sit in `SelectionBar`; file rows keep one height and show the original name
 
 ### Metadata
 
 - Prefer inline text with `·` separators over badges
 - Use Badge only for status indicators
+- No icon beside page or section titles
 
 ---
 
@@ -391,15 +392,15 @@
 
 **Typography:**
 
-- [ ] `font-light` for headings
-- [ ] `text-xs tracking-widest uppercase` for labels
+- [ ] `font-semibold` for section headings, `font-medium` for titles
+- [ ] Sentence-case labels
 - [ ] Standard text sizes (`text-xs`, `text-sm`, `text-base`)
 
 **Styling:**
 
 - [ ] `border-border/50` borders
 - [ ] `bg-muted/30` backgrounds
-- [ ] `rounded-sm` radius
+- [ ] Radius matches the role
 - [ ] No redundant overrides
 
 **Interactions:**

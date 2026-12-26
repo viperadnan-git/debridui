@@ -54,6 +54,11 @@ export const formatYear = (dateString?: string): number | null => {
     return dateString ? new Date(dateString).getFullYear() : null;
 };
 
+export const formatRuntime = (minutes: number) => {
+    const hours = Math.floor(minutes / 60);
+    return [hours && `${hours}h`, minutes % 60 && `${minutes % 60}m`].filter(Boolean).join(" ");
+};
+
 export const formatLocalizedDate = (dateString?: string): string | null => {
     if (!dateString) return null;
     return new Date(dateString).toLocaleDateString("en-US", {

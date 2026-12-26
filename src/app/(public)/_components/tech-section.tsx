@@ -15,7 +15,7 @@ export function TechSection() {
             <div className="max-w-7xl mx-auto grid md:grid-cols-2">
                 {/* Tech stack */}
                 <div className="px-6 py-12 md:py-16 md:px-12 lg:px-16 md:border-r border-border/50">
-                    <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-6">Built with</div>
+                    <div className="text-xs text-muted-foreground mb-6">Built with</div>
                     <div className="flex flex-wrap gap-6">
                         {techStack.map((tech) => (
                             <span key={tech.name} className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -33,7 +33,7 @@ export function TechSection() {
                 </div>
                 {/* CTA */}
                 <div className="px-6 py-12 md:py-16 md:px-12 lg:px-16 border-t md:border-t-0 border-border/50">
-                    <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-6">Get started</div>
+                    <div className="text-xs text-muted-foreground mb-6">Get started</div>
                     <p className="text-sm text-muted-foreground mb-6 max-w-sm leading-relaxed">
                         Free and open source. No credit card, no tracking, no compromises.
                     </p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Link2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ function LinksContent() {
     return (
         <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6 lg:space-y-8 pb-16">
             <PageHeader
-                icon={Link2}
                 title="Links"
                 description="Unlock and download files from supported hosters"
                 primaryAction={

@@ -43,7 +43,7 @@ export function ErrorScreen({ tone, title, code, description, detail, reference,
             <main className="flex flex-1 items-center px-6 py-16 md:px-10">
                 <div className="mx-auto w-full max-w-xl">
                     {code && (
-                        <p className="mb-6 text-[clamp(5rem,20vw,8.5rem)] font-light leading-none tracking-tighter tabular-nums text-foreground/90">
+                        <p className="mb-6 text-[clamp(5rem,20vw,8.5rem)] font-medium leading-none tracking-tighter tabular-nums text-foreground/90">
                             {code}
                         </p>
                     )}
@@ -72,7 +72,7 @@ export function ErrorScreen({ tone, title, code, description, detail, reference,
                         </span>
                     </div>
 
-                    <h1 className="text-2xl font-light tracking-tight sm:text-3xl">{title}</h1>
+                    <h1 className="text-2xl font-medium tracking-tight sm:text-3xl">{title}</h1>
                     {description && (
                         <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">{description}</p>
                     )}
@@ -103,7 +103,7 @@ function Reference({ value }: { value: string }) {
                 setCopied(true);
                 setTimeout(() => setCopied(false), 1500);
             }}
-            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-sm text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring">
             Reference <code className="text-foreground">{value}</code>
             {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
         </button>

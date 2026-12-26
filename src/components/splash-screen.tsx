@@ -58,9 +58,7 @@ export const SplashScreen = memo(function SplashScreen() {
                             animationDelay: "150ms",
                             animationFillMode: "backwards",
                         }}>
-                        <span className="text-xs tracking-[0.3em] uppercase text-muted-foreground font-light">
-                            Loading
-                        </span>
+                        <span className="text-xs text-muted-foreground">Loading</span>
                     </div>
 
                     {/* Animated progress dots */}

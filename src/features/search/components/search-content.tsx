@@ -8,6 +8,7 @@ import { CommandList } from "@/components/ui/command";
 import { Input } from "@/components/ui/input";
 import { useRecordSearchPick } from "@/features/search/hooks/use-search-history";
 import { useSearchLogic } from "@/features/search/hooks/use-search-logic";
+import { SEARCH_INPUT_ID, takeFocusRequest } from "@/features/search/lib/search-focus";
 import type { DebridFile } from "@/lib/debrid/types";
 import { getPosterUrl } from "@/lib/media/images";
 import type { TraktSearchResult } from "@/lib/trakt";
@@ -19,22 +20,21 @@ interface SearchContentProps {
     onClose?: () => void;
     variant?: "modal" | "page";
     className?: string;
-    autoFocus?: boolean;
 }
 
-export function SearchContent({
-    defaultQuery = "",
-    onClose,
-    variant = "modal",
-    className,
-    autoFocus = false,
-}: SearchContentProps) {
+export function SearchContent({ defaultQuery = "", onClose, variant = "modal", className }: SearchContentProps) {
     const syncQueryParam = variant === "page";
     const router = useRouter();
     const inputRef = useRef<HTMLInputElement>(null);
     const [query, setQuery] = useState(defaultQuery);
     const [debouncedQuery, setDebouncedQuery] = useState(defaultQuery);
     const { mutate: recordPick } = useRecordSearchPick();
+
+    // On phones the page opens without the keyboard, unless it was asked for
+    useEffect(() => {
+        if (variant !== "page") return;
+        if (takeFocusRequest() || window.matchMedia("(min-width: 768px)").matches) inputRef.current?.focus();
+    }, [variant]);
 
     // Debounce the query and (page variant only) mirror it to the URL's `?q=` param.
     // Uses history.replaceState directly so the global progress bar (hooked into
@@ -96,9 +96,7 @@ export function SearchContent({
                         year: media.year,
                         rating: media.rating,
                         subtitle: media.overview ?? undefined,
-                        posterUrl:
-                            getPosterUrl(media.images) ||
-                            `https://placehold.co/300x450/1a1a1a/3e3e3e?text=${encodeURIComponent(media.title)}`,
+                        posterUrl: getPosterUrl(media.images) ?? undefined,
                     },
                 });
             }
@@ -131,8 +129,7 @@ export function SearchContent({
                         placeholder="Movies, TV shows, files..."
                         value={query}
                         onValueChange={setQuery}
-                        autoFocus={autoFocus}
-                        className="w-full h-11 sm:h-12 lg:h-13 pl-10 sm:pl-11 pr-10 sm:pr-11 bg-transparent text-sm sm:text-base font-light outline-none placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                        className="w-full h-11 sm:h-12 lg:h-13 pl-10 sm:pl-11 pr-10 sm:pr-11 bg-transparent text-sm sm:text-base outline-none placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                     />
                 </div>
                 <CommandList className={cn("h-[70vh] sm:h-[75vh] overflow-y-auto", className)}>
@@ -157,7 +154,7 @@ export function SearchContent({
     return (
         <div className={cn("space-y-8", className)}>
             <form
-                className="sticky top-12 z-20 -mx-4 lg:mx-0 px-4 lg:px-0 py-3 bg-background/85 backdrop-blur-md"
+                className="sticky top-[env(safe-area-inset-top)] md:top-12 z-20 -mx-4 lg:mx-0 px-4 lg:px-0 py-3 bg-background/85 backdrop-blur-md"
                 onSubmit={(e) => {
                     e.preventDefault();
                     inputRef.current?.blur();
@@ -173,12 +170,12 @@ export function SearchContent({
                     )}
                     <Input
                         ref={inputRef}
+                        id={SEARCH_INPUT_ID}
                         type="search"
                         placeholder="Movies, TV shows, files..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        autoFocus={autoFocus}
-                        className="pl-10 pr-10 sm:pl-11 sm:pr-11 h-10 sm:h-12 lg:h-13 text-sm sm:text-base lg:text-base font-light border-border/50 bg-card/40 focus-visible:bg-card/60 focus-visible:ring-primary/20 transition-colors [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                        className="pl-10 pr-10 sm:pl-11 sm:pr-11 h-10 sm:h-12 lg:h-13 text-sm sm:text-base lg:text-base transition-colors [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                     />
                     {query !== "" && (
                         <button
@@ -188,7 +185,7 @@ export function SearchContent({
                                 setQuery("");
                                 inputRef.current?.focus();
                             }}
-                            className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 size-6 sm:size-7 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer">
+                            className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 size-6 sm:size-7 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors cursor-pointer">
                             <X className="size-4" />
                         </button>
                     )}

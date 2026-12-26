@@ -64,7 +64,7 @@ export const Dropzone = ({
                 className={cn(
                     "relative flex w-full flex-col items-center justify-center gap-2 rounded-sm border-3 border-dashed border-border/50 bg-transparent p-8 text-center outline-none transition-colors duration-300",
                     "hover:border-border hover:bg-muted/30",
-                    "focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:border-ring",
+                    "focus-ring",
                     "disabled:pointer-events-none disabled:opacity-50",
                     isDragActive && "border-primary/60 bg-primary/5",
                     className

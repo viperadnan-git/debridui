@@ -40,10 +40,12 @@ export function FileListRow({ file, autoExpand = false }: FileListRowProps) {
                 isExpanded={isExpanded}
                 onToggleSelect={handleSelectFile}
                 onToggleExpand={() => setIsExpanded((expanded) => !expanded)}
-                className="[content-visibility:auto] [contain-intrinsic-size:auto_56px]"
+                className="[content-visibility:auto] [contain-intrinsic-size:auto_38px]"
             />
             {isExpanded && (
-                <div id={`files-${file.id}`} className="border-b border-border/50 bg-muted/10">
+                <div
+                    id={`files-${file.id}`}
+                    className="border-b border-border/50 animate-in bg-card duration-200 fade-in-0">
                     <ExpandedRow file={file} />
                 </div>
             )}

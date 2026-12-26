@@ -1,0 +1,61 @@
+"use client";
+
+import { ExternalLink } from "lucide-react";
+import { useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
+import { useSaveUserSettings } from "@/features/settings/hooks/use-user-settings";
+import { useSettingsStore } from "@/stores/settings";
+import { SettingsPage, SettingsSection } from "../_components/settings-list";
+
+export default function TmdbPage() {
+    const set = useSettingsStore((s) => s.set);
+    const tmdbApiKey = useSettingsStore((s) => s.settings.tmdbApiKey);
+    const { mutate: saveSettings, status } = useSaveUserSettings();
+    const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
+
+    const handleChange = (value: string) => {
+        set("tmdbApiKey", value);
+        if (debounceRef.current) clearTimeout(debounceRef.current);
+        debounceRef.current = setTimeout(() => saveSettings({ tmdb_api_key: value }), 500);
+    };
+
+    return (
+        <SettingsPage title="TMDB">
+            <SettingsSection
+                title="API key"
+                description="Adds episode groups and richer series details, which helps most with anime. The key is free.">
+                <div className="space-y-3 p-4">
+                    <Label htmlFor="tmdb-api-key" className="sr-only">
+                        TMDB API key
+                    </Label>
+                    <PasswordInput
+                        id="tmdb-api-key"
+                        placeholder="Paste your TMDB API key"
+                        autoComplete="off"
+                        value={tmdbApiKey}
+                        onChange={(e) => handleChange(e.target.value)}
+                    />
+                    <div className="flex items-center justify-between gap-4">
+                        <Button variant="outline" size="sm" asChild>
+                            <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">
+                                Get a key
+                                <ExternalLink />
+                            </a>
+                        </Button>
+                        <p aria-live="polite" className="text-right text-xs text-muted-foreground">
+                            {status === "pending" && "Saving..."}
+                            {status === "success" && "Saved"}
+                            {status === "error" && (
+                                <span className="text-destructive">
+                                    Not saved. Check your connection and try again.
+                                </span>
+                            )}
+                        </p>
+                    </div>
+                </div>
+            </SettingsSection>
+        </SettingsPage>
+    );
+}

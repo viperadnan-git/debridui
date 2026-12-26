@@ -30,7 +30,7 @@ function SearchItemWrapperComponent<T>({
     }, [data, onSelect]);
 
     const rowClasses =
-        "group/row flex items-center gap-3 sm:gap-4 px-4 lg:px-5 py-3.5 lg:py-4 rounded-none hover:bg-muted/30 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-primary/50 data-[selected=true]:bg-muted/50 data-[selected=true]:ring-1 data-[selected=true]:ring-inset data-[selected=true]:ring-primary/50 transition-colors";
+        "group/row flex items-center gap-3 sm:gap-4 px-4 lg:px-5 py-3.5 lg:py-4 rounded-none hover:bg-muted/30 outline-none focus-visible:bg-muted/50 data-[selected=true]:bg-muted/50 transition-colors";
 
     if (variant === "modal") {
         return (

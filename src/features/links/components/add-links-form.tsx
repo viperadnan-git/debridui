@@ -72,30 +72,26 @@ export function AddLinksForm() {
     return (
         <section
             aria-label="Add Links"
-            className="relative max-sm:-mx-4 sm:rounded-sm sm:border sm:border-border/50 sm:bg-background">
+            className="relative max-sm:-mx-4 sm:rounded-lg sm:border sm:border-border/50 sm:bg-background">
             {/* Editorial label — pinned to top border on sm+ (fieldset legend style) */}
             <div className="hidden sm:flex absolute -top-2.5 left-5 items-center gap-2 px-2 bg-background">
                 <Plus className="size-3.5 text-primary" strokeWidth={1.5} />
-                <span className="text-[11px] tracking-widest uppercase text-muted-foreground font-light">
-                    Add Links
-                </span>
+                <span className="text-xs text-muted-foreground">Add Links</span>
             </div>
 
             <div className="px-4 py-3 sm:px-6 sm:py-5 sm:pt-6 space-y-3 sm:space-y-4">
                 {/* Inline editorial label — mobile only */}
                 <div className="flex items-center gap-3 sm:hidden">
                     <Plus className="size-4 text-primary" strokeWidth={1.5} />
-                    <span className="text-xs tracking-widest uppercase text-muted-foreground font-light">
-                        Add Links
-                    </span>
+                    <span className="text-xs text-muted-foreground">Add Links</span>
                     <div className="h-px flex-1 bg-border/50" />
                 </div>
 
                 {/* Composite input region */}
                 <div
                     className={cn(
-                        "relative rounded-sm border border-border/50 bg-muted/20 transition-colors duration-200",
-                        "focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/20"
+                        "relative rounded-md border border-transparent bg-input transition-colors duration-200",
+                        "focus-within:border-ring"
                     )}>
                     <Textarea
                         placeholder="Paste hoster links &mdash; one per line"
@@ -146,7 +142,7 @@ export function AddLinksForm() {
                                 onClick={handleSave}
                                 disabled={isBusy || linkCount === 0}
                                 className={cn(
-                                    "inline-flex items-center gap-1.5 h-8 px-2 -mx-2 rounded-sm cursor-pointer",
+                                    "inline-flex items-center gap-1.5 h-8 px-2 -mx-2 rounded-md cursor-pointer",
                                     "text-foreground hover:bg-muted/40 active:bg-muted/50 transition-colors",
                                     "disabled:opacity-50 disabled:pointer-events-none disabled:cursor-not-allowed"
                                 )}>
@@ -155,13 +151,13 @@ export function AddLinksForm() {
                                 ) : (
                                     <Save className="size-3.5" strokeWidth={1.5} />
                                 )}
-                                <span className="font-light">{isSaving ? "Saving…" : "Save for later"}</span>
+                                <span>{isSaving ? "Saving…" : "Save for later"}</span>
                             </button>
                         ) : (
-                            <span className="font-light">Supported hosters only</span>
+                            <span>Supported hosters only</span>
                         )}
                         <span className="text-border hidden sm:inline">·</span>
-                        <span className="hidden sm:inline font-light">
+                        <span className="hidden sm:inline">
                             {linkCount > 0 ? `${linkCount} link${linkCount === 1 ? "" : "s"} ready` : "one per line"}
                         </span>
                     </div>

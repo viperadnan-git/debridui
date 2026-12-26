@@ -22,7 +22,7 @@ export const PersonHeader = memo(function PersonHeader({
         return (
             <div className="relative">
                 {/* Backdrop skeleton */}
-                <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-6">
+                <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-(--page-top)">
                     <Skeleton className="w-full h-full rounded-none" />
                 </div>
                 {/* Content */}
@@ -30,7 +30,7 @@ export const PersonHeader = memo(function PersonHeader({
                     <div className="grid md:grid-cols-[180px_1fr] lg:grid-cols-[240px_1fr] gap-6 md:gap-8">
                         {/* Headshot skeleton */}
                         <div className="space-y-4">
-                            <Skeleton className="max-md:max-w-[45vw] aspect-2/3 rounded-sm" />
+                            <Skeleton className="max-md:max-w-[45vw] aspect-2/3 rounded-lg" />
                         </div>
                         {/* Info skeleton */}
                         <div className="space-y-6">
@@ -79,7 +79,7 @@ export const PersonHeader = memo(function PersonHeader({
             {/* Backdrop - Image or Gradient Fallback */}
             {fanartUrl ? (
                 <>
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-6">
+                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-(--page-top)">
                         <img
                             src={fanartUrl}
                             alt=""
@@ -88,12 +88,12 @@ export const PersonHeader = memo(function PersonHeader({
                             decoding="async"
                         />
                     </div>
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-t from-background via-background/60 to-transparent -mt-6" />
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-r from-background/80 via-transparent to-background/80 -mt-6" />
+                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-t from-background via-background/60 to-transparent -mt-(--page-top)" />
+                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-r from-background/80 via-transparent to-background/80 -mt-(--page-top)" />
                 </>
             ) : headshotUrl ? (
                 <>
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-6">
+                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-(--page-top)">
                         <img
                             src={headshotUrl}
                             alt=""
@@ -102,17 +102,20 @@ export const PersonHeader = memo(function PersonHeader({
                             decoding="async"
                         />
                     </div>
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-t from-background via-background/70 to-background/40 -mt-6" />
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-r from-background/70 via-transparent to-background/70 -mt-6" />
+                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-t from-background via-background/70 to-background/40 -mt-(--page-top)" />
+                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-r from-background/70 via-transparent to-background/70 -mt-(--page-top)" />
                 </>
             ) : null}
 
             {/* Content */}
-            <div className={fanartUrl || headshotUrl ? "relative pt-[12vh] sm:pt-[20vh] md:pt-[30vh] pb-8" : "pb-8"}>
+            <div
+                className={
+                    fanartUrl || headshotUrl ? "relative pt-[12vh] sm:pt-[20vh] md:pt-[30vh] pb-8" : "max-md:pt-10 pb-8"
+                }>
                 <div className="grid md:grid-cols-[180px_1fr] lg:grid-cols-[240px_1fr] gap-6 md:gap-8">
                     {/* Headshot Column */}
                     <div className="space-y-4">
-                        <div className="max-md:max-w-[45vw] aspect-2/3 overflow-hidden rounded-sm bg-muted/50">
+                        <div className="max-md:max-w-[45vw] aspect-2/3 overflow-hidden rounded-lg bg-muted/50">
                             {headshotUrl ? (
                                 <img
                                     src={headshotUrl}
@@ -133,10 +136,10 @@ export const PersonHeader = memo(function PersonHeader({
                     <div className="space-y-6">
                         {/* Name & Department */}
                         <div className="space-y-3">
-                            <div className="text-xs tracking-widest uppercase text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                                 {person.known_for_department || "Person"}
                             </div>
-                            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-light leading-tight">{person.name}</h1>
+                            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-tight">{person.name}</h1>
                         </div>
 
                         {/* Metadata Line */}
@@ -152,7 +155,7 @@ export const PersonHeader = memo(function PersonHeader({
                             )}
                             {person.birthplace && (
                                 <>
-                                    <span className="text-border">·</span>
+                                    <span className="text-muted-foreground/60">·</span>
                                     <span className="flex items-center gap-1.5">
                                         <MapPin className="size-4 text-primary/70" />
                                         <span>{person.birthplace}</span>
@@ -161,7 +164,7 @@ export const PersonHeader = memo(function PersonHeader({
                             )}
                             {person.death && (
                                 <>
-                                    <span className="text-border">·</span>
+                                    <span className="text-muted-foreground/60">·</span>
                                     <span className="flex items-center gap-1.5">
                                         <Skull className="size-4 text-muted-foreground/70" />
                                         <span>{formatLocalizedDate(person.death)}</span>

@@ -1,21 +1,15 @@
-# Editorial Minimalism Design System
+# Cinema Design System
 
-A comprehensive design system for building refined, modern interfaces with an editorial aesthetic.
+Design system for DebridUI: a dark, artwork-led streaming interface.
 
 ---
 
 ## Design Philosophy
 
-**Aesthetic Direction: Editorial Minimalism**
-
-This design system follows an editorial minimalist language inspired by high-end magazine layouts and contemporary publishing design. The interface prioritizes:
-
-- **Restraint over excess** — Every element earns its place
-- **Typography as hierarchy** — Text styling communicates structure
-- **Negative space as design** — Generous breathing room between elements
-- **Subtle over loud** — Muted colors, thin borders, gentle transitions
-
-This aesthetic creates a refined, professional experience that feels premium without being ostentatious.
+- **Artwork first** — True black page, so posters and backdrops carry the colour
+- **Grey acts, white selects, yellow informs** — `button` fills the main action; `primary` marks active navigation and selection; `brand` marks ratings, progress and film/series
+- **Surfaces, not outlines** — `bg-card` lifts content; borders are for nested panels and lists
+- **Sentence-case headings** — Semibold and direct; uppercase only for underline tabs and Film/Series kickers
 
 ---
 
@@ -33,7 +27,7 @@ Before diving into specifics, follow these core principles to maintain consisten
 // ✓ CORRECT - Use standard sizes
 <Button size="sm">Small</Button>      // h-8 (32px)
 <Button size="default">Default</Button> // h-9 (36px)
-<Button size="lg">Large</Button>      // h-10 (40px)
+<Button size="lg">Large</Button>      // h-11 (44px)
 <Input />                              // h-9 (36px)
 
 // ✗ WRONG - Don't create custom sizes
@@ -56,7 +50,7 @@ Always search existing components before creating new ones:
 
 Placement rules: [project-structure.md](./project-structure.md).
 
-**IMPORTANT:** Before implementing any new UI, read the existing `src/components/ui/` files. All shadcn components have been pre-styled with the editorial minimalist aesthetic — `rounded-sm`, `border-border/50`, `font-light`, `duration-300`, etc. are already baked in. Don't add redundant class overrides.
+**IMPORTANT:** Before implementing any new UI, read the existing `src/components/ui/` files. All shadcn components have been pre-styled: colors, radius, weight and transitions are already baked in. Don't add redundant class overrides.
 
 ### 2. Compose, Don't Duplicate
 
@@ -78,11 +72,7 @@ If markup appears 3+ times, extract it into a component:
 
 ```tsx
 // This pattern → extract to SectionDivider
-<div className="flex items-center gap-4">
-    <div className="h-px flex-1 bg-border/50" />
-    <span className="text-xs tracking-widest uppercase text-muted-foreground">{label}</span>
-    <div className="h-px flex-1 bg-border/50" />
-</div>;
+<h2 className="text-lg sm:text-xl font-semibold">{label}</h2>;
 ```
 
 ### 4. Extend, Don't Modify
@@ -101,7 +91,7 @@ Use `className` and `variant` props to customize, not source changes:
 Use design tokens consistently:
 
 - Colors: `text-muted-foreground`, `bg-muted/30`, `border-border/50`
-- Typography: `text-xs tracking-widest uppercase` for labels
+- Typography: `text-lg font-semibold` for section headings, `text-xs text-muted-foreground` for labels
 - Spacing: Multiples of 4px (`gap-4`, `p-6`, `py-12`)
 
 ### 6. Place Components Correctly
@@ -118,26 +108,26 @@ See [project-structure.md](./project-structure.md#where-does-this-go) for the fu
 
 ## Pre-Styled shadcn/ui Components
 
-All base UI primitives in `src/components/ui/` have been customized for the editorial minimalist aesthetic. **Always build upon these components** — they include the design system tokens so you don't need to re-apply them.
+The style is `radix-vega` (`components.json`), with controls and menus following `radix-luma` fills and spacing at our own radii. `bunx shadcn add <name> --overwrite` replaces our styling, so diff the result, restore the defaults below, and import `cn` from `@/lib/utils` instead of adding the `cn` package.
+
+All base UI primitives in `src/components/ui/` have been customized for this design system. **Always build upon these components** — they include the design system tokens so you don't need to re-apply them.
 
 ### What's Already Baked In
 
-| Component        | Pre-styled Defaults                                                                                                                |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Button**       | `rounded-sm`, `duration-300`, `border-border/50` (outline), `hover:bg-muted/50` (ghost), sizes: sm=`h-8`, default=`h-9`, lg=`h-10` |
-| **Input**        | `rounded-sm`, `border-border/50`, `duration-300`, `h-9`, focus ring styling                                                        |
-| **Badge**        | `rounded-sm`, `text-xs`, `px-2.5 py-0.5`, `tracking-wide`, default variant=`outline` with `border-border/50`                       |
-| **Card**         | `rounded-sm`, `border-border/50`, `font-light` title                                                                               |
-| **Dialog**       | `rounded-sm`, `border-border/50`, `font-light` title, backdrop blur                                                                |
-| **Sheet**        | `border-border/50`, `font-light` title, `duration-300` animations                                                                  |
-| **Select**       | `rounded-sm`, `border-border/50`, `duration-300`, `hover:bg-muted/50` items                                                        |
-| **DropdownMenu** | `rounded-sm`, `border-border/50`, `duration-200` items, `hover:bg-muted/50`                                                        |
-| **Checkbox**     | `rounded-sm`, `border-border/50`, `duration-300`                                                                                   |
-| **Separator**    | `bg-border/50`                                                                                                                     |
-| **Skeleton**     | `rounded-sm`, `bg-muted/50`                                                                                                        |
-| **Tooltip**      | `rounded-sm`                                                                                                                       |
-| **Alert**        | `rounded-sm`, `border-border/50`                                                                                                   |
-| **Command**      | `rounded-sm`, `border-border/50` (input), `duration-200` items                                                                     |
+| Component         | Pre-styled Defaults                                                                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Button**        | `rounded-sm`; `default` grey (`bg-button`), `secondary` translucent grey so artwork shows through, `outline` transparent with a border, filling softly on hover. Filled buttons dim on hover, never brighten; all shrink slightly on press |
+| **Input, Select** | `rounded-md`, translucent `bg-input` with no border, so they lift off the page and off cards alike; yellow border on focus; `h-9`. Don't add borders                                                                                       |
+| **Badge**         | `rounded-sm`; `outline` by default, `brand` for ratings                                                                                                                                                                                    |
+| **Card**          | `rounded-xl bg-card`, no border, semibold title                                                                                                                                                                                            |
+| **Dialog**        | `rounded-xl bg-popover`, `bg-black/60` backdrop                                                                                                                                                                                            |
+| **Sheet, Drawer** | `bg-popover`, `rounded-t-2xl` from the bottom                                                                                                                                                                                              |
+| **Menus**         | `rounded-lg bg-popover` with `p-1.5`; `rounded-sm` medium-weight items, `focus:bg-accent`                                                                                                                                                  |
+| **Tabs**          | `default` is a pill segment with a `primary` thumb; `line` is uppercase and underlined                                                                                                                                                     |
+| **Switch**        | Wide pill thumb                                                                                                                                                                                                                            |
+| **Item**          | Title and description truncate; pass `whitespace-normal` to wrap                                                                                                                                                                           |
+| **Collapsible**   | Content animates open and closed                                                                                                                                                                                                           |
+| **Skeleton**      | `rounded-md bg-muted/50`                                                                                                                                                                                                                   |
 
 ### Usage Guidelines
 
@@ -183,7 +173,7 @@ Before creating any UI:
 | --------- | --------- | ------ | -------- | ------------------ |
 | Button    | `sm`      | 32px   | `h-8`    | Compact, secondary |
 | Button    | `default` | 36px   | `h-9`    | Standard actions   |
-| Button    | `lg`      | 40px   | `h-10`   | Primary CTAs       |
+| Button    | `lg`      | 44px   | `h-11`   | Primary CTAs       |
 | Button    | `icon`    | 36px   | `size-9` | Icon-only buttons  |
 | Input     | `sm`      | 32px   | `h-8`    | Compact forms      |
 | Input     | `default` | 36px   | `h-9`    | Standard forms     |
@@ -227,14 +217,14 @@ Before creating any UI:
 
 ### Border Radius
 
-| Class          | Size   | Usage                    |
-| -------------- | ------ | ------------------------ |
-| `rounded-sm`   | 2px    | Cards, badges, inputs    |
-| `rounded-md`   | 6px    | Buttons (shadcn default) |
-| `rounded-lg`   | 8px    | Large containers         |
-| `rounded-full` | 9999px | Avatars, pills           |
-
-**Editorial Minimalism Rule:** Use `rounded-sm` for most elements. Avoid `rounded-lg` except for specific cases.
+| Class          | Size   | Usage                                         |
+| -------------- | ------ | --------------------------------------------- |
+| `rounded-sm`   | 6px    | Buttons, badges, menu items                   |
+| `rounded-md`   | 8px    | Inputs, selects, toggles, icon tiles          |
+| `rounded-lg`   | 12px   | Posters, stills, bordered panels, menus       |
+| `rounded-xl`   | 20px   | Cards, dialogs                                |
+| `rounded-2xl`  | 24px   | Bottom sheets                                 |
+| `rounded-full` | 9999px | Avatars, genre chips, segmented tabs, tab bar |
 
 ---
 
@@ -246,18 +236,20 @@ This design system uses OKLCH color space for perceptually uniform colors with C
 
 #### Semantic Colors
 
-| Token                      | Light Mode                 | Dark Mode                  | Usage                             |
-| -------------------------- | -------------------------- | -------------------------- | --------------------------------- |
-| `--background`             | `oklch(0.992 0 0)`         | `oklch(0.199 0 0)`         | Page background                   |
-| `--foreground`             | `oklch(0.204 0 0)`         | `oklch(0.947 0 0)`         | Primary text                      |
-| `--card`                   | `oklch(0.963 0 0)`         | `oklch(0.255 0 0)`         | Card backgrounds                  |
-| `--muted`                  | `oklch(0.93 0 0)`          | `oklch(0.3 0 0)`           | Muted backgrounds                 |
-| `--muted-foreground`       | `oklch(0.541 0 0)`         | `oklch(0.706 0 0)`         | Secondary text                    |
-| `--border`                 | `oklch(0.891 0 0)`         | `oklch(0.364 0 0)`         | Borders, dividers                 |
-| `--primary`                | `oklch(0.87 0.156 89.2)`   | `oklch(0.87 0.156 89.2)`   | Primary actions, accents          |
-| `--secondary`              | `oklch(0.641 0.133 157.6)` | `oklch(0.641 0.133 157.6)` | Secondary accents                 |
-| `--destructive`            | `oklch(0.625 0.193 22.9)`  | `oklch(0.625 0.193 22.9)`  | Error states, destructive actions |
-| `--destructive-foreground` | `oklch(0.969 0 0)`         | `oklch(0.969 0 0)`         | Text on destructive backgrounds   |
+Values live in `src/app/globals.css`.
+
+| Token         | Light      | Dark    | Usage                                         |
+| ------------- | ---------- | ------- | --------------------------------------------- |
+| `background`  | Cool grey  | Black   | Page                                          |
+| `card`        | White      | #1d1d1d | Raised surfaces, mobile tab bar               |
+| `button`      | Near black | #4d4d4d | Main action                                   |
+| `primary`     | Near black | White   | Active navigation, selection                  |
+| `brand`       | Yellow     | Yellow  | Ratings, progress, film/series marks          |
+| `brand-text`  | Dark gold  | Yellow  | Yellow text                                   |
+| `secondary`   | Pale grey  | #2c2c2c | Secondary buttons                             |
+| `accent`      | Pale grey  | #333333 | Hover and focus fills                         |
+| `muted`       | Grey       | #3c3c3c | Usually with opacity: `/30` fill, `/50` hover |
+| `destructive` | Red        | Red     | Errors, destructive actions                   |
 
 #### Opacity Conventions
 
@@ -278,78 +270,38 @@ text-muted-foreground/* Dedicated muted color */
 
 #### Primary Color Accents
 
-Use `primary` color sparingly to add visual interest and break the monotony of neutral tones:
-
-```css
-/* Icon accents — page headers, feature highlights */
-text-primary         /* Icons alongside headings */
-
-/* Subtle backgrounds — tags, indicators */
-bg-primary/10        /* Very subtle primary tint */
-bg-primary/20        /* Slightly more visible tint */
-
-/* Accent borders — selected states, highlights */
-border-primary/50    /* Subtle primary border */
-ring-primary         /* Selection rings */
-```
-
-**When to use primary accents:**
-
-- Page header icons (creates visual hierarchy)
-- Selected/active state indicators
-- Feature highlights and call-to-action elements
-- Interactive element focus states
-
-**When NOT to use:**
-
-- Body text or descriptions
-- Decorative borders (use `border-border/50` instead)
-- Background fills for large areas
+- `button` is the one main action; `primary` is active navigation and selection. A white button outshines the artwork, so don't use `bg-primary` for one
+- `brand` is the only accent colour: `bg-brand` for progress bars, `text-brand` for small marks
+- Never use `brand` for buttons, headings or body text; yellow text is unreadable on light backgrounds
 
 #### Accessibility
 
 - All text meets WCAG 2.1 AA contrast requirements (4.5:1 for normal text, 3:1 for large text)
 - Interactive elements maintain 3:1 contrast against backgrounds
-- Focus states use `ring` color with visible outlines
+- Keyboard focus uses the `focus-ring` utility, a 2px yellow outline (`--ring`, dark gold in light mode); text fields turn their border yellow instead, never both. No decorative `ring-*` on surfaces, menus or icons
 
 ### 1.2 Typography
 
 #### Font Stack
 
-```css
---font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
---font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-```
+Instrument Sans, self-hosted through `next/font` in `src/app/layout.tsx`. Monospace uses the system stack.
 
 #### Type Scale
 
-| Name      | Size                     | Weight              | Tracking                              | Usage                                        |
-| --------- | ------------------------ | ------------------- | ------------------------------------- | -------------------------------------------- |
-| Display   | `text-3xl` to `text-5xl` | `font-light` (300)  | Default                               | Hero titles, page headers                    |
-| Heading 1 | `text-2xl` to `text-3xl` | `font-light` (300)  | Default                               | Section titles                               |
-| Heading 2 | `text-xl` to `text-2xl`  | `font-light` (300)  | Default                               | Subsection titles                            |
-| Heading 3 | `text-lg`                | `font-medium` (500) | Default                               | Card titles, list headers                    |
-| Body      | `text-sm` to `text-base` | `font-normal` (400) | Default                               | Paragraphs, descriptions                     |
-| Caption   | `text-xs`                | `font-normal` (400) | Default                               | Metadata, timestamps, captions               |
-| Label     | `text-xs`                | `font-medium` (500) | `tracking-wider` to `tracking-widest` | Editorial labels (with tracking + uppercase) |
+| Name      | Size                     | Weight                | Tracking | Usage                        |
+| --------- | ------------------------ | --------------------- | -------- | ---------------------------- |
+| Display   | `text-3xl` to `text-5xl` | `font-bold` (700)     | Default  | Hero titles, page headers    |
+| Heading 1 | `text-xl` to `text-2xl`  | `font-semibold` (600) | Default  | Page sections                |
+| Heading 2 | `text-lg` to `text-xl`   | `font-semibold` (600) | Default  | Rows and settings sections   |
+| Heading 3 | `text-sm` to `text-base` | `font-medium` (500)   | Default  | Card titles, list items      |
+| Body      | `text-sm` to `text-base` | `font-normal` (400)   | Default  | Paragraphs, descriptions     |
+| Caption   | `text-xs`                | `font-normal` (400)   | Default  | Metadata, labels, timestamps |
 
 **Important**: Always use standard Tailwind text sizes (`text-xs`, `text-sm`, `text-base`, `text-lg`, etc.). Never use custom arbitrary values like `text-xs` or `text-xs`.
 
-#### Editorial Label Pattern
+#### Labels
 
-The signature design element — ultra-wide letter-spacing for labels:
-
-```tsx
-// Section divider label
-<span className="text-xs tracking-widest uppercase text-muted-foreground">
-  Section Name
-</span>
-
-// Category label
-<span className="text-xs tracking-wider uppercase text-muted-foreground">
-  01
-</span>
-```
+Labels are plain `text-xs text-muted-foreground` in sentence case. Uppercase with `tracking-wider` is reserved for the `line` tabs and the Film/Series kicker.
 
 #### Line Heights
 
@@ -418,32 +370,17 @@ Standardized icon sizes ensure visual consistency across the interface:
 
 ### 1.5 Border Radii
 
-This design system uses minimal border radii for a sharp, editorial aesthetic:
-
-```css
---radius: 0rem /* Base radius — sharp corners */ rounded-sm /* 0.125rem — Subtle rounding for cards, badges */
-    rounded-md /* 0.375rem — Buttons, inputs */ rounded-lg /* 0.5rem — Larger containers, screenshots */;
-```
+See [Border Radius](#border-radius). Nest smaller radii inside larger ones: a `rounded-md` input in a `rounded-xl` card.
 
 ### 1.6 Shadows & Elevation
 
-Shadows are subtle and increase opacity in dark mode:
-
-```css
-/* Light mode */
---shadow-xs: 0px 4px 10px 0px hsl(0, 0, 0 / 0.05);
---shadow-sm: 0px 4px 10px 0px hsl(0, 0, 0 / 0.1), 0px 1px 2px -1px hsl(0, 0, 0 / 0.1);
-
-/* Dark mode — stronger shadows for depth */
---shadow-xs: 0px 8px 20px 0px hsl(0, 0, 0 / 0.25);
---shadow-sm: 0px 8px 20px 0px hsl(0, 0, 0 / 0.5), 0px 1px 2px -1px hsl(0, 0, 0 / 0.5);
-```
+Elevation comes from surface colour. Shadows (`shadow-md` and up) are only for floating layers such as menus and the selection bar.
 
 ---
 
 ## 2. Component Creation Guide
 
-This section provides a systematic approach for creating any new component in the editorial minimalism style.
+This section provides a systematic approach for creating any new component in this system.
 
 ### 2.1 Decision Flow
 
@@ -459,8 +396,8 @@ Before writing code, answer these questions:
    → No: Continue to step 3
 
 3. What type of component is it?
-   → Container (section, card, list) → Use editorial section pattern
-   → Interactive (button, link, form) → Use shadcn primitives + editorial tokens
+   → Container (section, card, list) → Use section pattern
+   → Interactive (button, link, form) → Use shadcn primitives + design tokens
    → Display (stat, badge, label) → Use inline patterns
    → Image card (thumbnail, vertical) → Use card patterns with hover states
 ```
@@ -473,19 +410,19 @@ Every component in this system is built from these atomic pieces:
 
 ```tsx
 // Hero/Display heading
-"text-3xl sm:text-4xl lg:text-5xl font-light";
+"text-3xl sm:text-4xl lg:text-5xl font-bold";
 
 // Section heading
-"text-2xl md:text-3xl font-light";
+"text-xl sm:text-2xl font-semibold";
 
 // Subsection heading
-"text-xl font-light";
+"text-xl font-medium";
 
 // Card/Item title
 "text-sm font-medium";
 
-// Editorial label (signature element)
-"text-xs tracking-widest uppercase text-muted-foreground";
+// Label
+"text-xs text-muted-foreground";
 
 // Body/Description text
 "text-sm text-muted-foreground";
@@ -525,7 +462,7 @@ Every component in this system is built from these atomic pieces:
 "bg-black/60 backdrop-blur-sm"; // Overlay badge
 
 // Radius
-"rounded-sm"; // Standard (2px)
+"rounded-lg"; // Panels and artwork
 ```
 
 **Interactive Atoms:**
@@ -549,22 +486,19 @@ Every component in this system is built from these atomic pieces:
 
 Use these templates as starting points for common section types:
 
-**Template A: Editorial Section (content + action)**
+**Template A: Section (content + action)**
 
 ```tsx
 <section className="space-y-6">
-    {/* Label with accent line */}
-    <div className="flex items-center gap-4">
-        <div className="h-px w-8 bg-primary" />
-        <span className="text-xs tracking-widest uppercase text-muted-foreground">{sectionLabel}</span>
-    </div>
+    {/* Section heading */}
+    <h2 className="text-lg sm:text-xl font-semibold">{sectionLabel}</h2>
 
     {/* Asymmetric content layout */}
     <div className="grid lg:grid-cols-[1fr_auto] gap-8 items-start">
         <div className="space-y-4">
             <div className="flex items-center gap-3">
                 <Icon className="size-5" />
-                <h2 className="text-xl font-light">{title}</h2>
+                <h2 className="text-xl font-medium">{title}</h2>
             </div>
             <p className="text-sm text-muted-foreground max-w-lg">{description}</p>
             {/* Optional: feature list, metadata, etc. */}
@@ -578,14 +512,14 @@ Use these templates as starting points for common section types:
 
 ```tsx
 <section className="space-y-4">
-    <h3 className="text-xs tracking-widest uppercase text-muted-foreground">{sectionLabel}</h3>
+    <h3 className="text-lg font-semibold">{sectionLabel}</h3>
 
-    <div className="border border-border/50 rounded-sm overflow-hidden divide-y divide-border/50">
+    <div className="border border-border/50 rounded-lg overflow-hidden divide-y divide-border/50">
         {items.map((item) => (
             <div key={item.id} className="px-4 py-3 hover:bg-muted/30 transition-colors">
                 <div className="text-sm">{item.title}</div>
                 <div className="text-xs text-muted-foreground">
-                    {item.meta1} <span className="text-border">·</span> {item.meta2}
+                    {item.meta1} <span className="text-muted-foreground/60">·</span> {item.meta2}
                 </div>
             </div>
         ))}
@@ -598,7 +532,7 @@ Use these templates as starting points for common section types:
 ```tsx
 <section className="space-y-4">
     <div className="flex items-center justify-between">
-        <h3 className="text-xs tracking-widest uppercase text-muted-foreground">{sectionLabel}</h3>
+        <h3 className="text-lg font-semibold">{sectionLabel}</h3>
         {viewAllLink && (
             <Link className="text-xs text-muted-foreground hover:text-foreground transition-colors">View All</Link>
         )}
@@ -616,12 +550,12 @@ Use these templates as starting points for common section types:
 
 ```tsx
 <section className="space-y-4">
-    <h3 className="text-xs tracking-widest uppercase text-muted-foreground">{sectionLabel}</h3>
+    <h3 className="text-lg font-semibold">{sectionLabel}</h3>
 
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
         {stats.map((stat) => (
             <div key={stat.label} className="pl-3 border-l border-border/50">
-                <div className="text-xs tracking-wider uppercase text-muted-foreground mb-1">{stat.label}</div>
+                <div className="text-xs text-muted-foreground mb-1">{stat.label}</div>
                 <div className="text-sm font-medium">{stat.value}</div>
             </div>
         ))}
@@ -635,11 +569,11 @@ Use these templates as starting points for common section types:
 
 ```tsx
 <div className="group cursor-pointer">
-    <div className="aspect-2/3 relative overflow-hidden bg-muted/30 rounded-sm">
+    <div className="aspect-2/3 relative overflow-hidden bg-muted/30 rounded-lg">
         <img className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-hover" />
 
         {/* Optional: rank/label badge */}
-        <span className="absolute top-2 left-2 text-xs font-medium tracking-wider text-white/90 bg-black/60 backdrop-blur-sm px-2 py-1 rounded-sm">
+        <span className="absolute top-2 left-2 text-xs font-medium tabular-nums text-white/90 bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-sm">
             {label}
         </span>
 
@@ -648,7 +582,7 @@ Use these templates as starting points for common section types:
 
         {/* Content revealed on hover */}
         <div className="absolute inset-x-0 bottom-0 p-3 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-            <h4 className="font-light text-sm text-white">{title}</h4>
+            <h4 className="font-medium text-sm text-white">{title}</h4>
             <span className="text-xs text-white/70">{subtitle}</span>
         </div>
     </div>
@@ -658,7 +592,7 @@ Use these templates as starting points for common section types:
 **Horizontal Card (thumbnail + content)**
 
 ```tsx
-<div className="rounded-sm border border-border/50 overflow-hidden">
+<div className="rounded-lg border border-border/50 overflow-hidden">
     <div className="flex flex-col sm:flex-row">
         {/* Thumbnail */}
         <div className="relative w-full sm:w-48 shrink-0 aspect-video bg-muted/30">
@@ -669,7 +603,7 @@ Use these templates as starting points for common section types:
         <div className="flex-1 p-4 space-y-2">
             <h4 className="text-sm font-medium">{title}</h4>
             <span className="text-xs text-muted-foreground">
-                {meta1} <span className="text-border">·</span> {meta2}
+                {meta1} <span className="text-muted-foreground/60">·</span> {meta2}
             </span>
             {description && <p className="text-xs text-muted-foreground line-clamp-2">{description}</p>}
         </div>
@@ -680,7 +614,7 @@ Use these templates as starting points for common section types:
 **Simple Card (bordered container)**
 
 ```tsx
-<div className="rounded-sm border border-border/50 p-4 space-y-3 hover:bg-muted/30 transition-colors">
+<div className="rounded-lg border border-border/50 p-4 space-y-3 hover:bg-muted/30 transition-colors">
     <div className="flex items-center gap-3">
         <Icon className="size-5 text-primary" />
         <h4 className="text-sm font-medium">{title}</h4>
@@ -732,7 +666,7 @@ Use these templates as starting points for common section types:
 
 ```tsx
 <div className="space-y-2">
-    <label className="text-xs tracking-wider uppercase text-muted-foreground">{label}</label>
+    <label className="text-xs text-muted-foreground">{label}</label>
     <Input placeholder={placeholder} />
     {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
 </div>;
@@ -814,16 +748,13 @@ These are the fundamental patterns used throughout the design system. Adapt them
 
 ### 3.1 Page Header
 
-Page headers with icon accent for visual interest.
+Use `PageHeader` (`src/components/layout/page-header.tsx`). Titles stand alone: no icon beside a page or section title.
 
 ```tsx
 <div className="space-y-6">
     <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div className="space-y-2">
-            <div className="flex items-center gap-3">
-                <Icon className="size-6 text-primary" strokeWidth={1.5} />
-                <h1 className="text-2xl sm:text-3xl font-light">{title}</h1>
-            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold">{title}</h1>
             <p className="text-sm text-muted-foreground">{description}</p>
         </div>
         {action && <div className="shrink-0">{action}</div>}
@@ -840,38 +771,19 @@ Page headers with icon accent for visual interest.
 - Description on second line for clear hierarchy
 - Optional action slot for buttons (right-aligned on desktop)
 
-### 3.2 Section Divider
+### 3.2 Section Heading
 
-The signature layout pattern — centered label with horizontal lines.
-
-```tsx
-<div className="flex items-center gap-4">
-    <div className="h-px flex-1 bg-border/50" />
-    <span className="text-xs tracking-widest uppercase text-muted-foreground">Label Text</span>
-    <div className="h-px flex-1 bg-border/50" />
-</div>;
-```
-
-**States:**
-
-- Default: 50% opacity border lines
-- No hover/active states (decorative element)
-
-**Usage:**
-
-- Before major content sections
-- Between grouped content areas
-- Page structure organization
+Use `src/components/layout/section-divider.tsx`: a left-aligned `text-lg sm:text-xl font-semibold` `h2`, separated by spacing rather than rules.
 
 ### 3.3 Button
 
-Based on shadcn/ui with editorial refinements.
+Based on shadcn/ui.
 
 #### Variants
 
 | Variant       | Appearance                          | Usage               |
 | ------------- | ----------------------------------- | ------------------- |
-| `default`     | Solid primary background            | Primary actions     |
+| `default`     | White (black in light mode)         | Primary actions     |
 | `outline`     | Border with transparent background  | Secondary actions   |
 | `ghost`       | No border, transparent background   | Tertiary actions    |
 | `destructive` | Red background, semantic foreground | Destructive actions |
@@ -916,10 +828,10 @@ className = "hover:bg-primary/90";
 className = "disabled:pointer-events-none disabled:opacity-50";
 
 // Focus
-className = "focus-visible:ring-3 focus-visible:ring-ring/50";
+className = "focus-ring";
 ```
 
-#### Editorial Button Patterns
+#### Button Patterns
 
 ```tsx
 // Hero CTA
@@ -945,12 +857,13 @@ className = "focus-visible:ring-3 focus-visible:ring-ring/50";
 
 ### 3.4 Badge & Inline Metadata
 
-For editorial minimalism, prefer inline text with separators over badge components.
+Prefer inline text with separators over badge components.
 
 #### When to Use Badges
 
 | Use Case                    | Approach                             |
 | --------------------------- | ------------------------------------ |
+| Ratings                     | Badge component with brand variant   |
 | Certifications              | Badge component with outline variant |
 | Status indicators           | Inline text with color               |
 | Metadata (size, resolution) | Inline text with `·` separators      |
@@ -959,9 +872,9 @@ For editorial minimalism, prefer inline text with separators over badge componen
 #### Inline Metadata Pattern (Preferred)
 
 ```tsx
-// Metadata with editorial separators - cleaner than badges
+// Metadata with separators - cleaner than badges
 <span className="text-xs text-muted-foreground">
-  {resolution} <span className="text-border">·</span> {size} <span className="text-border">·</span> {addon}
+  {resolution} <span className="text-muted-foreground/60">·</span> {size} <span className="text-muted-foreground/60">·</span> {addon}
 </span>
 
 // Cached indicator - inline, not badge
@@ -980,7 +893,7 @@ For editorial minimalism, prefer inline text with separators over badge componen
 </Badge>
 
 // Genre tag (custom span, not Badge)
-<span className="text-xs text-muted-foreground px-2.5 py-1 bg-muted/30 rounded-sm">
+<span className="text-xs text-muted-foreground px-2.5 py-1 bg-muted/50 rounded-full">
   Action
 </span>
 ```
@@ -991,12 +904,12 @@ Displays vertical aspect ratio images with hover interactions.
 
 ```tsx
 <div className="group relative overflow-hidden transition-transform duration-300 ease-out hover:scale-hover">
-    <div className="aspect-2/3 relative overflow-hidden bg-muted/30 rounded-sm">
+    <div className="aspect-2/3 relative overflow-hidden bg-muted/30 rounded-lg">
         <img src={imageUrl} className="object-cover w-full h-full" />
 
         {/* Optional rank/label badge */}
         {label && (
-            <span className="absolute top-2 left-2 text-xs font-medium tracking-wider text-white/90 bg-black/60 backdrop-blur-sm px-2 py-1 rounded-sm">
+            <span className="absolute top-2 left-2 text-xs font-medium tabular-nums text-white/90 bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-sm">
                 {label}
             </span>
         )}
@@ -1006,7 +919,7 @@ Displays vertical aspect ratio images with hover interactions.
 
         {/* Content on hover */}
         <div className="absolute inset-x-0 bottom-0 p-3 translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-            <h4 className="font-light text-sm text-white">{title}</h4>
+            <h4 className="font-medium text-sm text-white">{title}</h4>
             <span className="text-xs text-white/70">{subtitle}</span>
         </div>
     </div>
@@ -1015,7 +928,7 @@ Displays vertical aspect ratio images with hover interactions.
 
 **States:**
 
-- Default: Image only, clean appearance
+- Default: artwork only; title, year and rating appear on hover and keyboard focus
 - Hover: Scale up (1.03), reveal gradient overlay, slide up content
 - Label visible: Zero-padded number or text in top-left ("01", "New")
 
@@ -1024,61 +937,24 @@ Displays vertical aspect ratio images with hover interactions.
 ```css
 /* Content visibility for virtualization */
 [content-visibility:auto]
-[contain-intrinsic-size:120px_180px]
+aspect-2/3  // on the same element, so off-screen cards keep their real height
 
 /* Responsive image sizes */
 sizes="(max-width: 640px) 120px, (max-width: 768px) 150px, 180px"
 ```
 
-### 3.6 Hero Header
+### 3.6 Detail Page Hero
 
-Hero section for detail pages with backdrop imagery.
+`src/features/media/components/media-header.tsx` is the reference for movie and show pages.
 
-**Structure:**
-
-1. Full-width backdrop with gradient overlays
-2. Two-column grid: Feature image + Info
-3. Type label → Title → Metadata → Description → Stats → Actions
-
-**Backdrop Treatment:**
-
-```tsx
-{
-    /* Image layer */
-}
-<div className="absolute inset-0">
-    <img src={backdropUrl} className="w-full h-full object-cover opacity-40" />
-</div>;
-
-{
-    /* Vertical gradient */
-}
-<div className="absolute inset-0 bg-linear-to-t from-background via-background/60 to-background/20" />;
-
-{
-    /* Horizontal vignette */
-}
-<div className="absolute inset-0 bg-linear-to-r from-background/80 via-transparent to-background/80" />;
-```
-
-**Typography Hierarchy:**
-
-```tsx
-// Category/Type label
-<div className="text-xs tracking-widest uppercase text-muted-foreground">
-  {category}
-</div>
-
-// Title
-<h1 className="text-3xl sm:text-4xl lg:text-5xl font-light leading-tight">
-  {title}
-</h1>
-
-// Metadata line with separators
-<div className="text-sm text-muted-foreground">
-  {meta1} <span className="text-border">·</span> {meta2} <span className="text-border">·</span> {meta3}
-</div>
-```
+- Portrait artwork on portrait screens, landscape artwork otherwise, edge to edge
+- Always inside a `dark` wrapper, so it looks the same in light mode
+- Order: title logo (`MediaTitle`, falls back to text), facts, actions, overview; credits beside them from `lg`
+- The play button says what it will play: the file for a film, the episode for a series (`play-button.tsx`). Take the film's file from `selectBestSource`, the same choice Play makes
+- `Rating` shows the IMDb score with its icon where the data has one (title pages, addon catalogs) and the star score otherwise; don't fetch ratings per title for lists
+- Missing artwork uses `ArtPlaceholder`: the title on posters, the number on episodes, no text where the title is printed beside it. Never an outside placeholder service
+- Credits use `CreditRoll`: role and names meet at a shared axis, one name per line
+- From `md`, the app header is transparent over the artwork and turns solid on scroll (`app-header.tsx`). Artwork pulls itself up by `--page-top` and `--header-h`, set in the app layout
 
 ### 3.7 Stats with Border Accent
 
@@ -1086,7 +962,7 @@ Left-border accent pattern for displaying statistics or key-value pairs.
 
 ```tsx
 <div className="pl-3 border-l border-border/50">
-    <div className="text-xs tracking-wider uppercase text-muted-foreground mb-1">{label}</div>
+    <div className="text-xs text-muted-foreground mb-1">{label}</div>
     <div className="text-sm font-medium">{value}</div>
 </div>;
 ```
@@ -1097,7 +973,7 @@ Left-border accent pattern for displaying statistics or key-value pairs.
 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
     {stats.map((stat) => (
         <div key={stat.label} className="pl-3 border-l border-border/50">
-            <div className="text-xs tracking-wider uppercase text-muted-foreground mb-1">{stat.label}</div>
+            <div className="text-xs text-muted-foreground mb-1">{stat.label}</div>
             <div className="text-sm font-medium">{stat.value}</div>
         </div>
     ))}
@@ -1106,7 +982,9 @@ Left-border accent pattern for displaying statistics or key-value pairs.
 
 ### 3.8 Tab Navigation
 
-Tab-based navigation with underline indicator.
+Use `Tabs` from `src/components/ui/tabs.tsx`; `variant="line"` gives the underline style. The mobile tab bar shows icons only, in fixed equal slots; one `bg-primary` pill slides to the active tab, and nothing else moves. Holding the Settings tab switches debrid account. Tapping Search while it is open scrolls to the top and focuses the field.
+
+Phones have no header. `mobile-chrome.tsx` floats a back button over every page that isn't a tab, so pages must not add their own on phones.
 
 ```tsx
 // Tab button states
@@ -1129,13 +1007,28 @@ Tab-based navigation with underline indicator.
 )} />
 ```
 
+### Files
+
+- Closed rows share one height: full name on one line, truncated, then size, status and date. Never rewrite or split a release name
+- An opened torrent has a `bg-secondary` header over a `bg-card` file tree
+- Actions live in `SelectionBar` (press and hold on phones, checkboxes from `md`) and the right-click menu, not in the row. On phones the bar covers the tab bar
+- Yellow marks add, play, transfer progress and selection here
+
+### Settings pages
+
+Each group of settings is a route under `src/app/(auth)/(app)/settings/`, listed in `settings-menu.tsx`. Phones show the menu, then the page; from `md` they sit side by side.
+
+- Build pages from `SettingsPage`, `SettingsSection` and `SettingsRow` (`settings-list.tsx`): label left, control right, saved as soon as it changes
+- Say what a setting does, and show its current value in the menu
+- Longer forms such as passwords open in a dialog
+
 ### 3.9 Search Input
 
 Faux input button that opens search dialog, or actual input field.
 
 ```tsx
 // Faux input (clickable, opens dialog)
-<button className="w-full max-w-xl mx-auto flex items-center gap-3 h-12 px-4 text-sm text-muted-foreground bg-muted/30 hover:bg-muted/50 border border-border/50 rounded-sm transition-colors">
+<button className="w-full max-w-xl mx-auto flex items-center gap-3 h-12 px-4 text-sm text-muted-foreground bg-muted/30 hover:bg-muted/50 border border-border/50 rounded-lg transition-colors">
   <SearchIcon className="size-4" />
   <span>{placeholder}</span>
   <kbd className="ml-auto hidden sm:inline-flex h-5 items-center gap-0.5 rounded border border-border/50 bg-muted/50 px-1.5 font-mono text-xs text-muted-foreground">
@@ -1158,7 +1051,7 @@ Card with selection state indicator, useful for multi-select interfaces.
 <div className="group cursor-pointer w-28 sm:w-32 md:w-36 pt-1">
     <div
         className={cn(
-            "aspect-2/3 relative overflow-hidden bg-muted/30 rounded-sm transition-all duration-300",
+            "aspect-2/3 relative overflow-hidden bg-muted/30 rounded-lg transition-all duration-300",
             isSelected ? "ring-2 ring-primary ring-offset-1 ring-offset-background" : "hover:ring-1 hover:ring-border"
         )}>
         <img className="object-cover w-full h-full transition-transform duration-300 group-hover:scale-hover" />
@@ -1169,7 +1062,7 @@ Card with selection state indicator, useful for multi-select interfaces.
         {/* Label badge - changes style when selected */}
         <span
             className={cn(
-                "absolute top-2.5 left-2.5 text-xs font-medium tracking-wider px-2 py-1 rounded-sm backdrop-blur-sm",
+                "absolute top-2.5 left-2.5 text-xs font-medium tabular-nums px-1.5 py-0.5 rounded-sm backdrop-blur-sm",
                 isSelected ? "bg-primary text-primary-foreground" : "bg-black/60 text-white/90"
             )}>
             {label}
@@ -1197,7 +1090,7 @@ Collapsible horizontal card with thumbnail and metadata, useful for list items.
 
 ```tsx
 <Collapsible>
-    <div className="rounded-sm border border-border/50 overflow-hidden">
+    <div className="rounded-lg border border-border/50 overflow-hidden">
         <CollapsibleTrigger asChild>
             <button className="w-full text-left group">
                 <div className="flex flex-col sm:flex-row">
@@ -1207,7 +1100,7 @@ Collapsible horizontal card with thumbnail and metadata, useful for list items.
                         <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent" />
 
                         {/* Label badge */}
-                        <span className="absolute top-2.5 left-2.5 text-xs font-medium tracking-wider text-white/90 bg-black/60 backdrop-blur-sm px-2 py-1 rounded-sm">
+                        <span className="absolute top-2.5 left-2.5 text-xs font-medium tabular-nums text-white/90 bg-black/60 backdrop-blur-sm px-1.5 py-0.5 rounded-sm">
                             {label}
                         </span>
 
@@ -1223,7 +1116,7 @@ Collapsible horizontal card with thumbnail and metadata, useful for list items.
                     <div className="flex-1 p-4 space-y-2">
                         <h4 className="text-sm font-medium">{title}</h4>
                         <span className="text-xs text-muted-foreground">
-                            {meta1} <span className="text-border">·</span> {meta2}
+                            {meta1} <span className="text-muted-foreground/60">·</span> {meta2}
                         </span>
                         {description && <p className="text-xs text-muted-foreground line-clamp-2">{description}</p>}
                     </div>
@@ -1241,11 +1134,11 @@ Collapsible horizontal card with thumbnail and metadata, useful for list items.
 Clean list pattern for items with metadata and action buttons.
 
 ```tsx
-<div className="border border-border/50 rounded-sm overflow-hidden">
+<div className="border border-border/50 rounded-lg overflow-hidden">
     {/* Loading state */}
     {isLoading && (
         <div className="flex items-center justify-center gap-2 px-4 py-3 border-b border-border/50 bg-muted/20">
-            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            <Spinner className="text-muted-foreground" />
             <span className="text-xs text-muted-foreground">{loadingMessage}</span>
         </div>
     )}
@@ -1259,11 +1152,11 @@ Clean list pattern for items with metadata and action buttons.
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 {/* Inline metadata with separators */}
                 <span className="text-xs text-muted-foreground">
-                    {item.meta1} <span className="text-border">·</span> {item.meta2}
+                    {item.meta1} <span className="text-muted-foreground/60">·</span> {item.meta2}
                     {item.meta3 && (
                         <>
                             {" "}
-                            <span className="text-border">·</span> {item.meta3}
+                            <span className="text-muted-foreground/60">·</span> {item.meta3}
                         </>
                     )}
                 </span>
@@ -1288,19 +1181,25 @@ Clean list pattern for items with metadata and action buttons.
 
 ### 3.13 Skeleton Loading States
 
-Loading placeholders with pulse animation. Match skeleton dimensions to actual content.
+Loading placeholders with pulse animation. Content must replace its skeleton without moving anything:
+
+- Build the skeleton from the same wrapper, padding, gaps and line count as the loaded component; size text lines with the line height (`h-5` for `text-sm`), not the letter height
+- A section that loads later shows a skeleton; don't return `null` while loading
+- Text that arrives late or may wrap reserves its lines with `min-h-[2lh]`
+- `MediaRow` takes a `skeleton` card; give it the same text lines as the real card
+- Check on a cold cache with slowed responses that the [layout shift](https://web.dev/articles/cls) is zero on phone and desktop
 
 ```tsx
 // Basic shapes
 <Skeleton className="h-[35vh]" />                    // Large hero area
-<Skeleton className="aspect-2/3 rounded-sm" />       // Vertical image (3:4 ratio)
-<Skeleton className="aspect-video rounded-sm" />     // Video/horizontal image
+<Skeleton className="aspect-2/3 rounded-lg" />       // Vertical image (3:4 ratio)
+<Skeleton className="aspect-video rounded-lg" />     // Video/horizontal image
 <Skeleton className="h-10 w-3/4" />                  // Large text (title)
 <Skeleton className="h-4 w-full max-w-2xl" />        // Body text line
 <Skeleton className="h-3 w-1/2" />                   // Caption text
 
 // Horizontal card skeleton
-<div className="rounded-sm border border-border/50 overflow-hidden">
+<div className="rounded-lg border border-border/50 overflow-hidden">
   <div className="flex flex-col sm:flex-row">
     <Skeleton className="w-full sm:w-48 md:w-56 aspect-video rounded-none" />
     <div className="flex-1 p-4 space-y-3">
@@ -1324,7 +1223,7 @@ Loading placeholders with pulse animation. Match skeleton dimensions to actual c
 // Grid of card skeletons
 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
   {Array.from({ length: 8 }).map((_, i) => (
-    <Skeleton key={i} className="aspect-2/3 rounded-sm" />
+    <Skeleton key={i} className="aspect-2/3 rounded-lg" />
   ))}
 </div>
 ```
@@ -1383,51 +1282,25 @@ Loading placeholders with pulse animation. Match skeleton dimensions to actual c
 
 ### 4.2 Section Patterns
 
-**Editorial Section with Accent Line:**
+**Section with Action:**
 
 ```tsx
 <section className="space-y-6">
-    {/* Section label with accent */}
-    <div className="flex items-center gap-4">
-        <div className="h-px w-8 bg-primary" />
-        <span className="text-xs tracking-widest uppercase text-muted-foreground">{label}</span>
-    </div>
+    {/* Section heading */}
+    <h2 className="text-lg sm:text-xl font-semibold">{label}</h2>
 
     {/* Section content with asymmetric layout */}
     <div className="grid lg:grid-cols-[1fr_auto] gap-8 items-start">
         <div className="space-y-4">
             <div className="flex items-center gap-3">
                 <Icon className="size-5" />
-                <h2 className="text-xl font-light">{title}</h2>
+                <h2 className="text-xl font-medium">{title}</h2>
             </div>
             <p className="text-sm text-muted-foreground max-w-lg">{description}</p>
         </div>
         <Button>{action}</Button>
     </div>
 </section>;
-```
-
-**Centered Section Divider:**
-
-```tsx
-<div className="flex items-center gap-4">
-    <div className="h-px flex-1 bg-border/50" />
-    <span className="text-xs tracking-widest uppercase text-muted-foreground">{label}</span>
-    <div className="h-px flex-1 bg-border/50" />
-</div>;
-```
-
-**Section Divider with Icon Pill:**
-
-```tsx
-<div className="flex items-center gap-4 py-2">
-    <div className="h-px flex-1 bg-linear-to-r from-transparent via-border/50 to-border/50" />
-    <div className="flex items-center gap-2.5 px-4 py-1.5 rounded-full border border-border/50 bg-card/50 backdrop-blur-sm">
-        <Icon className="size-3.5 text-primary" />
-        <span className="text-xs tracking-widest uppercase text-muted-foreground">{label}</span>
-    </div>
-    <div className="h-px flex-1 bg-linear-to-l from-transparent via-border/50 to-border/50" />
-</div>;
 ```
 
 ### 4.3 Breakpoints
@@ -1453,8 +1326,8 @@ Loading placeholders with pulse animation. Match skeleton dimensions to actual c
 <div className="px-4 lg:px-6">{children}</div>  // ✗ wrong - double padding on mobile
 
 // Edge-to-edge scroll on mobile (negates layout p-4)
-<ScrollCarousel className="-mx-4 lg:mx-0">
-  <div className="... max-lg:px-4">{content}</div>
+<ScrollCarousel>
+  <ScrollCarouselItem>{content}</ScrollCarouselItem>
 </ScrollCarousel>
 
 // Page container (public pages)
@@ -1467,7 +1340,7 @@ Loading placeholders with pulse animation. Match skeleton dimensions to actual c
 
 **Exceptions (no base padding):**
 
-- File explorer - full-width interface, handles own padding
+- File explorer: rows run edge to edge on phones
 - Hero carousel - bleeds to screen edges with negative margins
 
 ### 4.5 Responsive Patterns
@@ -1598,10 +1471,20 @@ See `src/features/media/components/hero-carousel.tsx`.
 ### 5.5 Focus States
 
 ```tsx
-className = "outline-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-3";
+className = "focus-ring"; // controls
+className = "outline-none focus-visible:border-ring"; // text fields
 ```
 
-### 5.6 Loading States
+### 5.6 Haptics
+
+Vibration confirms a change you made, not every touch:
+
+- Changing a value: switches, checkboxes, toggles, radio and select options (`src/components/haptics.tsx`, matched by `data-slot`)
+- A press and hold that starts selecting (`use-touch-select.ts`)
+
+Buttons, links, tabs and menus stay silent. Don't add `navigator.vibrate` for ordinary taps.
+
+### 5.7 Loading States
 
 **Pulse Animation:**
 
@@ -1622,27 +1505,19 @@ className = "animate-pulse bg-muted/50";
 
 ## 6. UX Rationale
 
-### 6.1 Editorial Minimalism Choice
+### 6.1 Neutral Interface, One Accent
 
-**Problem:** Modern interfaces often feel cluttered, with competing elements fighting for attention.
+Posters and backdrops are the content, so the interface stays black, white and grey around them. One accent colour then reads instantly as "rating" or "progress".
 
-**Solution:** Editorial minimalism uses typography hierarchy and negative space to create focus. Wide letter-spacing on labels (`tracking-widest`) creates visual distinction without adding visual weight.
+### 6.2 Section Headings
 
-**Result:** Users can scan content quickly; the interface feels premium and intentional.
-
-### 6.2 Section Divider Pattern
-
-**Problem:** Long scrolling pages need structure without heavy visual elements.
-
-**Solution:** Centered text labels with extending horizontal lines create clear sections while maintaining the minimal aesthetic. The lines at 50% opacity feel present but not dominating.
-
-**Result:** Clear page structure that guides users through content hierarchy.
+Plain semibold headings give a scan line down the left edge. Rules on both sides of a small label made sections harder to find.
 
 ### 6.3 Hover Reveal on Cards
 
 **Problem:** Showing all metadata on cards creates visual noise; hiding it reduces discoverability.
 
-**Solution:** Show only the image by default; reveal title and metadata on hover with a smooth gradient overlay.
+**Solution:** Show the image and rating by default; reveal title and metadata on hover with a smooth gradient overlay.
 
 **Result:** Clean browse experience with information available on demand.
 
@@ -1650,7 +1525,7 @@ className = "animate-pulse bg-muted/50";
 
 **Problem:** Traditional stat displays (cards, boxes) can feel heavy and repetitive.
 
-**Solution:** A simple left border creates visual grouping without enclosure, maintaining the open feel of editorial design.
+**Solution:** A simple left border creates visual grouping without enclosure, maintaining the open feel.
 
 **Result:** Stats are clearly delineated but feel lightweight and modern.
 
@@ -1658,17 +1533,13 @@ className = "animate-pulse bg-muted/50";
 
 **Problem:** Traditional separators (slashes, pipes) can feel dated or heavy.
 
-**Solution:** Using the middle dot (`·`) with `text-border` color class creates subtle, elegant separation.
+**Solution:** Using the middle dot (`·`) in `text-muted-foreground/60` creates subtle, elegant separation.
 
 **Result:** Metadata lines feel refined and easy to scan.
 
-### 6.6 Light Weight Headings
+### 6.6 Heading Weight
 
-**Problem:** Bold headings can feel aggressive in content-focused interfaces.
-
-**Solution:** Light weight (300) headings with larger sizes create hierarchy through size rather than weight.
-
-**Result:** Headlines feel elegant and don't compete with imagery or content.
+Page and media titles are bold, section headings semibold and item titles medium. Avoid `font-light`.
 
 ---
 
@@ -1683,12 +1554,11 @@ className = "animate-pulse bg-muted/50";
 ### 7.2 Focus Visibility
 
 ```tsx
-className = "focus-visible:ring-3 focus-visible:ring-ring/50";
+className = "focus-ring";
 ```
 
-- Focus rings only appear on keyboard navigation
-- Ring color matches brand for visual consistency
-- 3px ring width ensures visibility
+- The outline appears on keyboard navigation only
+- 2px, neutral, offset from the control so it stays visible over artwork
 
 ### 7.3 Touch Targets
 
@@ -1698,13 +1568,7 @@ className = "focus-visible:ring-3 focus-visible:ring-ring/50";
 
 ### 7.4 Motion Preferences
 
-```css
-@media (prefers-reduced-motion: reduce) {
-    .animate-pulse {
-        animation: none;
-    }
-}
-```
+`globals.css` cuts every animation and transition short under `prefers-reduced-motion`, except `animate-spin`. Components need no handling of their own.
 
 ### 7.5 Screen Reader Support
 
@@ -1719,12 +1583,7 @@ className = "focus-visible:ring-3 focus-visible:ring-ring/50";
 
 ### 8.1 Tailwind Configuration
 
-**Key Custom Values:**
-
-```css
---radius: 0rem /* Sharp corners by default */ --spacing: 0.25rem /* 4px base unit */ --tracking-normal: -0.01em
-    /* Slight negative tracking for body */;
-```
+Tokens, radii and shadows are defined in `src/app/globals.css`.
 
 ### 8.2 Animation Timing
 
@@ -1754,7 +1613,7 @@ transition-colors
 **Content Visibility:**
 
 ```tsx
-className = "[content-visibility:auto] [contain-intrinsic-size:120px_180px]";
+className = "aspect-2/3 [content-visibility:auto]";
 ```
 
 **Image Loading:**
@@ -1794,10 +1653,10 @@ className = "px-6 py-20 md:px-12 md:py-32 lg:px-20";
 className = "max-w-6xl mx-auto";
 ```
 
-**Editorial Label:**
+**Label:**
 
 ```tsx
-className = "text-xs tracking-widest uppercase text-muted-foreground";
+className = "text-xs text-muted-foreground";
 ```
 
 **Subtle Border:**
@@ -1828,18 +1687,18 @@ When creating new components, ensure:
 - [ ] Supports dark/light themes via CSS variables
 - [ ] Has appropriate focus states for keyboard navigation
 - [ ] Follows spacing scale (multiples of 4px)
-- [ ] Uses `font-light` for headings, standard weight for body
-- [ ] Labels use `text-xs tracking-widest uppercase text-muted-foreground`
+- [ ] Uses `font-semibold` for section headings, `font-medium` for titles
+- [ ] Labels use `text-xs text-muted-foreground`
 - [ ] Borders use `border-border/50` for subtle appearance
-- [ ] Uses `rounded-sm` (not `rounded-lg`) for cards and containers
+- [ ] Uses the radius for its role (see [Border Radius](#border-radius))
 - [ ] Prefers inline metadata with `·` separators over badge components
-- [ ] Standard shadcn button sizes (sm=`h-8`, default=`h-9`, lg=`h-10`)
+- [ ] Standard shadcn button sizes (sm=`h-8`, default=`h-9`, lg=`h-11`)
 - [ ] Transitions use `duration-300` for standard animations
 - [ ] Includes loading skeleton if data-dependent
 - [ ] Memoized if receiving props that rarely change
 - [ ] Responsive at all breakpoints (mobile-first)
 - [ ] Selected states use `ring-2 ring-primary` with offset
-- [ ] Primary color accents for icons/highlights (use sparingly for visual interest)
+- [ ] `brand` only for ratings, progress and small marks
 
 ---
 
@@ -1849,4 +1708,4 @@ Where components, hooks and other code belong — feature folders, route-local `
 
 ---
 
-_Design System: Editorial Minimalism v1.0_
+_Design System: Cinema v2.0_

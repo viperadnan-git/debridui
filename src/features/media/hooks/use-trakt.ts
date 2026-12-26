@@ -165,6 +165,30 @@ export function useTraktPeople(id: string, type: "movies" | "shows" = "movies") 
     });
 }
 
+export const useTraktRelated = createTraktHook(
+    ["related"],
+    (id: string, type: "movies" | "shows") => traktClient.getRelated(id, type),
+    CACHE_DURATION.LONG
+);
+
+export const useTraktVideos = createTraktHook(
+    ["videos"],
+    (id: string, type: "movies" | "shows") => traktClient.getVideos(id, type),
+    CACHE_DURATION.LONG
+);
+
+export const useTraktRatings = createTraktHook(
+    ["ratings"],
+    (id: string, type: "movies" | "shows") => traktClient.getRatings(id, type),
+    CACHE_DURATION.LONG
+);
+
+export const useTraktNextEpisode = createTraktHook(
+    ["show", "next-episode"],
+    (id: string) => traktClient.getNextEpisode(id),
+    CACHE_DURATION.STANDARD
+);
+
 export const useTraktPerson = createTraktHook(
     ["person"],
     (slug: string) => traktClient.getPerson(slug),

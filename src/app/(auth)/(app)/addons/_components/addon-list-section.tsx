@@ -86,7 +86,7 @@ export function AddonListSection() {
                     </div>
                 ) : sortedAddons.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-12 text-center">
-                        <p className="text-sm font-light text-foreground">No addons added yet</p>
+                        <p className="text-sm text-foreground">No addons added yet</p>
                         <p className="text-xs text-muted-foreground mt-1">
                             Add your first addon to start fetching sources
                         </p>

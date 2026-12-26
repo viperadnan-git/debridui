@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Film, Tv } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { memo, useCallback } from "react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -28,13 +28,10 @@ const DiscoverAddonPage = memo(function DiscoverAddonPage() {
 
     const isLoading = isDefLoading || (!data && !error && !!catalogDef);
 
-    const TypeIcon = type === "movie" ? Film : Tv;
-
     return (
         <div className="lg:px-6 pb-12 space-y-4 sm:space-y-6 lg:space-y-8">
             <PageHeader
                 back={{ onClick: goBack }}
-                icon={TypeIcon}
                 title={isDefLoading ? <Skeleton className="h-7 sm:h-8 w-48" /> : (catalogDef?.name ?? id)}
                 meta={
                     isDefLoading
@@ -64,7 +61,7 @@ const DiscoverAddonPage = memo(function DiscoverAddonPage() {
                     {Array.from({ length: 21 }, (_, i) => (
                         // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
                         <div key={i} className="animate-pulse" style={{ animationDelay: `${i * 30}ms` }}>
-                            <Skeleton className="aspect-2/3 rounded-sm" />
+                            <Skeleton className="aspect-2/3 rounded-lg" />
                         </div>
                     ))}
                 </div>

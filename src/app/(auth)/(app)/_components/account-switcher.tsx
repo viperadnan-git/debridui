@@ -39,11 +39,11 @@ export const AccountSwitcher = React.memo(function AccountSwitcher() {
                 <DropdownMenu open={dropdownOpen} onOpenChange={setDropdownOpen}>
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton size="lg" className="data-[state=open]:bg-sidebar-accent">
-                            <div className="flex size-9 items-center justify-center rounded-sm bg-muted/50 shrink-0">
+                            <div className="flex size-9 items-center justify-center rounded-md bg-muted/50 shrink-0">
                                 <ServiceIcon type={currentAccount.type as AccountType} className="size-5" />
                             </div>
                             <div className="grid flex-1 text-left text-sm leading-tight min-w-0">
-                                <span className="truncate font-light" title={currentAccount.name}>
+                                <span className="truncate" title={currentAccount.name}>
                                     {currentAccount.name}
                                 </span>
                                 <span className="truncate text-xs text-muted-foreground">
@@ -58,7 +58,7 @@ export const AccountSwitcher = React.memo(function AccountSwitcher() {
                         align="start"
                         side={isMobile ? "bottom" : "right"}
                         sideOffset={8}>
-                        <DropdownMenuLabel className="text-xs tracking-widest uppercase text-muted-foreground px-2 py-1.5">
+                        <DropdownMenuLabel className="text-xs text-muted-foreground px-2 py-1.5">
                             Accounts
                         </DropdownMenuLabel>
                         {userAccounts.map((account) => (
@@ -70,11 +70,11 @@ export const AccountSwitcher = React.memo(function AccountSwitcher() {
                                 }}
                                 className="gap-3 p-2.5 flex items-center justify-between cursor-pointer">
                                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                                    <div className="flex size-8 items-center justify-center rounded-sm bg-muted/50 shrink-0">
+                                    <div className="flex size-8 items-center justify-center rounded-md bg-muted/50 shrink-0">
                                         <ServiceIcon type={account.type as AccountType} className="size-4" />
                                     </div>
                                     <div className="flex flex-col min-w-0 flex-1">
-                                        <span className="text-sm font-light truncate">{account.name}</span>
+                                        <span className="text-sm truncate">{account.name}</span>
                                         <span className="text-xs text-muted-foreground truncate">
                                             {formatAccountType(account.type)}
                                         </span>
@@ -89,10 +89,10 @@ export const AccountSwitcher = React.memo(function AccountSwitcher() {
 
                         <DropdownMenuItem className="gap-3 p-2.5 cursor-pointer" asChild>
                             <Link href="/accounts/add" onClick={handleNavigation}>
-                                <div className="flex size-8 items-center justify-center rounded-sm border border-dashed border-border/50">
+                                <div className="flex size-8 items-center justify-center rounded-md border border-dashed border-border/50">
                                     <Plus className="size-4" />
                                 </div>
-                                <div className="font-light">Add account</div>
+                                <div>Add account</div>
                             </Link>
                         </DropdownMenuItem>
                     </DropdownMenuContent>

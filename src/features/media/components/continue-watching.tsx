@@ -2,13 +2,14 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Play, SkipForward, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { memo, useCallback, useMemo, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ScrollCarousel } from "@/components/scroll-carousel";
+import { ScrollCarouselItem } from "@/components/scroll-carousel";
+import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
 import { useUserAddons } from "@/features/addons/hooks/use-addons";
 import {
     useClearPlaybackHistory,
@@ -18,11 +19,12 @@ import {
 import { type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
 import type { Addon, TvSearchParams } from "@/lib/addons/types";
 import type { PlaybackHistory } from "@/lib/db/schema";
+import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
 import { traktClient } from "@/lib/trakt";
+import { ArtPlaceholder } from "./art-placeholder";
+import { MediaRow } from "./media-row";
 
-function formatEpisodeLabel(season: number, episode: number): string {
-    return `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
-}
+const episodeLabel = ({ season, episode }: TvSearchParams) => `S${season} E${episode}`;
 
 function isRequestMatch(
     activeRequest: StreamingRequest | null,
@@ -68,133 +70,25 @@ function useNextEpisode(
     }, [seasons, season, episode]);
 }
 
-interface ContinueWatchingCardProps {
-    entry: {
-        id: string;
-        imdbId: string;
-        type: "movie" | "show";
-        title: string;
-        year: number | null;
-        posterUrl: string | null;
-        season: number | null;
-        episode: number | null;
-    };
-    isLoading: boolean;
-    onPlay: () => void;
-    onPlayNext?: () => void;
-    onRemove: () => void;
+/** Episode still for series, landscape artwork for films */
+function useEntryArtwork({ imdbId, type, season, episode }: PlaybackHistory) {
+    const { data: episodes } = useQuery({
+        queryKey: ["trakt", "season", "episodes", imdbId, season],
+        queryFn: () => traktClient.getShowEpisodes(imdbId, season!),
+        staleTime: 24 * 60 * 60 * 1000,
+        enabled: type === "show" && !!season,
+    });
+    const { data: movie } = useQuery({
+        queryKey: ["trakt", "media", imdbId, "movie"],
+        queryFn: () => traktClient.getMovie(imdbId),
+        staleTime: 24 * 60 * 60 * 1000,
+        enabled: type === "movie",
+    });
+
+    const current = episodes?.find((e) => e.number === episode);
+    const still = current?.images?.screenshot?.[0];
+    return { image: still ? resolveImageUrl(still) : getBackdropUrl(movie?.images), episodeTitle: current?.title };
 }
-
-const ContinueWatchingCard = memo(function ContinueWatchingCard({
-    entry,
-    isLoading,
-    onPlay,
-    onPlayNext,
-    onRemove,
-}: ContinueWatchingCardProps) {
-    const [imgError, setImgError] = useState(false);
-    const episodeLabel =
-        entry.type === "show" && entry.season && entry.episode ? formatEpisodeLabel(entry.season, entry.episode) : null;
-
-    const linkHref =
-        entry.type === "show" && entry.season
-            ? `/${entry.type}s/${entry.imdbId}?season=${entry.season}#seasons`
-            : `/${entry.type}s/${entry.imdbId}`;
-    const placeholderUrl = `https://placehold.co/300x450/0f0f0f/1f1f1f?text=${encodeURIComponent(entry.title)}`;
-    const posterUrl = imgError ? placeholderUrl : entry.posterUrl || placeholderUrl;
-
-    return (
-        <article className="group relative aspect-2/3 overflow-hidden rounded-sm bg-black/20 border border-border/40 transition-transform duration-300 ease-out hover:scale-hover">
-            {/* Remove button — fades in on hover */}
-            <button
-                type="button"
-                onClick={onRemove}
-                className="absolute -top-px -right-px z-20 size-7 flex items-center justify-center rounded-bl-sm bg-black/50 text-white/70 opacity-40 cursor-pointer lg:opacity-0 lg:group-hover:opacity-100 hover:bg-destructive hover:text-white transition-all duration-200 backdrop-blur-sm"
-                aria-label={`Remove ${entry.title} from continue watching`}>
-                <X className="size-3 -translate-x-px translate-y-px" strokeWidth={2.5} />
-            </button>
-
-            {/* Clickable Image Area */}
-            <Link href={linkHref} className="absolute inset-0 z-0">
-                {/* Poster Image */}
-                <Image
-                    src={posterUrl}
-                    alt={entry.title}
-                    fill
-                    onError={() => setImgError(true)}
-                    sizes="(max-width: 640px) 160px, (max-width: 768px) 180px, 200px"
-                    className="object-cover transition-opacity duration-300"
-                    loading="lazy"
-                    unoptimized
-                />
-
-                {/* Gradient Overlay - Base */}
-                <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/40 to-transparent" />
-
-                {/* Hover overlay - Enhanced gradient on hover */}
-                <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-            </Link>
-
-            {/* Title & Metadata - Above buttons */}
-            <div className="absolute inset-x-2.5 bottom-[52px] z-10 space-y-1">
-                <Link href={linkHref}>
-                    <h3 className="font-light text-sm leading-snug text-white line-clamp-2 hover:text-white/80 transition-colors">
-                        {entry.title}
-                    </h3>
-                </Link>
-                <div className="flex items-center gap-1.5 text-xs text-white/50">
-                    {entry.year && <span>{entry.year}</span>}
-                    {episodeLabel && (
-                        <div className="flex flex-row ml-auto">
-                            <span className="text-white/20">·</span>
-                            <span className="font-medium text-primary">{episodeLabel}</span>
-                        </div>
-                    )}
-                </div>
-            </div>
-
-            {/* Action Buttons - Bottom */}
-            <div className="absolute inset-x-2.5 bottom-2.5 z-10 flex gap-1.5">
-                {/* Primary Play Button */}
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button
-                            size="sm"
-                            disabled={isLoading}
-                            onClick={onPlay}
-                            className="flex-1 rounded-sm bg-primary/10 hover:bg-primary/20 border border-primary/30 hover:border-primary/50 text-primary transition-colors backdrop-blur-sm"
-                            aria-label={`Play ${entry.title}${episodeLabel ? ` ${episodeLabel}` : ""}`}>
-                            <Play className="size-4 fill-current" />
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                        <p className="text-xs">{episodeLabel ? `Play ${episodeLabel}` : "Play"}</p>
-                    </TooltipContent>
-                </Tooltip>
-
-                {/* Next Episode Icon Button - Shows only */}
-                {entry.type === "show" && entry.season && entry.episode && onPlayNext && (
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                size="sm"
-                                variant="ghost"
-                                disabled={isLoading}
-                                onClick={onPlayNext}
-                                className="size-8 shrink-0 rounded-sm bg-black/40 hover:bg-black/60 border border-white/10 hover:border-white/20 text-white transition-colors backdrop-blur-sm p-0"
-                                aria-label={`Play next episode`}>
-                                <SkipForward className="size-4" />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p className="text-xs">Next Episode</p>
-                        </TooltipContent>
-                    </Tooltip>
-                )}
-            </div>
-        </article>
-    );
-});
 
 interface ContinueWatchingEntryProps {
     entry: PlaybackHistory;
@@ -245,14 +139,70 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
 
     const handleRemove = useCallback(() => onRemove(entry.imdbId), [onRemove, entry.imdbId]);
 
+    const { image, episodeTitle } = useEntryArtwork(entry);
+    const artwork = image ?? entry.posterUrl;
+    const label = tvParams && episodeLabel(tvParams);
+    const href = `/${entry.type}s/${entry.imdbId}${tvParams ? `?season=${tvParams.season}#seasons` : ""}`;
+
     return (
-        <ContinueWatchingCard
-            entry={entry}
-            isLoading={isLoading}
-            onPlay={handlePlay}
-            onPlayNext={nextEpisode ? handlePlayNext : undefined}
-            onRemove={handleRemove}
-        />
+        <article className="w-60 space-y-2 py-1 sm:w-72 lg:w-80">
+            <Button
+                variant="ghost"
+                disabled={isLoading}
+                onClick={handlePlay}
+                aria-label={`Resume ${entry.title}${label ? ` ${label}` : ""}`}
+                className="group/play h-auto w-full overflow-hidden rounded-lg border-0 bg-card p-0">
+                <AspectRatio ratio={16 / 9}>
+                    {artwork ? (
+                        <img
+                            key={artwork}
+                            src={artwork}
+                            alt=""
+                            loading="lazy"
+                            decoding="async"
+                            className="size-full animate-in object-cover transition-transform duration-500 ease-out fade-in-0 group-hover/play:scale-105"
+                        />
+                    ) : (
+                        <ArtPlaceholder />
+                    )}
+                    <span className="absolute inset-0 m-auto flex size-11 items-center justify-center rounded-full bg-black/60 text-white transition-colors group-hover/play:bg-black/80">
+                        {isLoading ? <Spinner /> : <Play className="fill-current" aria-hidden />}
+                    </span>
+                </AspectRatio>
+            </Button>
+            <div className="flex items-start gap-1">
+                <Link href={href} className="min-h-15.5 min-w-0 flex-1 rounded-sm outline-none focus-ring">
+                    <h3 className="leading-snug font-medium">{entry.title}</h3>
+                    <p className="text-sm text-muted-foreground">
+                        {label ? (
+                            <>
+                                <span className="text-foreground tabular-nums">{label}</span> {episodeTitle}
+                            </>
+                        ) : (
+                            entry.year
+                        )}
+                    </p>
+                </Link>
+                {nextEpisode && (
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={isLoading}
+                        onClick={handlePlayNext}
+                        aria-label={`Play next episode, ${episodeLabel(nextEpisode)}`}>
+                        <SkipForward />
+                    </Button>
+                )}
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="-mr-2 text-muted-foreground"
+                    onClick={handleRemove}
+                    aria-label={`Remove ${entry.title} from Continue Watching`}>
+                    <X />
+                </Button>
+            </div>
+        </article>
     );
 });
 
@@ -266,37 +216,33 @@ export const ContinueWatching = memo(function ContinueWatching() {
     const [confirmOpen, setConfirmOpen] = useState(false);
     const handleRemove = useCallback((imdbId: string) => removeEntry({ imdbId }), [removeEntry]);
 
-    if (isHistoryLoading || entries.length === 0) return null;
+    if (!isHistoryLoading && entries.length === 0) return null;
 
     return (
-        <section className="group/section mt-16 space-y-4 lg:space-y-6 lg:px-6">
-            {/* Section Header - Editorial Style */}
-            <div className="flex items-center gap-4">
-                <div className="h-px w-8 bg-primary" />
-                <h2 className="text-xs tracking-widest uppercase text-muted-foreground">Continue Watching</h2>
-                <button
-                    type="button"
-                    onClick={() => setConfirmOpen(true)}
-                    className="ml-auto cursor-pointer text-[10px] tracking-widest uppercase text-muted-foreground/40 hover:text-destructive lg:text-muted-foreground/0 lg:group-hover/section:text-muted-foreground/40 lg:hover:text-destructive transition-colors duration-300">
-                    Clear all
-                </button>
-                <ConfirmDialog
-                    open={confirmOpen}
-                    onOpenChange={setConfirmOpen}
-                    title="Clear watch history?"
-                    description="This will remove every title from Continue Watching. This action cannot be undone."
-                    confirmText="Clear all"
-                    variant="destructive"
-                    onConfirm={() => clearAll()}
-                />
-            </div>
-
-            {/* Edge-to-edge Scroll Carousel */}
-            <ScrollCarousel className="-mx-4 lg:mx-0">
-                <div className="grid grid-flow-col auto-cols-[160px] sm:auto-cols-[180px] md:auto-cols-[200px] gap-4 pb-4 max-lg:px-4 w-max">
-                    {entries.map((entry) => (
+        <>
+            <MediaRow
+                title="Continue Watching"
+                isLoading={isHistoryLoading}
+                skeleton={
+                    <div className="w-60 space-y-2 py-1 sm:w-72 lg:w-80">
+                        <Skeleton className="aspect-video rounded-lg" />
+                        <Skeleton className="h-15.5 w-3/5" />
+                    </div>
+                }
+                action={
+                    !isHistoryLoading && (
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="-mr-3 text-muted-foreground"
+                            onClick={() => setConfirmOpen(true)}>
+                            Clear all
+                        </Button>
+                    )
+                }>
+                {entries.map((entry) => (
+                    <ScrollCarouselItem key={entry.id}>
                         <ContinueWatchingEntry
-                            key={entry.id}
                             entry={entry}
                             play={play}
                             addons={addons}
@@ -304,9 +250,18 @@ export const ContinueWatching = memo(function ContinueWatching() {
                             isAddonsLoading={isAddonsLoading}
                             onRemove={handleRemove}
                         />
-                    ))}
-                </div>
-            </ScrollCarousel>
-        </section>
+                    </ScrollCarouselItem>
+                ))}
+            </MediaRow>
+            <ConfirmDialog
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                title="Clear watch history?"
+                description="This will remove every title from Continue Watching. This action cannot be undone."
+                confirmText="Clear all"
+                variant="destructive"
+                onConfirm={() => clearAll()}
+            />
+        </>
     );
 });

@@ -19,7 +19,7 @@ export function useFileExplorer() {
     const offset = (currentPage - 1) * PAGE_SIZE;
     const limit = PAGE_SIZE;
 
-    const { data, isLoading, refetch, isRefetching } = useQuery({
+    const { data, isLoading, isError, refetch, isRefetching } = useQuery({
         queryKey: [currentAccount.id, "getTorrentList", currentPage, sortBy, sortOrder],
         queryFn: () => client.getTorrentList({ offset, limit }),
         refetchInterval: (query) => {
@@ -63,6 +63,7 @@ export function useFileExplorer() {
     return {
         files: sortedFiles,
         isLoading,
+        isError,
         isRefetching,
         refetch,
         currentPage,

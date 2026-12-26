@@ -9,9 +9,9 @@ export function CommunitySection() {
                 <div className="max-w-md">
                     <div className="flex items-center gap-3 mb-4">
                         <div className="h-px w-6 bg-primary" />
-                        <span className="text-xs tracking-widest uppercase text-muted-foreground">Community</span>
+                        <span className="text-xs text-muted-foreground">Community</span>
                     </div>
-                    <h2 className="text-xl md:text-2xl font-light mb-3">Join the conversation</h2>
+                    <h2 className="text-xl md:text-2xl font-medium mb-3">Join the conversation</h2>
                     <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
                         Get help, share feedback, and stay updated with development.
                     </p>

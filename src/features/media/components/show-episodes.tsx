@@ -1,0 +1,298 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { Star } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { memo, useCallback, useMemo, useState } from "react";
+import { SectionDivider } from "@/components/layout/section-divider";
+import { ItemGroup } from "@/components/ui/item";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePlaybackHistory } from "@/features/media/hooks/use-playback-history";
+import { useTMDBEpisodeGroupDetails, useTMDBSeriesEpisodeGroups } from "@/features/media/hooks/use-tmdb";
+import { useTraktShowEpisodes, useTraktShowSeasons } from "@/features/media/hooks/use-trakt";
+import type { TMDBEpisodeGroupEpisode } from "@/lib/tmdb";
+import { type TraktEpisode, type TraktImages, type TraktMedia, type TraktSeason, traktClient } from "@/lib/trakt";
+import { formatYear } from "@/lib/utils";
+import { EpisodeCard, EpisodeSkeleton } from "./episode-card";
+import { SeasonPicker } from "./season-picker";
+
+interface ShowEpisodesProps {
+    media?: TraktMedia;
+    mediaId: string;
+}
+
+const seasonName = (number: number) => (number === 0 ? "Specials" : `Season ${number}`);
+
+function EpisodeList({
+    episodes,
+    imdbId,
+    showMedia,
+}: {
+    episodes: TraktEpisode[];
+    imdbId?: string;
+    showMedia: TraktMedia;
+}) {
+    const { data: history } = usePlaybackHistory();
+    const last = history?.find((entry) => entry.imdbId === imdbId);
+
+    return (
+        <ItemGroup className="-mx-4 animate-in gap-1 fade-in-0 duration-300">
+            {episodes.map((episode) => (
+                <EpisodeCard
+                    key={episode.ids.tmdb}
+                    episode={episode}
+                    imdbId={imdbId}
+                    showMedia={showMedia}
+                    isLastPlayed={!!last?.episode && last.season === episode.season && last.episode === episode.number}
+                />
+            ))}
+        </ItemGroup>
+    );
+}
+
+function EpisodeListSkeleton({ count = 10 }: { count?: number }) {
+    return (
+        <>
+            <Skeleton className="h-5 w-40" />
+            <div className="-mx-4 flex flex-col gap-1">
+                {Array.from({ length: count }, (_, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
+                    <EpisodeSkeleton key={i} />
+                ))}
+            </div>
+        </>
+    );
+}
+
+function PickerSkeleton() {
+    return (
+        <div className="flex gap-2 overflow-hidden py-1">
+            {Array.from({ length: 4 }, (_, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
+                <Skeleton key={i} className="h-9 w-24 shrink-0 rounded-full" />
+            ))}
+        </div>
+    );
+}
+
+function tmdbEpisodeToTrakt(episode: TMDBEpisodeGroupEpisode, seasonOrder: number, index: number): TraktEpisode {
+    return {
+        season: seasonOrder,
+        number: index + 1,
+        title: episode.name,
+        ids: { trakt: 0, slug: "", tmdb: episode.id },
+        // Only screenshot is used by EpisodeCard
+        images: episode.still_path
+            ? ({ screenshot: [`image.tmdb.org/t/p/w500${episode.still_path}`] } as TraktImages)
+            : undefined,
+        overview: episode.overview,
+        first_aired: episode.air_date,
+        runtime: episode.runtime || undefined,
+        rating: episode.vote_average,
+    };
+}
+
+const EpisodesSection = memo(function EpisodesSection({
+    selectedSeason,
+    season,
+    mediaId,
+    media,
+}: {
+    selectedSeason: number;
+    season?: TraktSeason;
+    mediaId: string;
+    media: TraktMedia;
+}): React.ReactElement | null {
+    const { data: episodes, isLoading } = useTraktShowEpisodes(mediaId, selectedSeason);
+
+    if (isLoading) return <EpisodeListSkeleton count={Math.min(season?.episode_count || 10, 20)} />;
+    if (!episodes?.length) return null;
+
+    return (
+        <>
+            <p className="flex items-center gap-x-3 text-sm text-muted-foreground tabular-nums">
+                <span>{episodes.length === 1 ? "1 episode" : `${episodes.length} episodes`}</span>
+                {season?.first_aired && <span>{formatYear(season.first_aired)}</span>}
+                {!!season?.rating && (
+                    <span className="flex items-center gap-1">
+                        <Star className="size-3.5 fill-brand text-brand" aria-hidden />
+                        <span className="sr-only">Season rating</span>
+                        {season.rating.toFixed(1)}
+                    </span>
+                )}
+            </p>
+            <EpisodeList
+                key={selectedSeason}
+                episodes={episodes.map((ep) => ({ ...ep, season: selectedSeason }))}
+                imdbId={media.ids?.imdb}
+                showMedia={media}
+            />
+        </>
+    );
+});
+
+export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowEpisodesProps) {
+    const router = useRouter();
+    const queryClient = useQueryClient();
+    const searchParams = useSearchParams();
+    const seasonParam = searchParams.get("season");
+    const groupParam = searchParams.get("group");
+    const partParam = searchParams.get("part");
+    const [selectedGroup, setSelectedGroup] = useState<string>(groupParam || "default");
+    const [selectedGroupIndex, setSelectedGroupIndex] = useState<number>(partParam ? parseInt(partParam, 10) : 0);
+    const { data: seasons, isLoading: seasonsLoading } = useTraktShowSeasons(mediaId);
+
+    // Derived from URL + seasons. `?season=latest` resolves to the latest season that has
+    // already aired — excludes Specials and announced-but-unaired future seasons (no/future
+    // first_aired). Falls back to the highest real season if none have aired yet.
+    const selectedSeason = useMemo<number>(() => {
+        if (seasonParam !== "latest") {
+            const parsed = parseInt(seasonParam ?? "", 10);
+            return Number.isNaN(parsed) ? 1 : parsed;
+        }
+        if (!seasons?.length) return 1;
+        const now = Date.now();
+        const aired = seasons.filter((s) => s.number > 0 && s.first_aired && new Date(s.first_aired).getTime() <= now);
+        const pool = aired.length ? aired : seasons.filter((s) => s.number > 0);
+        return pool.reduce((max, s) => Math.max(max, s.number), 0) || 1;
+    }, [seasonParam, seasons]);
+
+    const { data: episodeGroups } = useTMDBSeriesEpisodeGroups(media?.ids?.tmdb ?? 0);
+    const { data: groupDetails } = useTMDBEpisodeGroupDetails(selectedGroup !== "default" ? selectedGroup : "");
+
+    const handleSeasonChange = useCallback(
+        (season: number) => {
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("season", season.toString());
+            router.replace(`?${params.toString()}`, { scroll: false });
+        },
+        [searchParams, router]
+    );
+
+    const handleGroupChange = useCallback(
+        (group: string) => {
+            setSelectedGroup(group);
+            setSelectedGroupIndex(0);
+            const params = new URLSearchParams(searchParams.toString());
+            if (group === "default") {
+                params.delete("group");
+                params.delete("part");
+            } else {
+                params.set("group", group);
+                params.delete("part");
+            }
+            router.replace(`?${params.toString()}`, { scroll: false });
+        },
+        [searchParams, router]
+    );
+
+    const handleGroupIndexChange = useCallback(
+        (index: number) => {
+            setSelectedGroupIndex(index);
+            const params = new URLSearchParams(searchParams.toString());
+            if (index === 0) {
+                params.delete("part");
+            } else {
+                params.set("part", index.toString());
+            }
+            router.replace(`?${params.toString()}`, { scroll: false });
+        },
+        [searchParams, router]
+    );
+
+    // Filter out "specials" group (order 0)
+    const filteredGroups = useMemo(() => groupDetails?.groups.filter((g) => g.order !== 0), [groupDetails]);
+
+    // Pre-map TMDB episodes to TraktEpisode format for the selected group
+    const groupEpisodes = useMemo(() => {
+        const group = filteredGroups?.[selectedGroupIndex];
+        return group?.episodes.map((ep, i) => tmdbEpisodeToTrakt(ep, group.order, i));
+    }, [filteredGroups, selectedGroupIndex]);
+
+    const prefetchSeason = (season: string) =>
+        queryClient.prefetchQuery({
+            queryKey: ["trakt", "season", "episodes", mediaId, Number(season)],
+            queryFn: () => traktClient.getShowEpisodes(mediaId, Number(season)),
+            staleTime: 24 * 60 * 60 * 1000,
+        });
+
+    return (
+        <section id="seasons" className="space-y-4 scroll-mt-16">
+            <div className="flex min-h-8 items-center justify-between gap-4">
+                <SectionDivider label="Episodes" />
+                {(selectedGroup !== "default" || !!episodeGroups?.results?.length) && (
+                    <Select value={selectedGroup} onValueChange={handleGroupChange}>
+                        <SelectTrigger size="sm" className="max-w-48" aria-label="Episode order">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="default">Default order</SelectItem>
+                            {episodeGroups?.results?.map((group) => (
+                                <SelectItem key={group.id} value={group.id}>
+                                    {group.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
+            </div>
+
+            {selectedGroup === "default" ? (
+                <>
+                    {seasonsLoading ? (
+                        <PickerSkeleton />
+                    ) : (
+                        !!seasons?.length && (
+                            <SeasonPicker
+                                seasons={seasons.map(({ number }) => ({
+                                    value: String(number),
+                                    label: seasonName(number),
+                                }))}
+                                value={String(selectedSeason)}
+                                onValueChange={(season) => handleSeasonChange(Number(season))}
+                                onPrefetch={prefetchSeason}
+                            />
+                        )
+                    )}
+                    {media ? (
+                        <EpisodesSection
+                            selectedSeason={selectedSeason}
+                            season={seasons?.find((s) => s.number === selectedSeason)}
+                            mediaId={mediaId}
+                            media={media}
+                        />
+                    ) : (
+                        <EpisodeListSkeleton />
+                    )}
+                </>
+            ) : !filteredGroups ? (
+                <>
+                    <PickerSkeleton />
+                    <EpisodeListSkeleton />
+                </>
+            ) : (
+                <>
+                    {filteredGroups.length > 1 && (
+                        <SeasonPicker
+                            seasons={filteredGroups.map((group, index) => ({
+                                value: String(index),
+                                label: group.name,
+                            }))}
+                            value={String(selectedGroupIndex)}
+                            onValueChange={(index) => handleGroupIndexChange(Number(index))}
+                        />
+                    )}
+                    {media && groupEpisodes && (
+                        <EpisodeList
+                            key={selectedGroupIndex}
+                            episodes={groupEpisodes}
+                            imdbId={media.ids?.imdb}
+                            showMedia={media}
+                        />
+                    )}
+                </>
+            )}
+        </section>
+    );
+});

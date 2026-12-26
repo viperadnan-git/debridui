@@ -1,10 +1,10 @@
 "use client";
 
-import { FolderOpen } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { memo, useCallback, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListPagination } from "@/components/list-pagination";
+import { Button } from "@/components/ui/button";
 import { useFileExplorer } from "@/features/files/hooks/use-file-explorer";
 import { TouchSelectingContext } from "@/features/files/hooks/use-touch-select";
 import { useSelectionStore } from "@/features/files/stores/selection";
@@ -22,7 +22,7 @@ import { QuickSettings } from "./quick-settings";
 import { SortControls } from "./sort-controls";
 
 export const FileExplorer = memo(function FileExplorer() {
-    const { files, isLoading, isRefetching, refetch, currentPage, totalPages, setPage } = useFileExplorer();
+    const { files, isLoading, isError, isRefetching, refetch, currentPage, totalPages, setPage } = useFileExplorer();
     const searchParams = useSearchParams();
     const queryParam = searchParams.get("q") || "";
     const isIdSearch = queryParam.trim().startsWith("id:");
@@ -95,10 +95,9 @@ export const FileExplorer = memo(function FileExplorer() {
     );
 
     return (
-        <div className="md:mx-auto md:w-full md:max-w-4xl pb-24">
-            <div className="flex flex-col gap-4">
+        <div className="pb-24 max-md:-mx-1 md:mx-auto md:w-full md:max-w-4xl">
+            <div className="flex flex-col gap-3 md:gap-4">
                 <PageHeader
-                    icon={FolderOpen}
                     title="File Explorer"
                     primaryAction={
                         <>
@@ -109,12 +108,12 @@ export const FileExplorer = memo(function FileExplorer() {
                 />
                 <AddContent />
 
-                <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
+                <div className="flex items-center gap-2">
                     <FileSearch onSearchResults={handleSearchResults} />
                     <SortControls />
                 </div>
 
-                <FileList className="max-sm:-mx-4">
+                <FileList className="max-md:-mx-3">
                     <FileListHeader
                         isAllSelected={headerCheckboxState}
                         onSelectAll={handleSelectAll}
@@ -135,11 +134,30 @@ export const FileExplorer = memo(function FileExplorer() {
                                 </div>
                             </FileContextMenu>
                         )}
-                        {isLoading || isSearching ? <FileListLoading /> : activeData.length === 0 && <FileListEmpty />}
+                        {isLoading || isSearching ? (
+                            <FileListLoading />
+                        ) : (
+                            activeData.length === 0 &&
+                            (isError && !queryParam ? (
+                                <FileListEmpty message="Couldn't load your files.">
+                                    <Button variant="secondary" size="sm" onClick={() => refetch()}>
+                                        Try again
+                                    </Button>
+                                </FileListEmpty>
+                            ) : (
+                                <FileListEmpty
+                                    message={
+                                        queryParam
+                                            ? `No files match “${queryParam}”`
+                                            : "No files yet. Paste a link above to add one."
+                                    }
+                                />
+                            ))
+                        )}
                     </FileListBody>
                 </FileList>
 
-                {!isSearching && (
+                {!isSearching && !isLoading && (
                     <>
                         {queryParam && searchTotalPages > 1 && (
                             <ListPagination

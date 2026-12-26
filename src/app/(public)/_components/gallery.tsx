@@ -52,7 +52,7 @@ export function Gallery({ items, className }: GalleryProps) {
                         key={item.id}
                         onClick={() => setActive(index)}
                         className={cn(
-                            "px-4 py-2 text-sm tracking-wider uppercase transition-all duration-300",
+                            "px-4 py-2 text-sm transition-all duration-300",
                             "border-b-2 -mb-px",
                             active === index
                                 ? "text-foreground border-foreground"
@@ -70,7 +70,7 @@ export function Gallery({ items, className }: GalleryProps) {
                     onClick={() => active > 0 && setActive((a) => a - 1)}
                     disabled={active === 0}
                     className={cn(
-                        "text-xs tracking-wider uppercase w-20 text-right truncate transition-all duration-300",
+                        "text-xs w-20 text-right truncate transition-all duration-300",
                         active > 0
                             ? "text-muted-foreground/50 hover:text-muted-foreground"
                             : "opacity-0 pointer-events-none"
@@ -79,7 +79,7 @@ export function Gallery({ items, className }: GalleryProps) {
                 </button>
                 <span
                     key={active}
-                    className="text-xs tracking-widest uppercase text-foreground font-medium min-w-20 text-center transition-all duration-300">
+                    className="text-xs text-foreground font-medium min-w-20 text-center transition-all duration-300">
                     {items[active].label}
                 </span>
                 <button
@@ -87,7 +87,7 @@ export function Gallery({ items, className }: GalleryProps) {
                     onClick={() => active < items.length - 1 && setActive((a) => a + 1)}
                     disabled={active === items.length - 1}
                     className={cn(
-                        "text-xs tracking-wider uppercase w-20 text-left truncate transition-all duration-300",
+                        "text-xs w-20 text-left truncate transition-all duration-300",
                         active < items.length - 1
                             ? "text-muted-foreground/50 hover:text-muted-foreground"
                             : "opacity-0 pointer-events-none"
@@ -98,7 +98,7 @@ export function Gallery({ items, className }: GalleryProps) {
 
             {/* Screenshot Display */}
             <div
-                className="relative rounded-sm sm:rounded-lg border border-border/50 bg-muted/20 overflow-hidden touch-pan-y"
+                className="relative rounded-lg border border-border/50 bg-muted/20 overflow-hidden touch-pan-y"
                 onTouchStart={handleTouchStart}
                 onTouchEnd={handleTouchEnd}>
                 <div className="absolute inset-0 bg-linear-to-br from-primary/5 via-transparent to-secondary/5 pointer-events-none z-10" />

@@ -124,7 +124,7 @@ function BackupFile({
 }) {
     const date = exportedAt ? new Date(exportedAt) : undefined;
     return (
-        <div className="flex items-center gap-3 rounded-sm border border-border/50 bg-muted/30 p-3">
+        <div className="flex items-center gap-3 rounded-lg border border-border/50 bg-muted/30 p-3">
             <FileJson className="size-5 shrink-0 text-primary" strokeWidth={1.5} />
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium" title={fileName}>
@@ -138,7 +138,7 @@ function BackupFile({
                                 Encrypted
                             </span>
                         )}
-                        {encrypted && date && <span className="text-border">·</span>}
+                        {encrypted && date && <span className="text-muted-foreground/60">·</span>}
                         {date && <span title={format(date, "PPpp")}>Exported {formatRelativeTime(date)}</span>}
                     </p>
                 )}
@@ -301,7 +301,7 @@ export function useBackup() {
             <Dialog open={!!dialog} onOpenChange={(isOpen) => !isOpen && !busy && setDialog(null)}>
                 <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="font-light">{mode?.title}</DialogTitle>
+                        <DialogTitle>{mode?.title}</DialogTitle>
                         <DialogDescription>{mode?.description}</DialogDescription>
                     </DialogHeader>
 

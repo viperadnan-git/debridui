@@ -43,12 +43,12 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
         <>
             <div
                 className={cn(
-                    "group relative rounded-sm border bg-card p-3 sm:p-5 transition-colors duration-300",
+                    "group relative rounded-lg border bg-card p-3 sm:p-5 transition-colors duration-300",
                     isCurrentAccount ? "border-primary" : "border-border/50 hover:border-border"
                 )}>
                 {/* Active badge on border */}
                 {isCurrentAccount && (
-                    <span className="absolute -top-2.5 left-3 sm:left-4 px-2 py-0.5 text-[10px] tracking-widest uppercase bg-primary text-primary-foreground rounded-sm">
+                    <span className="absolute -top-2.5 left-3 sm:left-4 px-2 py-0.5 text-xs bg-primary text-primary-foreground rounded-sm">
                         Active
                     </span>
                 )}
@@ -56,7 +56,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                 <div className="flex items-center gap-2.5 sm:gap-3 mb-3 sm:mb-4">
                     <div
                         className={cn(
-                            "flex size-9 sm:size-10 items-center justify-center rounded-sm shrink-0 transition-colors",
+                            "flex size-9 sm:size-10 items-center justify-center rounded-md shrink-0 transition-colors",
                             isCurrentAccount ? "bg-primary/10" : "bg-muted/50"
                         )}>
                         <ServiceIcon
@@ -71,15 +71,15 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                     <div className="flex-1 min-w-0">
                         {userInfo ? (
                             <>
-                                <h3 className="text-sm sm:text-base font-light">{userInfo.name}</h3>
+                                <h3 className="text-sm sm:text-base font-medium">{userInfo.name}</h3>
                                 <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
                                     {formatAccountType(account.type)}
                                 </div>
                             </>
                         ) : (
                             <>
-                                <Skeleton className="h-5 w-32" />
-                                <Skeleton className="h-3 w-20 mt-1" />
+                                <Skeleton className="h-5 w-32 sm:h-6" />
+                                <Skeleton className="mt-0.5 h-3.75 w-20 sm:h-4" />
                             </>
                         )}
                     </div>
@@ -111,15 +111,11 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                 {userInfo ? (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4 lg:gap-6">
                         <div className="col-span-2 sm:col-span-1 min-w-0 pl-2.5 sm:pl-3 border-l border-border/50">
-                            <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-0.5">
-                                Email
-                            </div>
+                            <div className="text-xs text-muted-foreground mb-0.5">Email</div>
                             <div className="text-xs sm:text-sm break-all sm:break-normal">{userInfo.email}</div>
                         </div>
                         <div className="min-w-0 pl-2.5 sm:pl-3 border-l border-border/50">
-                            <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-0.5">
-                                Plan
-                            </div>
+                            <div className="text-xs text-muted-foreground mb-0.5">Plan</div>
                             <div
                                 className={cn(
                                     "text-xs sm:text-sm truncate",
@@ -129,7 +125,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                             </div>
                         </div>
                         <div className="min-w-0 pl-2.5 sm:pl-3 border-l border-border/50">
-                            <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-0.5">
+                            <div className="text-xs text-muted-foreground mb-0.5">
                                 {timeLeft ? "Expires in" : "Expires"}
                             </div>
                             {userInfo.premiumExpiresAt ? (
@@ -154,16 +150,17 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                 ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4 lg:gap-6">
                         <div className="col-span-2 sm:col-span-1 pl-2.5 sm:pl-3 border-l border-border/50">
-                            <Skeleton className="h-2.5 w-12 mb-1.5" />
-                            <Skeleton className="h-3.5 sm:h-4 w-48 sm:w-32" />
+                            <Skeleton className="mb-0.5 h-4 w-12" />
+                            <Skeleton className="h-4 sm:h-5 w-48 sm:w-32" />
                         </div>
                         <div className="pl-2.5 sm:pl-3 border-l border-border/50">
-                            <Skeleton className="h-2.5 w-12 mb-1.5" />
-                            <Skeleton className="h-3.5 sm:h-4 w-16" />
+                            <Skeleton className="mb-0.5 h-4 w-12" />
+                            <Skeleton className="h-4 sm:h-5 w-16" />
                         </div>
                         <div className="pl-2.5 sm:pl-3 border-l border-border/50">
-                            <Skeleton className="h-2.5 w-12 mb-1.5" />
-                            <Skeleton className="h-3.5 sm:h-4 w-24" />
+                            <Skeleton className="mb-0.5 h-4 w-12" />
+                            <Skeleton className="h-4 sm:h-5 w-24" />
+                            <Skeleton className="mt-px h-3.5 w-16" />
                         </div>
                     </div>
                 )}

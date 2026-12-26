@@ -5,11 +5,9 @@ export function FeaturesSection() {
                 <div className="max-w-md">
                     <div className="flex items-center gap-3 mb-4">
                         <div className="h-px w-6 bg-primary" />
-                        <span className="text-xs tracking-widest uppercase text-muted-foreground">
-                            Everything included
-                        </span>
+                        <span className="text-xs text-muted-foreground">Everything included</span>
                     </div>
-                    <h2 className="text-2xl md:text-3xl font-light">
+                    <h2 className="text-2xl md:text-3xl font-medium">
                         Built for power users who value <span className="text-muted-foreground">simplicity</span>
                     </h2>
                 </div>

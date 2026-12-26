@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { KeyRound, Plus, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -36,7 +36,6 @@ export default function AccountsPage() {
     return (
         <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6 lg:space-y-8 pb-16">
             <PageHeader
-                icon={KeyRound}
                 title="Accounts"
                 description="Manage your debrid service accounts"
                 divider
@@ -70,7 +69,7 @@ export default function AccountsPage() {
 
             {userAccounts.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <p className="text-sm font-light text-foreground">No accounts added yet</p>
+                    <p className="text-sm text-foreground">No accounts added yet</p>
                     <p className="text-xs text-muted-foreground mt-1">Add your first debrid account to get started</p>
                 </div>
             ) : (

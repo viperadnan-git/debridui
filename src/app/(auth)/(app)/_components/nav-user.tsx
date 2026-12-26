@@ -47,12 +47,12 @@ export function NavUser() {
                         <SidebarMenuButton
                             size="lg"
                             className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground">
-                            <Avatar className="size-9 shrink-0 rounded-sm border border-border/50">
+                            <Avatar className="size-9 shrink-0 rounded-md border border-border/50">
                                 <AvatarImage src={user.avatar} alt={user.name} />
                                 <AvatarFallback className="text-xs">{userInitials}</AvatarFallback>
                             </Avatar>
                             <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-light">{user.name}</span>
+                                <span className="truncate">{user.name}</span>
                                 <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                             </div>
                             <ChevronsUpDown className="ml-auto size-4" />
@@ -65,12 +65,12 @@ export function NavUser() {
                         sideOffset={4}>
                         <DropdownMenuLabel className="p-0 font-normal">
                             <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                                <Avatar className="h-8 w-8 rounded-sm border border-border/50">
+                                <Avatar className="h-8 w-8 rounded-md border border-border/50">
                                     <AvatarImage src={user.avatar} alt={user.name} />
                                     <AvatarFallback className="text-xs">{userInitials}</AvatarFallback>
                                 </Avatar>
                                 <div className="grid flex-1 text-left text-sm leading-tight">
-                                    <span className="truncate font-light">{user.name}</span>
+                                    <span className="truncate">{user.name}</span>
                                     <span className="truncate text-xs text-muted-foreground">{user.email}</span>
                                 </div>
                             </div>

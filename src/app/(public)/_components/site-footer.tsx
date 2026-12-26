@@ -7,9 +7,7 @@ export function SiteFooter() {
             <section className="px-6 py-10 md:px-12 lg:px-20 border-t border-border/50 bg-muted/10">
                 <div className="max-w-7xl mx-auto">
                     <div className="max-w-xl">
-                        <div className="text-[10px] text-muted-foreground/60 tracking-widest uppercase mb-2">
-                            Disclaimer
-                        </div>
+                        <div className="text-xs text-muted-foreground/60 mb-2">Disclaimer</div>
                         <p className="text-xs text-muted-foreground/60 leading-relaxed mb-2">
                             DebridUI is a client interface only and does not provide, host, or stream any content. It
                             connects to third-party debrid service APIs to display authorized users&apos; private files.
@@ -38,7 +36,7 @@ export function SiteFooter() {
                         />
                         <span className="text-[10px] text-muted-foreground/50">&copy; {new Date().getFullYear()}</span>
                     </div>
-                    <nav className="flex items-center gap-5 text-[10px] tracking-wider uppercase">
+                    <nav className="flex items-center gap-5 text-xs">
                         <Link
                             href="https://github.com/viperadnan-git/debridui#readme"
                             target="_blank"

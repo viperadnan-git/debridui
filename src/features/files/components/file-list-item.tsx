@@ -2,7 +2,6 @@
 
 import { Lock } from "lucide-react";
 import { memo } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTouchSelect } from "@/features/files/hooks/use-touch-select";
@@ -20,12 +19,14 @@ interface FileListItemProps {
     className?: string;
 }
 
-// Matches the DL (blue) / UL (green) speed colors below
-const progressStyles: Partial<Record<DebridFile["status"], { fill: string; badge: string }>> = {
-    uploading: { fill: "bg-green-500/10", badge: "bg-green-500/10 text-green-600 dark:text-green-400" },
-    paused: { fill: "bg-amber-500/10", badge: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
-};
-const defaultProgressStyle = { fill: "bg-blue-500/10", badge: "bg-blue-500/10 text-blue-500" };
+export const FILE_CHECKBOX =
+    "data-checked:border-brand data-checked:bg-brand data-checked:text-brand-foreground dark:data-checked:bg-brand data-[state=indeterminate]:border-brand data-[state=indeterminate]:bg-brand data-[state=indeterminate]:text-brand-foreground";
+
+/** Shared with the skeleton */
+export const FILE_ROW = "flex items-center gap-2.5 px-3 py-1.5 md:py-2";
+
+const PAUSED_PROGRESS = { fill: "bg-foreground/5", text: "text-muted-foreground" };
+const ACTIVE_PROGRESS = { fill: "bg-brand/15", text: "text-brand-text" };
 
 // Extracted sub-components for cleaner code and better readability
 const SizeDisplay = memo(function SizeDisplay({
@@ -39,9 +40,9 @@ const SizeDisplay = memo(function SizeDisplay({
     if (status === "downloading" && downloaded !== undefined) {
         return (
             <>
-                <span>Size: {formattedSize}</span>
-                <span className="text-border">·</span>
-                <span>DL: {formatSize(downloaded)}</span>
+                <span>{formattedSize}</span>
+                <span className="text-muted-foreground/60">·</span>
+                <span>{formatSize(downloaded)} done</span>
             </>
         );
     }
@@ -49,14 +50,14 @@ const SizeDisplay = memo(function SizeDisplay({
     if (status === "uploading" && uploaded !== undefined) {
         return (
             <>
-                <span>Size: {formattedSize}</span>
-                <span className="text-border">·</span>
-                <span>UL: {formatSize(uploaded)}</span>
+                <span>{formattedSize}</span>
+                <span className="text-muted-foreground/60">·</span>
+                <span>{formatSize(uploaded)} sent</span>
             </>
         );
     }
 
-    return <span>Size: {formattedSize}</span>;
+    return <span>{formattedSize}</span>;
 });
 
 const TransferDetails = memo(function TransferDetails({
@@ -78,18 +79,16 @@ const TransferDetails = memo(function TransferDetails({
         <>
             {showPeers && (
                 <>
-                    <span className="text-border">·</span>
-                    <span>Peers: {peers}</span>
+                    <span className="text-muted-foreground/60">·</span>
+                    <span>{peers} peers</span>
                 </>
             )}
             {showDownloadSpeed && (
                 <>
-                    <span className="text-border">·</span>
+                    <span className="text-muted-foreground/60">·</span>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <span className="text-blue-600 dark:text-blue-400">
-                                Speed: {formatSpeed(downloadSpeed)}
-                            </span>
+                            <span className="text-brand-text">{formatSpeed(downloadSpeed)}</span>
                         </TooltipTrigger>
                         <TooltipContent>Download speed</TooltipContent>
                     </Tooltip>
@@ -97,12 +96,10 @@ const TransferDetails = memo(function TransferDetails({
             )}
             {showUploadSpeed && (
                 <>
-                    <span className="text-border">·</span>
+                    <span className="text-muted-foreground/60">·</span>
                     <Tooltip>
                         <TooltipTrigger asChild>
-                            <span className="text-green-600 dark:text-green-400">
-                                Speed: {formatSpeed(uploadSpeed)}
-                            </span>
+                            <span className="text-brand-text">{formatSpeed(uploadSpeed)}</span>
                         </TooltipTrigger>
                         <TooltipContent>Upload speed</TooltipContent>
                     </Tooltip>
@@ -110,8 +107,8 @@ const TransferDetails = memo(function TransferDetails({
             )}
             {error && (
                 <>
-                    <span className="text-border">·</span>
-                    <span className="truncate max-w-[200px] text-destructive">{error}</span>
+                    <span className="text-muted-foreground/60">·</span>
+                    <span className="truncate text-destructive">{error}</span>
                 </>
             )}
         </>
@@ -149,7 +146,7 @@ export const FileListItem = memo(function FileListItem({
 }: FileListItemProps) {
     const touchSelect = useTouchSelect(() => onToggleSelect(isSelected !== true));
     const showProgress = !!file.progress && file.status !== "completed";
-    const progressStyle = progressStyles[file.status] ?? defaultProgressStyle;
+    const progressStyle = file.status === "paused" ? PAUSED_PROGRESS : ACTIVE_PROGRESS;
 
     return (
         <>
@@ -157,10 +154,12 @@ export const FileListItem = memo(function FileListItem({
             <div
                 data-file-id={file.id}
                 className={cn(
-                    "relative isolate flex items-center gap-1 sm:gap-2 md:gap-3 px-1 sm:px-2 md:px-4 py-1.5 sm:py-2 md:py-3 border-b border-border/50 transition-colors duration-300 bg-muted/30 data-menu-open:bg-muted/40 max-md:select-none mobile-touch:ps-4",
-                    canExpand && "cursor-pointer hover:bg-card",
-                    isSelected === "indeterminate" && "mobile-touch:bg-primary/5",
-                    isSelected === true && "mobile-touch:bg-primary/10",
+                    FILE_ROW,
+                    "relative isolate border-b border-border/50 transition-colors duration-200 data-menu-open:bg-foreground/5 max-md:select-none",
+                    canExpand && "cursor-pointer hover:bg-foreground/5",
+                    isExpanded && "bg-secondary hover:bg-secondary",
+                    isSelected === "indeterminate" && "bg-brand/5",
+                    isSelected === true && "bg-brand/10 hover:bg-brand/15",
                     className
                 )}
                 onClick={canExpand ? onToggleExpand : undefined}
@@ -175,18 +174,19 @@ export const FileListItem = memo(function FileListItem({
                         style={{ width: `${file.progress}%` }}
                     />
                 )}
-                <div className="shrink-0 px-1 mobile-touch:not-focus-within:sr-only">
+                <div className="shrink-0 mobile-touch:not-focus-within:sr-only">
                     <Checkbox
                         checked={isSelected}
+                        className={FILE_CHECKBOX}
                         onCheckedChange={onToggleSelect}
                         onClick={(e) => e.stopPropagation()}
                         aria-label={`Select ${file.name}`}
                     />
                 </div>
 
-                <div className="flex-1 min-w-0 pe-2">
+                <div className="flex-1 min-w-0">
                     <div className="flex flex-col gap-0.5">
-                        <div className="flex justify-between gap-1">
+                        <div className="flex min-h-5 justify-between gap-2">
                             {canExpand ? (
                                 <button
                                     type="button"
@@ -196,13 +196,20 @@ export const FileListItem = memo(function FileListItem({
                                     }}
                                     aria-expanded={isExpanded}
                                     aria-controls={`files-${file.id}`}
-                                    className="text-sm font-medium truncate text-start cursor-pointer">
+                                    title={file.name}
+                                    // Closed rows all stay one height; opening one shows its full name
+                                    className={cn(
+                                        "cursor-pointer text-start text-sm/5 font-medium",
+                                        isExpanded ? "wrap-anywhere" : "truncate"
+                                    )}>
                                     {file.name}
                                 </button>
                             ) : (
-                                <div className="text-sm font-medium truncate">{file.name}</div>
+                                <div title={file.name} className="truncate text-sm/5 font-medium">
+                                    {file.name}
+                                </div>
                             )}
-                            <div className="flex items-center gap-2">
+                            <div className="flex h-5 shrink-0 items-center gap-2">
                                 {file.airlocked && (
                                     <Tooltip>
                                         <TooltipTrigger asChild>
@@ -212,19 +219,15 @@ export const FileListItem = memo(function FileListItem({
                                     </Tooltip>
                                 )}
                                 {showProgress && (
-                                    <Badge
-                                        className={cn(
-                                            "px-1 md:px-1.5 pb-0 border-0 rounded-sm text-xs md:text-sm",
-                                            progressStyle.badge
-                                        )}>
-                                        {file.progress?.toFixed(2)}%
-                                    </Badge>
+                                    <span className={cn("text-xs font-medium tabular-nums", progressStyle.text)}>
+                                        {Math.floor(file.progress ?? 0)}%
+                                    </span>
                                 )}
                                 <FileStatusBadge status={file.status} hide="completed" />
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-1 md:gap-2 text-xs text-muted-foreground">
+                        <div className="flex h-4 items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-muted-foreground tabular-nums md:gap-2">
                             <SizeDisplay
                                 status={file.status}
                                 size={file.size}
@@ -238,7 +241,7 @@ export const FileListItem = memo(function FileListItem({
                                 uploadSpeed={file.uploadSpeed}
                                 error={file.error}
                             />
-                            <span className="flex-1" />
+                            <span className="ml-auto" />
                             <TimeDisplay
                                 status={file.status}
                                 completedAt={file.completedAt}

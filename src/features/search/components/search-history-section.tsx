@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "@bprogress/next/app";
-import { Clock, Film, Star, Tv, X } from "lucide-react";
+import { Film, Star, Tv, X } from "lucide-react";
 import { memo, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
@@ -43,7 +43,9 @@ function deriveKicker(entry: SearchHistory): string {
 }
 
 function derivePoster(entry: SearchHistory): string | undefined {
-    if (entry.metadata.kind === "trakt") return entry.metadata.posterUrl;
+    // Older entries stored an outside placeholder image
+    if (entry.metadata.kind === "trakt" && !entry.metadata.posterUrl?.startsWith("https://placehold.co/"))
+        return entry.metadata.posterUrl;
     return undefined;
 }
 
@@ -89,7 +91,7 @@ const HistoryRow = memo(function HistoryRow({
             onSelect={onSelect}
             commandValue={`history-${entry.provider}-${entry.providerId}`}
             commandKeywords={[entry.title, kicker, subtitle ?? ""]}>
-            <div className="shrink-0 w-12 h-[72px] sm:w-14 sm:h-[84px] overflow-hidden rounded-sm bg-muted/50 ring-1 ring-border/30">
+            <div className="shrink-0 w-12 h-[72px] sm:w-14 sm:h-[84px] overflow-hidden rounded-lg bg-muted/50">
                 {poster && !imgError ? (
                     <img
                         src={poster}
@@ -106,23 +108,20 @@ const HistoryRow = memo(function HistoryRow({
                 )}
             </div>
             <div className="flex-1 min-w-0">
-                <h4 className="font-light truncate text-sm sm:text-base">{entry.title}</h4>
+                <h4 className="font-medium truncate text-sm sm:text-base">{entry.title}</h4>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
-                    <span
-                        className={cn("tracking-[0.2em] uppercase", isMovie ? "text-amber-400/90" : "text-sky-400/90")}>
-                        {kicker}
-                    </span>
+                    <span className="font-medium tracking-wider uppercase">{kicker}</span>
                     {year && (
                         <>
-                            <span className="text-border">·</span>
+                            <span className="text-muted-foreground/60">·</span>
                             <span className="tabular-nums">{year}</span>
                         </>
                     )}
                     {!!rating && (
                         <>
-                            <span className="text-border">·</span>
+                            <span className="text-muted-foreground/60">·</span>
                             <span className="inline-flex items-center gap-1">
-                                <Star className="size-3 fill-[#F5C518] text-[#F5C518] -translate-y-px" />
+                                <Star className="size-3 fill-brand text-brand -translate-y-px" />
                                 <span className="tabular-nums">{rating.toFixed(1)}</span>
                             </span>
                         </>
@@ -142,7 +141,7 @@ const HistoryRow = memo(function HistoryRow({
                 }}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Remove from history"
-                className="shrink-0 inline-flex items-center justify-center size-7 rounded-sm text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer">
+                className="shrink-0 inline-flex items-center justify-center size-7 rounded-md text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer">
                 <X className="size-3.5" />
             </button>
         </SearchItemWrapper>
@@ -182,15 +181,14 @@ export const SearchHistorySection = memo(function SearchHistorySection({
 
     const listClass = isModal
         ? "divide-y divide-border/30"
-        : "-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-sm lg:overflow-hidden";
+        : "-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-lg lg:overflow-hidden";
     const headerPadding = isModal ? "px-4 lg:px-5" : undefined;
 
     return (
         <section className="space-y-4 sm:space-y-5">
             <div className={cn("flex items-center justify-between gap-2", headerPadding)}>
                 <div className="flex items-center gap-2">
-                    <Clock className="size-3.5 text-muted-foreground/70 shrink-0" />
-                    <h3 className="text-[10px] sm:text-xs tracking-[0.25em] uppercase text-muted-foreground">Recent</h3>
+                    <h3 className="text-sm font-medium">Recent</h3>
                     <span className="text-[10px] sm:text-xs text-muted-foreground/60 tabular-nums">
                         · {String(entries.length).padStart(2, "0")}
                     </span>
@@ -198,7 +196,7 @@ export const SearchHistorySection = memo(function SearchHistorySection({
                 <button
                     type="button"
                     onClick={() => setConfirmOpen(true)}
-                    className="text-[10px] tracking-[0.25em] uppercase text-muted-foreground/60 hover:text-destructive transition-colors cursor-pointer">
+                    className="text-xs text-muted-foreground/60 hover:text-destructive transition-colors cursor-pointer">
                     Clear
                 </button>
             </div>

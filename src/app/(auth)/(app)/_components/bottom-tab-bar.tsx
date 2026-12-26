@@ -1,124 +1,147 @@
 "use client";
 
-import { FolderOpen, HomeIcon, Link2, type LucideIcon, SearchIcon, Settings } from "lucide-react";
+import { FolderOpen, HomeIcon, Link2, type LucideIcon, SearchIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { type MouseEvent, useRef, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuLabel,
+    ContextMenuRadioGroup,
+    ContextMenuRadioItem,
+    ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
+import { focusSearchInput } from "@/features/search/lib/search-focus";
+import type { AccountType } from "@/lib/schemas";
 import { cn, getInitials } from "@/lib/utils";
-import { MoreSheet } from "./more-sheet";
 
-type Tab =
-    | { kind: "link"; key: string; label: string; href: string; icon: LucideIcon; matchPrefix?: string }
-    | { kind: "more"; key: string; label: string };
-
-const TABS: Tab[] = [
-    { kind: "link", key: "home", label: "Home", href: "/dashboard", icon: HomeIcon, matchPrefix: "/dashboard" },
-    { kind: "link", key: "files", label: "Files", href: "/files", icon: FolderOpen, matchPrefix: "/files" },
-    { kind: "link", key: "search", label: "Search", href: "/search", icon: SearchIcon, matchPrefix: "/search" },
-    { kind: "link", key: "links", label: "Links", href: "/links", icon: Link2, matchPrefix: "/links" },
-    { kind: "more", key: "more", label: "Settings" },
+// `icon: null` shows the user's avatar
+const TABS: { label: string; href: string; icon: LucideIcon | null; owns?: string[] }[] = [
+    { label: "Home", href: "/dashboard", icon: HomeIcon },
+    { label: "Files", href: "/files", icon: FolderOpen },
+    { label: "Search", href: "/search", icon: SearchIcon },
+    { label: "Links", href: "/links", icon: Link2 },
+    { label: "Settings", href: "/settings", icon: null, owns: ["/accounts", "/addons", "/help"] },
 ];
+
+const DOUBLE_TAP_MS = 400;
 
 export function BottomTabBar() {
     const pathname = usePathname();
-    const [moreOpen, setMoreOpen] = useState(false);
-    const { session } = useAuth();
-    const userName = session?.user?.name || session?.user?.email || "User";
+    const lastSearchTap = useRef(Number.NEGATIVE_INFINITY);
 
-    const isActive = (tab: Tab) => {
-        if (tab.kind !== "link" || !tab.matchPrefix) return false;
-        return pathname === tab.matchPrefix || pathname.startsWith(`${tab.matchPrefix}/`);
+    const activeIndex = TABS.findIndex(({ href, owns = [] }) =>
+        [href, ...owns].some((path) => pathname === path || pathname.startsWith(`${path}/`))
+    );
+    // Pages outside the tabs fade the pill out where it was instead of sliding it away
+    const [pillIndex, setPillIndex] = useState(0);
+    if (activeIndex >= 0 && activeIndex !== pillIndex) setPillIndex(activeIndex);
+
+    const handleSearchTap = (event: MouseEvent) => {
+        // The second tap can land before the page has opened
+        const isDoubleTap = event.timeStamp - lastSearchTap.current < DOUBLE_TAP_MS;
+        lastSearchTap.current = event.timeStamp;
+        if (pathname !== "/search" && !isDoubleTap) return;
+        // Opening the page again would drop the current query from its URL
+        event.preventDefault();
+        focusSearchInput();
+        window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
     return (
-        <>
-            <nav
-                aria-label="Primary"
-                className="md:hidden fixed inset-x-0 bottom-0 z-50 border-t border-border/50 bg-background/85 backdrop-blur-xl backdrop-saturate-150 supports-backdrop-filter:bg-background/75 pb-safe">
-                <ul className="grid grid-cols-5 h-14">
-                    {TABS.map((tab) => {
-                        const active = tab.kind === "more" ? moreOpen : isActive(tab);
-                        const labelClass = cn(
-                            "text-[10px] tracking-wider uppercase font-light transition-colors",
-                            active ? "text-foreground" : "text-muted-foreground"
-                        );
-                        if (tab.kind === "more") {
-                            return (
-                                <li key={tab.key}>
-                                    <button
-                                        type="button"
-                                        onClick={() => setMoreOpen(true)}
-                                        aria-expanded={moreOpen}
-                                        aria-label="Settings and account"
-                                        className="w-full h-full flex flex-col items-center justify-center gap-1 cursor-pointer active:bg-muted/40 transition-colors">
-                                        <span className="relative flex items-center justify-center">
-                                            <Avatar
-                                                className={cn(
-                                                    "size-6 rounded-full ring-1 transition-colors",
-                                                    active ? "ring-primary" : "ring-border"
-                                                )}>
-                                                <AvatarImage src={session?.user?.image || ""} alt={userName} />
-                                                <AvatarFallback className="text-[9px]">
-                                                    {getInitials(userName)}
-                                                </AvatarFallback>
-                                            </Avatar>
-                                            <span
-                                                aria-hidden
-                                                className="absolute -bottom-1 -right-1.5 flex size-3.5 items-center justify-center rounded-full bg-background">
-                                                <Settings
-                                                    className={cn(
-                                                        "size-3 transition-colors",
-                                                        active ? "text-primary" : "text-muted-foreground"
-                                                    )}
-                                                    strokeWidth={2}
-                                                />
-                                            </span>
-                                        </span>
-                                        <span className={labelClass}>{tab.label}</span>
-                                    </button>
-                                </li>
-                            );
-                        }
+        <nav
+            aria-label="Primary"
+            className="md:hidden fixed inset-x-0 bottom-0 z-50 touch-manipulation bg-card/95 px-2 backdrop-blur-xl supports-backdrop-filter:bg-card/85 pb-safe">
+            <ul className="relative grid h-14 grid-cols-5 items-center">
+                <li
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-0 flex w-1/5 items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                    style={{ transform: `translateX(${pillIndex * 100}%)` }}>
+                    <span
+                        className={cn(
+                            "h-9 w-14 rounded-full bg-primary transition-[opacity,scale] duration-200",
+                            activeIndex < 0 && "scale-75 opacity-0"
+                        )}
+                    />
+                </li>
+                {TABS.map((tab, index) => {
+                    const active = index === activeIndex;
+                    const link = (
+                        <Button
+                            asChild
+                            variant="ghost"
+                            className={cn(
+                                "relative h-full w-full rounded-full hover:bg-transparent active:scale-90",
+                                active && "text-primary-foreground hover:text-primary-foreground"
+                            )}>
+                            <Link
+                                href={tab.href}
+                                aria-label={tab.label}
+                                aria-current={active ? "page" : undefined}
+                                onClick={tab.href === "/search" ? handleSearchTap : undefined}>
+                                {tab.icon ? <tab.icon className="size-5" aria-hidden /> : <AccountBadge />}
+                            </Link>
+                        </Button>
+                    );
 
-                        const Icon = tab.icon;
-                        const iconWrap = (
-                            <span className="relative flex items-center justify-center">
-                                <Icon
-                                    className={cn(
-                                        "size-5 transition-colors",
-                                        active ? "text-primary" : "text-muted-foreground"
-                                    )}
-                                    strokeWidth={1.5}
-                                />
-                                <span
-                                    aria-hidden
-                                    className={cn(
-                                        "absolute -top-2 left-1/2 -translate-x-1/2 h-px bg-primary transition-all duration-300",
-                                        active ? "w-6 opacity-100" : "w-0 opacity-0"
-                                    )}
-                                />
-                            </span>
-                        );
+                    return (
+                        <li key={tab.href} className="h-full">
+                            {tab.icon ? link : <AccountMenu>{link}</AccountMenu>}
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
+    );
+}
 
-                        return (
-                            <li key={tab.key}>
-                                <Link
-                                    href={tab.href}
-                                    aria-current={active ? "page" : undefined}
-                                    className="w-full h-full flex flex-col items-center justify-center gap-1 active:bg-muted/40 transition-colors">
-                                    {iconWrap}
-                                    <span className={labelClass}>{tab.label}</span>
-                                </Link>
-                            </li>
-                        );
-                    })}
-                </ul>
-            </nav>
+/** The user's avatar, marked with the debrid service in use */
+function AccountBadge() {
+    const { session, currentAccount } = useAuth();
 
-            <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
-        </>
+    return (
+        <span className="relative" aria-hidden>
+            <Avatar className="size-6">
+                <AvatarImage src={session?.user?.image || ""} alt="" />
+                <AvatarFallback className="text-[9px] text-foreground">
+                    {getInitials(session?.user?.name || session?.user?.email || "User")}
+                </AvatarFallback>
+            </Avatar>
+            {currentAccount && (
+                <span className="absolute -right-1.5 -bottom-1 flex size-4 items-center justify-center rounded-full bg-card">
+                    <ServiceIcon type={currentAccount.type as AccountType} className="size-3 object-contain" />
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** Holding the tab switches debrid account from any page */
+function AccountMenu({ children }: { children: React.ReactNode }) {
+    const { userAccounts, currentAccount, switchAccount } = useAuth();
+
+    return (
+        <ContextMenu>
+            <ContextMenuTrigger asChild>
+                <div className="h-full">{children}</div>
+            </ContextMenuTrigger>
+            <ContextMenuContent className="min-w-56" collisionPadding={{ bottom: 72, right: 12 }}>
+                <ContextMenuLabel>Debrid account</ContextMenuLabel>
+                <ContextMenuRadioGroup value={currentAccount?.id} onValueChange={switchAccount}>
+                    {userAccounts.map((account) => (
+                        <ContextMenuRadioItem key={account.id} value={account.id} className="min-h-11 gap-3">
+                            <ServiceIcon type={account.type as AccountType} className="size-5 object-contain" />
+                            <span className="truncate">{account.name}</span>
+                        </ContextMenuRadioItem>
+                    ))}
+                </ContextMenuRadioGroup>
+            </ContextMenuContent>
+        </ContextMenu>
     );
 }

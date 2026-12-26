@@ -250,7 +250,7 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
                             <EmptyMedia variant="icon" className="mb-0 size-8 sm:mb-2 sm:size-10">
                                 <SearchCheck className="size-4 sm:size-6" strokeWidth={1.5} />
                             </EmptyMedia>
-                            <EmptyTitle className="text-base font-light sm:text-lg">Nothing to check yet</EmptyTitle>
+                            <EmptyTitle className="text-base font-medium sm:text-lg">Nothing to check yet</EmptyTitle>
                             <EmptyDescription className="text-xs sm:text-sm/relaxed">
                                 Add a magnet link above, or pick a .torrent file.
                             </EmptyDescription>
@@ -261,7 +261,7 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
 
             {rows.length > 0 && (
                 <div className="flex items-center gap-3 border-t border-border/50 px-4 py-3">
-                    <span className="flex min-w-0 items-center gap-1.5 text-xs font-light text-muted-foreground">
+                    <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
                         {isChecking && <Spinner className="size-3.5" />}
                         <span className="truncate">{summary}</span>
                     </span>
@@ -356,7 +356,7 @@ const CacheRow = memo(function CacheRow({
                     <ItemDescription>
                         {size > 0 && (
                             <>
-                                {formatSize(size)} <span className="text-border">·</span>{" "}
+                                {formatSize(size)} <span className="text-muted-foreground/60">·</span>{" "}
                             </>
                         )}
                         <button
@@ -374,7 +374,7 @@ const CacheRow = memo(function CacheRow({
                         {result && (
                             <>
                                 {" "}
-                                <span className="text-border">·</span>{" "}
+                                <span className="text-muted-foreground/60">·</span>{" "}
                                 <span className={cn(result.cached && "text-primary")}>
                                     {result.cached ? "Cached" : result.unknown ? "No answer" : "Not cached"}
                                 </span>

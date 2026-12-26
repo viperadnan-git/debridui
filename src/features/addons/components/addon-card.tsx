@@ -22,10 +22,10 @@ interface AddonCardProps {
 
 export function AddonCardSkeleton() {
     return (
-        <div className="rounded-sm border border-border/50 p-4 space-y-3">
+        <div className="rounded-lg border border-border/50 p-4 space-y-3">
             {/* Row 1: Icon + Name/Version */}
             <div className="flex gap-3 items-start">
-                <Skeleton className="h-10 w-10 rounded-sm shrink-0" />
+                <Skeleton className="h-10 w-10 rounded-md shrink-0" />
                 <div className="flex-1 min-w-0 space-y-2">
                     <Skeleton className="h-5 w-32" />
                     <Skeleton className="h-3 w-16" />
@@ -45,10 +45,10 @@ export function AddonCardSkeleton() {
                     <Skeleton className="h-4 w-16" />
                 </div>
                 <div className="flex items-center gap-1">
-                    <Skeleton className="h-9 w-9 rounded-sm" />
-                    <Skeleton className="h-9 w-9 rounded-sm" />
-                    <Skeleton className="h-9 w-9 rounded-sm" />
-                    <Skeleton className="h-9 w-9 rounded-sm" />
+                    <Skeleton className="h-9 w-9 rounded-md" />
+                    <Skeleton className="h-9 w-9 rounded-md" />
+                    <Skeleton className="h-9 w-9 rounded-md" />
+                    <Skeleton className="h-9 w-9 rounded-md" />
                 </div>
             </div>
         </div>
@@ -61,13 +61,13 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
     return (
         <div
             className={cn(
-                "rounded-sm border border-border/50 p-4 transition-all duration-300 space-y-3",
+                "rounded-lg border border-border/50 p-4 transition-all duration-300 space-y-3",
                 addon.enabled ? "bg-card" : "bg-muted/30 opacity-75"
             )}>
             {/* Row 1: Icon + Name/Version */}
             <div className="flex gap-3 items-start">
                 {/* Column 1: Icon */}
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-muted/50 overflow-hidden">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-muted/50 overflow-hidden">
                     {isLoading ? (
                         <Skeleton className="h-full w-full" />
                     ) : manifest?.logo ? (
@@ -79,12 +79,14 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
 
                 {/* Column 2: Name + Version */}
                 <div className="flex-1 min-w-0">
-                    <h3 className="font-light text-base truncate">{addon.name}</h3>
+                    <h3 className="font-medium text-base truncate">{addon.name}</h3>
                     {isLoading ? (
                         <Skeleton className="h-3 w-12 mt-1" />
                     ) : (
                         manifest?.version && (
-                            <span className="text-xs tracking-wide text-muted-foreground">v{manifest.version}</span>
+                            <span className="block text-xs tracking-wide text-muted-foreground">
+                                v{manifest.version}
+                            </span>
                         )
                     )}
                 </div>
@@ -98,7 +100,7 @@ export function AddonCard({ addon, onToggle, onRemove, onMoveUp, onMoveDown, isF
                 </div>
             ) : (
                 manifest?.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap break-all">
+                    <p className="min-h-[2lh] text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap break-all">
                         {manifest.description}
                     </p>
                 )

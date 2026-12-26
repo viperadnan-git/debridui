@@ -210,7 +210,7 @@ export function catalogMetasToMediaItems(metas: CatalogMeta[]): MediaItem[] {
             year: parseInt(meta.releaseInfo || "", 10) || undefined,
             ids: { imdb: meta.id, slug: meta.id },
             images: meta.poster ? { poster: [cdnUrl(meta.poster, { w: 300, h: 450 })] } : undefined,
-            rating: meta.imdbRating ? parseFloat(meta.imdbRating) : undefined,
+            imdbRating: meta.imdbRating ? parseFloat(meta.imdbRating) : undefined,
             genres: meta.genres,
             overview: meta.description,
         };

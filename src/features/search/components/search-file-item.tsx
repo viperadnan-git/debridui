@@ -30,16 +30,16 @@ export const SearchFileItem = memo(function SearchFileItem({
             commandKeywords={[file.name, file.id.toString()]}
             className={cn("py-2.5 lg:py-3", className)}>
             <div data-file-id={file.id} className="flex items-center gap-3 flex-1 min-w-0">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-muted/50 ring-1 ring-border/30">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted/50">
                     <HardDrive className="size-4 text-muted-foreground" />
                 </div>
                 <div className="flex-1 min-w-0">
-                    <div className="truncate mb-0.5 text-sm font-light">{file.name}</div>
+                    <div className="truncate mb-0.5 text-sm">{file.name}</div>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <span className="tabular-nums">{sizeDisplay}</span>
                         {file.status && (
                             <>
-                                <span className="text-border">·</span>
+                                <span className="text-muted-foreground/60">·</span>
                                 <span className="capitalize">{file.status}</span>
                             </>
                         )}

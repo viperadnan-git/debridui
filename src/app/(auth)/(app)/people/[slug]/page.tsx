@@ -16,7 +16,7 @@ const PersonPage = memo(function PersonPage() {
         return (
             <div className="w-full lg:px-6 max-w-6xl mx-auto">
                 <div className="py-20 text-center">
-                    <h1 className="text-2xl font-light text-muted-foreground">Person not found</h1>
+                    <h1 className="text-2xl font-medium text-muted-foreground">Person not found</h1>
                     <p className="text-sm text-muted-foreground/60 mt-2">
                         The person you&apos;re looking for doesn&apos;t exist or has been removed.
                     </p>

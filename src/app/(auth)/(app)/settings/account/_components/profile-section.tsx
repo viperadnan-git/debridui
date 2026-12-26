@@ -5,12 +5,13 @@ import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { SectionDivider } from "@/components/layout/section-divider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth-client";
+import { getInitials } from "@/lib/utils";
+import { SettingsSection } from "../../_components/settings-list";
 
 // Schemas
 const profileSchema = z.object({
@@ -23,15 +24,7 @@ type Session = typeof authClient.$Infer.Session;
 
 // Profile Section
 export function ProfileSection({ session }: { session: Session | null }) {
-    const userInitials =
-        session?.user?.name
-            ?.split(" ")
-            .map((n) => n[0])
-            .join("")
-            .toUpperCase()
-            .slice(0, 2) || "U";
-
-    const avatarUrl = session?.user?.image || undefined;
+    const name = session?.user?.name || session?.user?.email || "User";
 
     const form = useForm<z.infer<typeof profileSchema>>({
         resolver: zodResolver(profileSchema),
@@ -47,37 +40,37 @@ export function ProfileSection({ session }: { session: Session | null }) {
                 name: values.name,
                 image: values.image || null,
             });
-            if (error) throw new Error(error.message || "Failed to update profile");
+            if (error) throw new Error(error.message || "Failed to save profile");
         },
-        onSuccess: () => toast.success("Profile updated successfully"),
-        onError: (error: Error) => toast.error(`Failed to update profile: ${error.message}`),
+        onSuccess: () => toast.success("Profile saved"),
+        onError: (error: Error) => toast.error(`Failed to save profile: ${error.message}`),
     });
 
     return (
-        <section className="space-y-4">
-            <SectionDivider label="Profile" />
+        <SettingsSection>
+            <div className="flex items-center gap-4 p-4">
+                <Avatar className="size-14">
+                    <AvatarImage src={session?.user?.image || undefined} alt="" />
+                    <AvatarFallback className="text-lg">{getInitials(name)}</AvatarFallback>
+                </Avatar>
+                <div className="min-w-0">
+                    <p className="truncate text-lg font-semibold">{name}</p>
+                    <p className="truncate text-sm text-muted-foreground">{session?.user?.email}</p>
+                </div>
+            </div>
             <Form {...form}>
-                <form onSubmit={form.handleSubmit((v) => mutation.mutateAsync(v))} className="space-y-6">
-                    <div className="flex items-center gap-4">
-                        <Avatar className="h-16 w-16 rounded-sm border border-border/50">
-                            <AvatarImage src={avatarUrl} alt={session?.user?.name || "User"} />
-                            <AvatarFallback className="text-2xl">{userInitials}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <p className="font-light text-lg">{session?.user?.name || "User"}</p>
-                            <p className="text-xs text-muted-foreground">{session?.user?.email || ""}</p>
-                        </div>
-                    </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
+                <form
+                    onSubmit={form.handleSubmit((v) => mutation.mutateAsync(v))}
+                    className="space-y-4 border-t border-border/40 p-4">
+                    <div className="grid items-start gap-4 lg:grid-cols-2">
                         <FormField
                             control={form.control}
                             name="name"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-xs text-muted-foreground">Name</FormLabel>
+                                    <FormLabel>Name</FormLabel>
                                     <FormControl>
-                                        <Input placeholder="Your name" {...field} disabled={mutation.isPending} />
+                                        <Input autoComplete="name" {...field} disabled={mutation.isPending} />
                                     </FormControl>
                                     <FormMessage />
                                 </FormItem>
@@ -88,11 +81,11 @@ export function ProfileSection({ session }: { session: Session | null }) {
                             name="image"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-xs text-muted-foreground">Profile Image URL</FormLabel>
+                                    <FormLabel>Picture link</FormLabel>
                                     <FormControl>
                                         <Input
                                             type="url"
-                                            placeholder="https://example.com/avatar.jpg"
+                                            placeholder="https://example.com/me.jpg"
                                             {...field}
                                             disabled={mutation.isPending}
                                         />
@@ -102,12 +95,11 @@ export function ProfileSection({ session }: { session: Session | null }) {
                             )}
                         />
                     </div>
-
-                    <Button type="submit" disabled={mutation.isPending}>
-                        {mutation.isPending ? "Updating..." : "Update Profile"}
+                    <Button type="submit" size="sm" disabled={!form.formState.isDirty || mutation.isPending}>
+                        {mutation.isPending ? "Saving..." : "Save profile"}
                     </Button>
                 </form>
             </Form>
-        </section>
+        </SettingsSection>
     );
 }

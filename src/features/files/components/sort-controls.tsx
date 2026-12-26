@@ -51,7 +51,7 @@ export function SortControls() {
                         variant="outline"
                         size="icon"
                         aria-label={`Sort: ${currentLabel}, ${sortOrder === "asc" ? "ascending" : "descending"}`}
-                        className="sm:hidden relative size-9 border-border/50 group">
+                        className="sm:hidden relative group">
                         <ArrowUpDown className="size-4 transition-transform duration-300 group-data-[state=open]:rotate-180" />
                         {!isDefault && (
                             <span
@@ -63,7 +63,7 @@ export function SortControls() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" sideOffset={6} className="w-44">
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel className="py-1 text-[10px] tracking-widest uppercase text-muted-foreground font-light">
+                        <DropdownMenuLabel className="py-1 text-xs text-muted-foreground">
                             Sort this page by
                         </DropdownMenuLabel>
                         <DropdownMenuRadioGroup value={sortBy} onValueChange={handleSortChange}>
@@ -71,7 +71,7 @@ export function SortControls() {
                                 <DropdownMenuRadioItem
                                     key={option.value}
                                     value={option.value}
-                                    className="py-1 text-xs cursor-pointer">
+                                    className="cursor-pointer">
                                     {option.label}
                                 </DropdownMenuRadioItem>
                             ))}
@@ -79,17 +79,15 @@ export function SortControls() {
                     </DropdownMenuGroup>
                     <DropdownMenuSeparator />
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel className="py-1 text-[10px] tracking-widest uppercase text-muted-foreground font-light">
-                            Order
-                        </DropdownMenuLabel>
+                        <DropdownMenuLabel className="py-1 text-xs text-muted-foreground">Order</DropdownMenuLabel>
                         <DropdownMenuRadioGroup
                             value={sortOrder}
                             onValueChange={(v) => updateURLParams(sortBy, v as "asc" | "desc")}>
-                            <DropdownMenuRadioItem value="desc" className="py-1 text-xs cursor-pointer">
+                            <DropdownMenuRadioItem value="desc" className="cursor-pointer">
                                 <ChevronDown className="text-muted-foreground" />
                                 Descending
                             </DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="asc" className="py-1 text-xs cursor-pointer">
+                            <DropdownMenuRadioItem value="asc" className="cursor-pointer">
                                 <ChevronUp className="text-muted-foreground" />
                                 Ascending
                             </DropdownMenuRadioItem>
@@ -101,13 +99,11 @@ export function SortControls() {
             {/* Desktop: inline Select + direction toggle */}
             <div className="hidden sm:flex items-center gap-2 shrink-0">
                 <Select value={sortBy} onValueChange={handleSortChange}>
-                    <SelectTrigger className="w-[180px] border-border/50" id="sort-select">
+                    <SelectTrigger className="w-[180px]" id="sort-select">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                        <div className="px-2 py-1.5 text-[10px] tracking-widest uppercase text-muted-foreground font-light">
-                            Sort this page
-                        </div>
+                        <div className="px-2 py-1.5 text-xs text-muted-foreground">Sort this page</div>
                         {SORT_OPTIONS.map((option) => (
                             <SelectItem key={option.value} value={option.value}>
                                 {option.label}
@@ -120,7 +116,7 @@ export function SortControls() {
                     size="icon"
                     onClick={handleOrderChange}
                     aria-label={`Order: ${sortOrder === "asc" ? "ascending" : "descending"}`}
-                    className="size-9 border-border/50 overflow-hidden">
+                    className="overflow-hidden">
                     <span key={sortOrder} className="inline-flex animate-in fade-in-0 zoom-in-90 duration-200">
                         {sortOrder === "desc" ? <ChevronDown className="size-4" /> : <ChevronUp className="size-4" />}
                     </span>

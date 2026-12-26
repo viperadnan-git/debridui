@@ -1,23 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
-
-@font-face {
-    font-family: "Styrene B";
-    src: url("https://cdn.jsdelivr.net/gh/viperadnan-git/fonts@main/public/styrene/StyreneB-Regular-Trial.woff2")
-        format("woff2");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: "Styrene B";
-    src: url("https://cdn.jsdelivr.net/gh/viperadnan-git/fonts@main/public/styrene/StyreneB-Bold-Trial.woff2")
-        format("woff2");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
+@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -29,121 +12,99 @@
 }
 
 :root {
-    --background: oklch(0.9911 0 0);
-    --foreground: oklch(0.2046 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.2046 0 0);
-    --popover: oklch(0.9791 0 0);
-    --popover-foreground: oklch(0.2046 0 0);
-    --primary: oklch(0.8696 0.1559 89.1782);
-    --primary-foreground: oklch(0.2046 0 0);
-    --secondary: oklch(0.6406 0.1329 157.6795);
-    --secondary-foreground: oklch(0.9911 0 0);
-    --muted: oklch(0.931 0 0);
-    --muted-foreground: oklch(0.5417 0 0);
-    --accent: oklch(0.8297 0 0);
-    --accent-foreground: oklch(0.2046 0 0);
-    --destructive: oklch(0.6256 0.1933 23.0261);
-    --destructive-foreground: oklch(0.9911 0 0);
-    --border: oklch(0.9006 0 0);
-    --input: oklch(0.9461 0 0);
-    --ring: oklch(0.8696 0.1559 89.1782);
-    --chart-1: oklch(0.8696 0.1559 89.1782);
-    --chart-2: oklch(0.6406 0.1329 157.6795);
-    --chart-3: oklch(0.6256 0.1933 23.0261);
-    --chart-4: oklch(0.65 0 0);
-    --chart-5: oklch(0.6167 0 0);
-    --sidebar: oklch(0.9911 0 0);
-    --sidebar-foreground: oklch(0.2046 0 0);
-    --sidebar-primary: oklch(0.8696 0.1559 89.1782);
-    --sidebar-primary-foreground: oklch(0.2046 0 0);
-    --sidebar-accent: oklch(0.931 0 0);
-    --sidebar-accent-foreground: oklch(0.2046 0 0);
-    --sidebar-border: oklch(0.9128 0 0);
-    --sidebar-ring: oklch(0.8696 0.1559 89.1782);
-    --font-sans:
-        "Styrene B", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 8px;
+    --background: #f3f4f8;
+    --foreground: #0d0d0d;
+    --card: #ffffff;
+    --card-foreground: #0d0d0d;
+    --popover: #ffffff;
+    --popover-foreground: #0d0d0d;
+    --primary: #0d0d0d;
+    --primary-foreground: #ffffff;
+    --button: #0d0d0d;
+    --button-foreground: #ffffff;
+    --brand: oklch(0.87 0.156 89.2);
+    --brand-text: oklch(0.54 0.115 80);
+    --brand-foreground: #0d0d0d;
+    --secondary: #e4e5eb;
+    --secondary-foreground: #0d0d0d;
+    --muted: #dadce4;
+    --muted-foreground: #5f616b;
+    --accent: #e4e5eb;
+    --accent-foreground: #0d0d0d;
+    --destructive: #c8101c;
+    --destructive-foreground: #ffffff;
+    --border: #cfd1da;
+    --input: rgb(13 13 13 / 0.07);
+    --ring: var(--brand-text);
+    --chart-1: #0d0d0d;
+    --chart-2: oklch(0.87 0.156 89.2);
+    --chart-3: #728f58;
+    --chart-4: #b34022;
+    --chart-5: #b8bac5;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #0d0d0d;
+    --sidebar-primary: #0d0d0d;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #eceef3;
+    --sidebar-accent-foreground: #0d0d0d;
+    --sidebar-border: #dadce4;
+    --sidebar-ring: var(--brand-text);
+    --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
     --font-serif: Georgia, "Times New Roman", serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --radius: 0rem;
-    --shadow-x: 0px;
-    --shadow-y: 0px;
-    --shadow-blur: 0px;
-    --shadow-spread: 0px;
-    --shadow-opacity: 0.05;
-    --shadow-color: #1a1a1a;
-    --shadow-xs: 0px 0px 0px 0px hsl(0 0% 10.1961% / 0.03);
-    --shadow-sm: 0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 1px 2px -1px hsl(0 0% 10.1961% / 0.05);
-    --shadow: 0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 1px 2px -1px hsl(0 0% 10.1961% / 0.05);
-    --shadow-md: 0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 2px 4px -1px hsl(0 0% 10.1961% / 0.05);
-    --shadow-lg: 0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 4px 6px -1px hsl(0 0% 10.1961% / 0.05);
-    --shadow-xl: 0px 0px 0px 0px hsl(0 0% 10.1961% / 0.05), 0px 8px 10px -1px hsl(0 0% 10.1961% / 0.05);
-    --shadow-2xl: 0px 0px 0px 0px hsl(0 0% 10.1961% / 0.13);
-    --tracking-normal: normal;
-    --spacing: 0.25rem;
+    --shadow-xs: none;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
+    --shadow: 0 2px 6px rgb(0 0 0 / 0.1);
+    --shadow-md: 0 8px 24px rgb(0 0 0 / 0.16);
+    --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.24);
+    --shadow-xl: 0 16px 48px rgb(0 0 0 / 0.32);
+    --shadow-2xl: 0 24px 64px rgb(0 0 0 / 0.4);
 }
 
 .dark {
-    --background: oklch(0.199 0 0);
-    --foreground: oklch(0.947 0 0);
-    --card: oklch(0.255 0 0);
-    --card-foreground: oklch(0.947 0 0);
-    --popover: oklch(0.227 0 0);
-    --popover-foreground: oklch(0.947 0 0);
-    --primary: oklch(0.87 0.156 89.2);
-    --primary-foreground: oklch(0.199 0 0);
-    --secondary: oklch(0.641 0.133 157.6);
-    --secondary-foreground: oklch(0.947 0 0);
-    --muted: oklch(0.3 0 0);
-    --muted-foreground: oklch(0.706 0 0);
-    --accent: oklch(0.43 0 0);
-    --accent-foreground: oklch(0.947 0 0);
-    --destructive: oklch(0.625 0.193 22.9);
-    --destructive-foreground: oklch(0.947 0 0);
-    --border: oklch(0.364 0 0);
-    --input: oklch(0.278 0 0);
-    --ring: oklch(0.87 0.156 89.2);
-    --chart-1: oklch(0.87 0.156 89.2);
-    --chart-2: oklch(0.641 0.133 157.6);
-    --chart-3: oklch(0.625 0.193 22.9);
-    --chart-4: oklch(0.593 0 0);
-    --chart-5: oklch(0.545 0 0);
-    --sidebar: oklch(0.199 0 0);
-    --sidebar-foreground: oklch(0.947 0 0);
-    --sidebar-primary: oklch(0.87 0.156 89.2);
-    --sidebar-primary-foreground: oklch(0.199 0 0);
-    --sidebar-accent: oklch(0.3 0 0);
-    --sidebar-accent-foreground: oklch(0.947 0 0);
-    --sidebar-border: oklch(0.326 0 0);
-    --sidebar-ring: oklch(0.87 0.156 89.2);
-    --font-sans:
-        "Styrene B", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --font-serif: Georgia, "Times New Roman", serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-    --radius: 0rem;
-    --shadow-xs: 0px 8px 20px 0px hsl(0, 0, 0 / 0.25);
-    --shadow-sm: 0px 8px 20px 0px hsl(0, 0, 0 / 0.5), 0px 1px 2px -1px hsl(0, 0, 0 / 0.5);
-    --shadow: 0px 8px 20px 0px hsl(0, 0, 0 / 0.5), 0px 1px 2px -1px hsl(0, 0, 0 / 0.5);
-    --shadow-md: 0px 8px 20px 0px hsl(0, 0, 0 / 0.5), 0px 2px 4px -1px hsl(0, 0, 0 / 0.5);
-    --shadow-lg: 0px 8px 20px 0px hsl(0, 0, 0 / 0.5), 0px 4px 6px -1px hsl(0, 0, 0 / 0.5);
-    --shadow-xl: 0px 8px 20px 0px hsl(0, 0, 0 / 0.5), 0px 8px 10px -1px hsl(0, 0, 0 / 0.5);
-    --shadow-2xl: 0px 8px 20px 0px hsl(0, 0, 0 / 1.25);
+    --background: #000000;
+    --foreground: #ffffff;
+    --card: #1d1d1d;
+    --card-foreground: #ffffff;
+    --popover: #1d1d1d;
+    --popover-foreground: #ffffff;
+    --primary: #ffffff;
+    --primary-foreground: #000000;
+    --button: #4d4d4d;
+    --button-foreground: #ffffff;
+    --brand: oklch(0.87 0.156 89.2);
+    --brand-text: var(--brand);
+    --brand-foreground: #0d0d0d;
+    --secondary: #2c2c2c;
+    --secondary-foreground: #ffffff;
+    --muted: #3c3c3c;
+    --muted-foreground: #a0a0a0;
+    --accent: #333333;
+    --accent-foreground: #ffffff;
+    --destructive: #ff4d55;
+    --destructive-foreground: #ffffff;
+    --border: #484848;
+    --input: rgb(255 255 255 / 0.1);
+    --ring: var(--brand-text);
+    --chart-1: #ffffff;
+    --chart-2: oklch(0.87 0.156 89.2);
+    --chart-3: #728f58;
+    --chart-4: #b34022;
+    --chart-5: #b8bac5;
+    --sidebar: #000000;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: #000000;
+    --sidebar-accent: #1d1d1d;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #333333;
+    --sidebar-ring: var(--brand-text);
 }
 
 @theme inline {
-    /* Override letter-spacing scale for editorial design */
-    --letter-spacing-wide: 0.1em;
-    --letter-spacing-wider: 0.2em;
-    --letter-spacing-widest: 0.3em;
-
-    /* Ring width */
-    --ring-width-3: 3px;
-
     /* Scale for hover effects */
     --scale-hover: 1.03;
-
-    /* Line height */
-    --line-height-tightest: 1.05;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -153,6 +114,11 @@
     --color-popover-foreground: var(--popover-foreground);
     --color-primary: var(--primary);
     --color-primary-foreground: var(--primary-foreground);
+    --color-button: var(--button);
+    --color-button-foreground: var(--button-foreground);
+    --color-brand: var(--brand);
+    --color-brand-text: var(--brand-text);
+    --color-brand-foreground: var(--brand-foreground);
     --color-secondary: var(--secondary);
     --color-secondary-foreground: var(--secondary-foreground);
     --color-muted: var(--muted);
@@ -182,10 +148,12 @@
     --font-mono: var(--font-mono);
     --font-serif: var(--font-serif);
 
-    --radius-sm: var(--radius);
-    --radius-md: var(--radius);
-    --radius-lg: var(--radius);
-    --radius-xl: var(--radius);
+    /* Badges, buttons, artwork, cards, sheets */
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 20px;
+    --radius-2xl: 24px;
 
     --shadow-xs: var(--shadow-xs);
     --shadow-sm: var(--shadow-sm);
@@ -233,6 +201,14 @@
     }
 }
 
+/* Keyboard focus. Text fields brighten their border instead */
+@utility focus-ring {
+    &:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+}
+
 @layer base {
     * {
         @apply border-border outline-ring/50;
@@ -241,18 +217,28 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    /* The edge stretch drags fixed bars with it. Touch only: trackpads keep swipe-to-go-back */
+    @media (pointer: coarse) {
+        html,
+        body {
+            overscroll-behavior: none;
+        }
+    }
 }
 
-/* ScrollCarousel: Hide buttons when content is not scrollable */
-.scroll-carousel-btn {
-    display: none;
+/* Spinners keep turning: they are the only sign that work is in progress */
+@media (prefers-reduced-motion: reduce) {
+    *:not(.animate-spin),
+    ::before,
+    ::after {
+        animation-duration: 0.01ms;
+        animation-iteration-count: 1;
+        transition-duration: 0.01ms;
+    }
 }
 
-[data-scrollable="true"] .scroll-carousel-btn {
-    display: flex;
-}
-
-/* Editorial scrollbar — hairline thumb with primary-tinted hover */
+/* Hairline scrollbar thumb */
 @layer base {
     * {
         scrollbar-width: thin;

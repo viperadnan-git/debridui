@@ -1,10 +1,12 @@
 "use client";
 
-import { View } from "lucide-react";
+import { CirclePlay, View } from "lucide-react";
 import { memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { usePreviewStore } from "@/features/preview/stores/preview";
 import type { DebridFileNode } from "@/lib/debrid/types";
+import { getFileType } from "@/lib/utils";
+import { FileType } from "@/types";
 
 interface PreviewButtonProps {
     node: DebridFileNode;
@@ -23,14 +25,19 @@ export const PreviewButton = memo(function PreviewButton({ node, allNodes, fileI
         [node, allNodes, fileId, openPreview]
     );
 
+    const isVideo = getFileType(node.name) === FileType.VIDEO;
+    const label = isVideo ? "Play" : "Preview";
+    const Icon = isVideo ? CirclePlay : View;
+
     return (
         <Button
             variant="ghost"
             size="icon"
-            className="size-4 sm:size-6 cursor-pointer"
+            className="size-8 text-brand-text md:size-7"
             onClick={handleClick}
-            title="Preview">
-            <View className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+            title={label}
+            aria-label={`${label} ${node.name}`}>
+            <Icon className="size-4" />
         </Button>
     );
 });

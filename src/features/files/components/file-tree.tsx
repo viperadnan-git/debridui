@@ -21,6 +21,7 @@ import { cn, copyLinksToClipboard, downloadLinks, formatSize, getFileType } from
 import { getDownloadLinkCacheKey } from "@/lib/utils/cache-keys";
 import { useSettingsStore } from "@/stores/settings";
 import { FileType } from "@/types";
+import { FILE_CHECKBOX } from "./file-list-item";
 
 interface FileTreeProps {
     nodes: DebridNode[];
@@ -135,10 +136,11 @@ const FileActionButton = memo(function FileActionButton({
         <Button
             variant="ghost"
             size="icon"
-            className="size-4 sm:size-6 cursor-pointer"
+            aria-label={`${action === "copy" ? "Copy link to" : action === "download" ? "Download" : "Play"} ${node.name}`}
+            className={cn("size-8 text-muted-foreground md:size-7", action === "play" && "text-brand-text")}
             onClick={handleClick}
             disabled={isButtonLoading || !node.id}>
-            <ActionIcon className={cn("h-3 w-3 sm:h-3.5 sm:w-3.5", isButtonLoading && "animate-spin")} />
+            <ActionIcon className={cn("size-4", isButtonLoading && "animate-spin")} />
         </Button>
     );
 });
@@ -197,13 +199,13 @@ const VirtualizedNode = memo(function VirtualizedNode({
         // biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button and Checkbox are the keyboard targets
         <div
             className={cn(
-                "relative flex items-center gap-1 sm:gap-2 py-1 rounded-sm transition-colors duration-300 hover:bg-muted/50",
-                "text-xs sm:text-sm mobile-touch:select-none",
+                "relative flex h-8 items-center gap-2 rounded-sm transition-colors duration-200 hover:bg-foreground/5",
+                "text-sm mobile-touch:select-none",
                 hasChildren && "cursor-pointer",
-                isIndeterminate && "mobile-touch:bg-primary/5",
-                isSelected && "mobile-touch:bg-primary/10"
+                isIndeterminate && "bg-brand/5",
+                isSelected && "bg-brand/10 hover:bg-brand/15"
             )}
-            style={{ paddingLeft: `${(depth - 1) * 12 + 8}px` }}
+            style={{ paddingLeft: `${depth * 12 + 6}px` }}
             onClick={() => hasChildren && onToggleExpand(path)}
             {...touchSelect}>
             {hasChildren && (
@@ -219,7 +221,7 @@ const VirtualizedNode = memo(function VirtualizedNode({
                     className="shrink-0 cursor-pointer">
                     <ChevronRight
                         className={cn(
-                            "h-3 w-3 sm:h-4 sm:w-4 text-muted-foreground transition-transform duration-300",
+                            "size-4 text-muted-foreground transition-transform duration-200",
                             isExpanded && "rotate-90"
                         )}
                     />
@@ -231,7 +233,7 @@ const VirtualizedNode = memo(function VirtualizedNode({
                 onCheckedChange={(checked) => handleCheckboxChange(checked === true)}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Select ${node.name}`}
-                className="size-3 sm:size-4 mobile-touch:not-focus:sr-only"
+                className={cn(FILE_CHECKBOX, "mobile-touch:not-focus:sr-only")}
             />
 
             <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen} delayDuration={isMobile ? 0 : 2000}>
@@ -259,8 +261,8 @@ const VirtualizedNode = memo(function VirtualizedNode({
 
             {isFile ? (
                 <>
-                    <span className="text-xs text-muted-foreground">{formatSize(node.size)}</span>
-                    <div className="flex gap-2 md:gap-0.5">
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatSize(node.size)}</span>
+                    <div className="-mr-1.5 flex shrink-0">
                         {isVideoWithBrowserPlayer && (
                             <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />
                         )}
@@ -273,7 +275,9 @@ const VirtualizedNode = memo(function VirtualizedNode({
                     </div>
                 </>
             ) : (
-                <span className="text-xs text-muted-foreground">{node.children.length} items</span>
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {node.children.length} items
+                </span>
             )}
         </div>
     );
@@ -283,7 +287,7 @@ type TreeRowProps = Omit<VirtualizedNodeProps, "flatNode"> & { flatNodes: FlatNo
 
 function TreeRow({ index, style, ariaAttributes, flatNodes, ...nodeProps }: RowComponentProps<TreeRowProps>) {
     return (
-        <div style={style} {...ariaAttributes} className="px-3 md:px-4">
+        <div style={style} {...ariaAttributes} className="px-1.5">
             <VirtualizedNode flatNode={flatNodes[index]} {...nodeProps} />
         </div>
     );
@@ -292,7 +296,6 @@ function TreeRow({ index, style, ariaAttributes, flatNodes, ...nodeProps }: RowC
 const VIRTUALIZATION_THRESHOLD = 200; // Use virtualization above this many nodes
 
 export function FileTree({ nodes, fileId }: FileTreeProps) {
-    const isMobile = useIsMobile();
     const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => {
         // Auto-expand first folder if it's the only top-level item
         if (nodes.length === 1 && nodes[0].type === "folder") {
@@ -330,7 +333,7 @@ export function FileTree({ nodes, fileId }: FileTreeProps) {
     // Regular rendering for small trees
     if (!useVirtualization) {
         return (
-            <div className="flex flex-col px-3 md:px-4 p-2 md:p-3 gap-1">
+            <div className="flex flex-col px-1.5 py-1">
                 {flatNodes.map((flatNode, index) => (
                     <VirtualizedNode
                         key={flatNode.node.id || `${flatNode.path}-${index}`}
@@ -347,13 +350,13 @@ export function FileTree({ nodes, fileId }: FileTreeProps) {
     }
 
     // Virtualized rendering with react-window for large trees
-    const itemSize = isMobile ? 30 : 36;
+    const itemSize = 32;
     const maxHeight = 600;
     const totalContentHeight = flatNodes.length * itemSize;
     const listHeight = Math.min(totalContentHeight, maxHeight);
 
     return (
-        <div className="pt-2 md:pt-3">
+        <div className="py-1">
             <List
                 style={{ height: listHeight }}
                 rowCount={flatNodes.length}

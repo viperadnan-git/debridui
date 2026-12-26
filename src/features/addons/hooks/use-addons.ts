@@ -323,25 +323,19 @@ export function useAddonCatalogDefs() {
         queries: enabledAddons.map((addon) => manifestQueryOptions(addon)),
     });
 
-    // rerender-dependencies: derive stable primitive key from query results
-    const _manifestDataKey = manifests.map((q) => q.dataUpdatedAt).join(",");
-
-    // Extract browsable catalogs from addons with catalog capability
-    const catalogs = useMemo<AddonCatalogDef[]>(() => {
-        return manifests.flatMap((q, i) => {
-            if (!q.data || !hasCatalogs(q.data)) return [];
-            return (q.data.catalogs ?? [])
-                .filter((c) => !c.extra?.some((e) => e.name === "search" && e.isRequired))
-                .map((c) => ({
-                    ...c,
-                    name: c.name || c.id,
-                    addonId: enabledAddons[i].id,
-                    addonName: enabledAddons[i].name,
-                    addonUrl: enabledAddons[i].url,
-                }));
-        });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [enabledAddons, manifests.flatMap]);
+    // Browsable catalogs from addons with catalog capability
+    const catalogs: AddonCatalogDef[] = manifests.flatMap((q, i) => {
+        if (!q.data || !hasCatalogs(q.data)) return [];
+        return (q.data.catalogs ?? [])
+            .filter((c) => !c.extra?.some((e) => e.name === "search" && e.isRequired))
+            .map((c) => ({
+                ...c,
+                name: c.name || c.id,
+                addonId: enabledAddons[i].id,
+                addonName: enabledAddons[i].name,
+                addonUrl: enabledAddons[i].url,
+            }));
+    });
 
     return {
         catalogs,

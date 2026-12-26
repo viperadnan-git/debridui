@@ -52,7 +52,7 @@ export function PreviewSection() {
                     <div className="md:sticky md:top-24 space-y-3">
                         <div className="flex items-center gap-3">
                             <div className="h-px w-6 bg-primary" />
-                            <span className="text-xs tracking-widest uppercase text-muted-foreground">Preview</span>
+                            <span className="text-xs text-muted-foreground">Preview</span>
                         </div>
                         <p className="text-sm text-muted-foreground leading-relaxed hidden md:block">
                             Explore the interface across dashboard, file explorer, media player, search, and addon

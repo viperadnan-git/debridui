@@ -1,0 +1,57 @@
+"use client";
+
+import { useTheme } from "next-themes";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { cn } from "@/lib/utils";
+import { SettingsPage } from "../_components/settings-list";
+
+const THEMES = [
+    { value: "light", label: "Light" },
+    { value: "dark", label: "Dark" },
+    { value: "system", label: "System" },
+];
+
+/** The home page in miniature. Fixed colours: each one shows a theme, whichever is active */
+function MiniHome({ dark, className }: { dark?: boolean; className?: string }) {
+    const block = dark ? "bg-[#3c3c3c]" : "bg-[#cfd1da]";
+    return (
+        <div className={cn("absolute inset-0 flex flex-col gap-[6%]", dark ? "bg-black" : "bg-[#f3f4f8]", className)}>
+            <div className={cn("flex h-1/2 flex-col justify-end gap-1 p-[8%]", dark ? "bg-[#1d1d1d]" : "bg-[#dadce4]")}>
+                <span className={cn("h-1.5 w-2/5 rounded-full", dark ? "bg-white" : "bg-[#0d0d0d]")} />
+                <span className="h-1 w-1/5 rounded-full bg-brand" />
+            </div>
+            <div className="flex flex-1 gap-[4%] px-[8%]">
+                {["a", "b", "c"].map((poster) => (
+                    <span key={poster} className={cn("h-4/5 flex-1 rounded-[3px]", block)} />
+                ))}
+            </div>
+        </div>
+    );
+}
+
+export default function AppearancePage() {
+    const { theme, setTheme } = useTheme();
+
+    return (
+        <SettingsPage title="Appearance">
+            <RadioGroup
+                aria-label="Theme"
+                value={theme}
+                onValueChange={setTheme}
+                className="grid-cols-3 gap-3 sm:gap-4">
+                {THEMES.map(({ value, label }) => (
+                    <label key={value} htmlFor={`theme-${value}`} className="group cursor-pointer space-y-2.5">
+                        <div className="relative aspect-3/4 sm:aspect-4/3 overflow-hidden rounded-lg border-2 border-border/50 transition-colors group-hover:border-border group-has-data-checked:border-primary">
+                            <MiniHome dark={value !== "light"} />
+                            {value === "system" && <MiniHome className="[clip-path:polygon(0_0,100%_0,0_100%)]" />}
+                        </div>
+                        <span className="flex items-center gap-2 px-0.5 text-sm font-medium">
+                            <RadioGroupItem id={`theme-${value}`} value={value} />
+                            {label}
+                        </span>
+                    </label>
+                ))}
+            </RadioGroup>
+        </SettingsPage>
+    );
+}

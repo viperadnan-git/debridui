@@ -1,6 +1,6 @@
 "use client";
 
-import { Puzzle, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useCallback, useState } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,6 @@ export default function AddonsPage() {
     return (
         <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-6 lg:space-y-8 pb-16">
             <PageHeader
-                icon={Puzzle}
                 title="Stremio Addons"
                 description="Manage your Stremio addons to fetch sources from multiple providers"
                 primaryAction={

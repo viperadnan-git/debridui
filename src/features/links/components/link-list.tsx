@@ -75,7 +75,7 @@ export function LinkList() {
 
     if (isLoading) {
         return (
-            <div className="-mx-4 md:mx-0 rounded-none md:rounded-sm border-y md:border border-border/50 overflow-hidden">
+            <div className="-mx-4 md:mx-0 rounded-none md:rounded-lg border-y md:border border-border/50 overflow-hidden">
                 {[1, 2, 3].map((i) => (
                     <LinkRowSkeleton key={i} />
                 ))}
@@ -87,7 +87,7 @@ export function LinkList() {
         return (
             <div className="flex flex-col items-center justify-center py-12 text-center">
                 <Link2Off className="size-10 text-muted-foreground/50 mb-3" />
-                <p className="text-sm font-light text-foreground">No downloads yet</p>
+                <p className="text-sm text-foreground">No downloads yet</p>
                 <p className="text-xs text-muted-foreground mt-1">
                     Add links above to unlock and download files from supported hosters
                 </p>
@@ -97,7 +97,7 @@ export function LinkList() {
 
     return (
         <>
-            <div className="-mx-4 md:mx-0 rounded-none md:rounded-sm border-y md:border border-border/50 overflow-hidden">
+            <div className="-mx-4 md:mx-0 rounded-none md:rounded-lg border-y md:border border-border/50 overflow-hidden">
                 {/* Header with select all */}
                 <div className="flex items-center gap-3 px-3 py-2.5 border-b border-border/50 bg-muted/20">
                     <Checkbox
@@ -105,7 +105,7 @@ export function LinkList() {
                         onCheckedChange={handleSelectAll}
                         aria-label="Select all downloads on this page"
                     />
-                    <span className="text-xs tracking-widest uppercase text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                         {selectedIds.size > 0
                             ? `${selectedIds.size} selected`
                             : `${downloads.length} download${downloads.length !== 1 ? "s" : ""}`}

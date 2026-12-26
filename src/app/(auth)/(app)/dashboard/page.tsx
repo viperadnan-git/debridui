@@ -1,8 +1,6 @@
 "use client";
 
-import { Calendar, Film, Sparkles, Ticket, TrendingUp } from "lucide-react";
 import dynamic from "next/dynamic";
-import { memo } from "react";
 import { ContinueWatching } from "@/features/media/components/continue-watching";
 import { HeroCarouselSkeleton } from "@/features/media/components/hero-carousel-skeleton";
 import { MediaFooter } from "@/features/media/components/media-footer";
@@ -10,7 +8,6 @@ import { MediaSection } from "@/features/media/components/media-section";
 import {
     useTraktAnticipatedMovies,
     useTraktAnticipatedShows,
-    useTraktBoxOfficeMovies,
     useTraktMostWatchedMovies,
     useTraktMostWatchedShows,
     useTraktPopularMovies,
@@ -18,8 +15,10 @@ import {
     useTraktTrendingMovies,
     useTraktTrendingShows,
 } from "@/features/media/hooks/use-trakt";
+import type { TraktMediaItem } from "@/lib/trakt";
 import { AddonCatalogs } from "./_components/addon-catalogs";
-import { ContentSection } from "./_components/content-section";
+import { BoxOffice } from "./_components/box-office";
+import { TopTen } from "./_components/top-ten";
 
 const HeroCarousel = dynamic(
     () => import("@/features/media/components/hero-carousel").then((m) => ({ default: m.HeroCarousel })),
@@ -29,7 +28,24 @@ const HeroCarousel = dynamic(
     }
 );
 
-const DashboardPage = memo(function DashboardPage() {
+const getReleaseDate = ({ movie, show }: TraktMediaItem) => movie?.released ?? show?.first_aired;
+
+const soonestFirst = (items?: TraktMediaItem[]) =>
+    items?.toSorted((a, b) => (getReleaseDate(a) ?? "9999").localeCompare(getReleaseDate(b) ?? "9999"));
+
+const releaseDate = (item: TraktMediaItem) => {
+    const date = getReleaseDate(item);
+    if (!date) return "Date to be announced";
+    return new Date(date).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        // Film dates carry no time, so local time would show the day before in the Americas
+        timeZone: item.movie ? "UTC" : undefined,
+    });
+};
+
+export default function DashboardPage() {
     const trendingMovies = useTraktTrendingMovies(20);
     const trendingShows = useTraktTrendingShows(20);
     const popularMovies = useTraktPopularMovies(20);
@@ -38,102 +54,70 @@ const DashboardPage = memo(function DashboardPage() {
     const mostWatchedShows = useTraktMostWatchedShows("weekly", 20);
     const anticipatedMovies = useTraktAnticipatedMovies(20);
     const anticipatedShows = useTraktAnticipatedShows(20);
-    const boxOffice = useTraktBoxOfficeMovies();
 
     return (
-        <div className="pb-12">
-            {/* Hero Carousel */}
+        <>
             <HeroCarousel autoFocus />
 
-            {/* Continue Watching */}
-            <ContinueWatching />
-
-            {/* Content Sections with lazy loading */}
-            <div className="pt-10 lg:px-6 space-y-16">
-                {/* Addon Catalogs */}
-                <AddonCatalogs />
-
-                {/* Trending */}
-                <ContentSection label="Trending Now" icon={TrendingUp} delay={0}>
-                    <MediaSection
-                        title="Movies"
-                        items={trendingMovies.data}
-                        isLoading={trendingMovies.isLoading}
-                        error={trendingMovies.error}
-                        showRank
+            <div className="space-y-9 pt-4 pb-6 lg:space-y-12 lg:px-6 lg:[--row-bleed:--spacing(10)]">
+                <ContinueWatching />
+                <AddonCatalogs>
+                    <TopTen
+                        title="Top 10 series this week"
+                        items={mostWatchedShows.data}
+                        isLoading={mostWatchedShows.isLoading}
+                        error={mostWatchedShows.error}
                     />
-                    <MediaSection
-                        title="TV Shows"
-                        items={trendingShows.data}
-                        isLoading={trendingShows.isLoading}
-                        error={trendingShows.error}
-                        showRank
-                    />
-                </ContentSection>
-
-                {/* Popular */}
-                <ContentSection label="Popular" icon={Sparkles} delay={100}>
-                    <MediaSection
-                        title="Movies"
-                        items={popularMovies.data}
-                        isLoading={popularMovies.isLoading}
-                        error={popularMovies.error}
-                    />
-                    <MediaSection
-                        title="TV Shows"
-                        items={popularShows.data}
-                        isLoading={popularShows.isLoading}
-                        error={popularShows.error}
-                    />
-                </ContentSection>
-
-                {/* Box Office */}
-                <ContentSection label="Box Office" icon={Ticket} delay={200}>
-                    <MediaSection
-                        title="Top Grossing"
-                        items={boxOffice.data}
-                        isLoading={boxOffice.isLoading}
-                        error={boxOffice.error}
-                    />
-                </ContentSection>
-
-                {/* Most Watched */}
-                <ContentSection label="Most Watched This Week" icon={Film} delay={300}>
-                    <MediaSection
-                        title="Movies"
+                    <TopTen
+                        title="Top 10 films this week"
                         items={mostWatchedMovies.data}
                         isLoading={mostWatchedMovies.isLoading}
                         error={mostWatchedMovies.error}
                     />
                     <MediaSection
-                        title="TV Shows"
-                        items={mostWatchedShows.data}
-                        isLoading={mostWatchedShows.isLoading}
-                        error={mostWatchedShows.error}
-                    />
-                </ContentSection>
-
-                {/* Coming Soon */}
-                <ContentSection label="Coming Soon" icon={Calendar} delay={400}>
-                    <MediaSection
-                        title="Movies"
-                        items={anticipatedMovies.data}
-                        isLoading={anticipatedMovies.isLoading}
-                        error={anticipatedMovies.error}
+                        title="Trending series"
+                        items={trendingShows.data}
+                        isLoading={trendingShows.isLoading}
+                        error={trendingShows.error}
                     />
                     <MediaSection
-                        title="TV Shows"
-                        items={anticipatedShows.data}
+                        title="Trending films"
+                        items={trendingMovies.data}
+                        isLoading={trendingMovies.isLoading}
+                        error={trendingMovies.error}
+                    />
+                    <BoxOffice />
+                    <MediaSection
+                        title="Series coming soon"
+                        items={soonestFirst(anticipatedShows.data)}
                         isLoading={anticipatedShows.isLoading}
                         error={anticipatedShows.error}
+                        caption={releaseDate}
+                        hideRating
                     />
-                </ContentSection>
-
-                {/* Footer */}
-                <MediaFooter className="pt-10 border-t border-border/50" />
+                    <MediaSection
+                        title="Films coming soon"
+                        items={soonestFirst(anticipatedMovies.data)}
+                        isLoading={anticipatedMovies.isLoading}
+                        error={anticipatedMovies.error}
+                        caption={releaseDate}
+                        hideRating
+                    />
+                    <MediaSection
+                        title="Popular series"
+                        items={popularShows.data}
+                        isLoading={popularShows.isLoading}
+                        error={popularShows.error}
+                    />
+                    <MediaSection
+                        title="Popular films"
+                        items={popularMovies.data}
+                        isLoading={popularMovies.isLoading}
+                        error={popularMovies.error}
+                    />
+                </AddonCatalogs>
+                <MediaFooter />
             </div>
-        </div>
+        </>
     );
-});
-
-export default DashboardPage;
+}

@@ -88,7 +88,7 @@ function SearchBar({ value, onChange, placeholder = "Search files...", onSubmit 
                 placeholder={placeholder}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="pl-10 pr-9 text-sm border-border/50 bg-transparent transition-[box-shadow,border-color] duration-200"
+                className="pl-10 pr-9"
                 onKeyDown={(e) => {
                     if (e.key === "Enter") {
                         onSubmit?.(value);

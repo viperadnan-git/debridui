@@ -44,7 +44,7 @@ export function HeroSection() {
                         href="https://github.com/viperadnan-git/debridui"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors">
+                        className="text-xs text-muted-foreground hover:text-foreground transition-colors">
                         GitHub
                         <ArrowUpRightIcon className="inline size-2.5 ml-0.5 opacity-40" />
                     </Link>
@@ -53,7 +53,7 @@ export function HeroSection() {
                             href={DISCORD_URL}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-[10px] tracking-widest uppercase text-muted-foreground hover:text-foreground transition-colors">
+                            className="text-xs text-muted-foreground hover:text-foreground transition-colors">
                             Discord
                         </Link>
                     )}
@@ -71,10 +71,8 @@ export function HeroSection() {
                             animationDelay: "200ms",
                             animationFillMode: "backwards",
                         }}>
-                        <div className="size-1.5 bg-primary" />
-                        <span className="text-[10px] tracking-widest uppercase text-muted-foreground">
-                            Open Source Debrid Client
-                        </span>
+                        <div className="size-1.5 rounded-full bg-brand" />
+                        <span className="text-xs text-muted-foreground">Open Source Debrid Client</span>
                     </div>
 
                     {/* Headline — massive typography with staggered reveal */}
@@ -86,7 +84,7 @@ export function HeroSection() {
                                 animationDelay: "300ms",
                                 animationFillMode: "backwards",
                             }}>
-                            <h1 className="text-[clamp(2rem,7vw,5.5rem)] font-light leading-none tracking-tight">
+                            <h1 className="text-[clamp(2rem,7vw,5.5rem)] font-medium leading-none tracking-tight">
                                 <span className="text-muted-foreground/60">Your media,</span>
                             </h1>
                         </div>
@@ -97,9 +95,9 @@ export function HeroSection() {
                                 animationDelay: "420ms",
                                 animationFillMode: "backwards",
                             }}>
-                            <h1 className="text-[clamp(2rem,7vw,5.5rem)] font-light leading-none tracking-tight">
+                            <h1 className="text-[clamp(2rem,7vw,5.5rem)] font-medium leading-none tracking-tight">
                                 <span className="text-foreground">one interface</span>
-                                <span className="text-primary">.</span>
+                                <span className="text-brand">.</span>
                             </h1>
                         </div>
                     </div>
@@ -149,9 +147,7 @@ export function HeroSection() {
                                 animationDelay: "700ms",
                                 animationFillMode: "backwards",
                             }}>
-                            <div className="text-[10px] tracking-widest uppercase text-muted-foreground/50 mb-3">
-                                Supported providers
-                            </div>
+                            <div className="text-xs text-muted-foreground/50 mb-3">Supported providers</div>
                             <div className="grid grid-cols-2 md:flex md:items-center gap-2 md:gap-3">
                                 {Object.values(AccountType).map((type) => (
                                     <div

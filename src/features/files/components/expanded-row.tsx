@@ -13,7 +13,7 @@ import { useSettingsStore } from "@/stores/settings";
 // Dynamic import for FileTree to reduce initial bundle size (~403 lines)
 const FileTree = dynamic(() => import("./file-tree").then((m) => ({ default: m.FileTree })), {
     loading: () => (
-        <div className="flex items-center justify-center py-4 px-0.5 md:px-4">
+        <div className="flex items-center justify-center py-4 px-3">
             <Loader2 className="size-4 animate-spin text-muted-foreground" />
         </div>
     ),
@@ -68,15 +68,15 @@ export function ExpandedRow({ file }: ExpandedRowProps) {
         <div>
             {/* File Tree */}
             {showLoading ? (
-                <div className="flex items-center justify-center py-4 px-0.5 md:px-4">
+                <div className="flex items-center justify-center py-4 px-3">
                     <Loader2 className="size-4 animate-spin text-muted-foreground" />
                 </div>
             ) : error && !file.files ? (
-                <div className="text-center py-4 text-xs text-destructive px-0.5 md:px-4">Error loading files</div>
+                <div className="text-center py-4 text-xs text-destructive px-3">Error loading files</div>
             ) : processedNodes && processedNodes.length > 0 ? (
                 <FileTree nodes={processedNodes} fileId={file.id} />
             ) : (
-                <div className="text-center py-4 text-xs text-muted-foreground px-0.5 md:px-4">
+                <div className="text-center py-4 text-xs text-muted-foreground px-3">
                     {hideTrash && nodes && nodes.length > 0
                         ? "All files hidden (enable 'Hide Trash' to show them)"
                         : "No files found"}

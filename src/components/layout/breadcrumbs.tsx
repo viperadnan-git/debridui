@@ -38,6 +38,8 @@ const ROUTE_LABELS: Record<string, string> = {
     search: "Search",
     help: "Help",
     links: "Links",
+    tmdb: "TMDB",
+    data: "Data and backup",
 };
 
 const formatSegment = (segment: string): string => {

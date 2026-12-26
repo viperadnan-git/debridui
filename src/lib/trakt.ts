@@ -16,6 +16,8 @@ export interface Media {
     ids?: MediaIds;
     images?: MediaImages;
     rating?: number;
+    /** Only in addon catalogs; titles from Trakt get theirs from `getRatings` */
+    imdbRating?: number;
     genres?: string[];
     overview?: string;
 }
@@ -46,6 +48,30 @@ export interface TraktMedia extends Media {
     status?: string;
     aired_episodes?: number;
     certification?: string;
+    network?: string; // only for shows
+    released?: string; // only for movies
+    first_aired?: string; // only for shows
+}
+
+export interface TraktVideo {
+    title: string;
+    url: string;
+    site: string;
+    type: string; // trailer, teaser, clip, featurette, behind the scenes, ...
+    official: boolean;
+    published_at: string;
+}
+
+interface TraktExternalRating {
+    rating: number | null;
+    link?: string | null;
+}
+
+export interface TraktRatings {
+    imdb?: TraktExternalRating;
+    metascore?: TraktExternalRating;
+    rotten_tomatoes?: TraktExternalRating;
+    letterboxd?: TraktExternalRating;
 }
 
 export interface TraktSeason {
@@ -181,6 +207,7 @@ export interface TraktCrew {
     writing?: TraktCrewMember[];
     sound?: TraktCrewMember[];
     camera?: TraktCrewMember[];
+    "created by"?: TraktCrewMember[]; // only for shows
 }
 
 export interface TraktCastAndCrew {
@@ -192,6 +219,8 @@ export interface TraktMediaItem extends MediaItem {
     movie?: TraktMedia;
     show?: TraktMedia;
     watchers?: number;
+    watcher_count?: number; // only for most watched
+    revenue?: number; // only for box office, in USD
     plays?: number;
     collected?: number;
     collectors?: number;
@@ -610,6 +639,39 @@ export class TraktClient {
      */
     public async getPeople(id: string, type: "movies" | "shows", extended = "full,images"): Promise<TraktCastAndCrew> {
         return this.makeRequest<TraktCastAndCrew>(`/${type}/${id}/people`, {}, false, extended);
+    }
+
+    /**
+     * Get movies or shows related to a title
+     */
+    public async getRelated(
+        id: string,
+        type: "movies" | "shows",
+        limit = 20,
+        extended = "full,images"
+    ): Promise<TraktMedia[]> {
+        return this.makeRequest<TraktMedia[]>(`/${type}/${id}/related?limit=${limit}`, {}, false, extended);
+    }
+
+    /**
+     * Get trailers, clips and featurettes
+     */
+    public async getVideos(id: string, type: "movies" | "shows"): Promise<TraktVideo[]> {
+        return this.makeRequest<TraktVideo[]>(`/${type}/${id}/videos`);
+    }
+
+    /**
+     * Get ratings from IMDb, Rotten Tomatoes, Metacritic and Letterboxd
+     */
+    public async getRatings(id: string, type: "movies" | "shows"): Promise<TraktRatings> {
+        return this.makeRequest<TraktRatings>(`/${type}/${id}/ratings`, {}, false, "all");
+    }
+
+    /**
+     * Get the next scheduled episode; an empty object when none is scheduled
+     */
+    public async getNextEpisode(id: string): Promise<Partial<TraktEpisode>> {
+        return this.makeRequest<Partial<TraktEpisode>>(`/shows/${id}/next_episode`, {}, false, "full");
     }
 
     /**

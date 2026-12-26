@@ -91,9 +91,7 @@ export function AddAccountForm() {
                             render={({ field }) => (
                                 <FormItem className="space-y-2">
                                     <div className="flex items-baseline justify-between gap-3">
-                                        <FormLabel className="text-xs tracking-widest uppercase text-muted-foreground">
-                                            API key
-                                        </FormLabel>
+                                        <FormLabel className="text-xs text-muted-foreground">API key</FormLabel>
                                         <a
                                             href={source.url}
                                             target="_blank"
