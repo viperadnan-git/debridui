@@ -44,6 +44,12 @@ export function useTraktBoxOfficeMovies(enabled: boolean) {
     });
 }
 
+export const useTraktMostSearched = createTraktHook(
+    ["most-searched"],
+    (limit: number) => traktClient.getMostSearched(limit),
+    CACHE_DURATION.STANDARD
+);
+
 const LIST_PAGE_SIZE = 42;
 
 /** A whole list, page by page */

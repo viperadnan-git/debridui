@@ -58,12 +58,12 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                 <img
                     src={poster}
                     alt=""
-                    className="absolute inset-0 size-full object-cover object-top mask-b-from-25% mask-b-to-62% landscape:hidden md:relative md:mx-auto md:mt-6 md:aspect-2/3 md:h-[56svh] md:w-auto md:rounded-lg md:mask-none"
+                    className="absolute inset-0 size-full object-cover object-top mask-b-from-25% mask-b-to-62% landscape:hidden md:relative md:mx-auto md:mt-[calc(var(--header-h)+1rem)] md:aspect-2/3 md:h-[56svh] md:w-auto md:rounded-lg md:mask-none"
                     loading="lazy"
                     decoding="async"
                 />
             ) : (
-                <div className="relative mx-auto mt-6 aspect-2/3 h-[56svh] overflow-hidden rounded-lg max-md:hidden landscape:hidden">
+                <div className="relative mx-auto mt-[calc(var(--header-h)+1rem)] aspect-2/3 h-[56svh] overflow-hidden rounded-lg max-md:hidden landscape:hidden">
                     <ArtPlaceholder text={media.title} />
                 </div>
             )}
@@ -187,7 +187,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
             aria-label="Trending now"
             aria-roledescription="carousel"
             onKeyDownCapture={handleKeyDown}
-            className="dark group/hero relative -mx-4 -mt-(--page-top) bg-background text-foreground">
+            className="dark group/hero relative -mx-4 -mt-[calc(var(--page-top)+var(--header-h))] bg-background text-foreground">
             {/* Native scrolling: the browser, not a script, tells a swipe from scrolling the page */}
             <div
                 ref={scrollerRef}

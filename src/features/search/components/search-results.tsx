@@ -1,7 +1,6 @@
 "use client";
 
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { CommandGroup, CommandList } from "@/components/ui/command";
 import { Separator } from "@/components/ui/separator";
@@ -11,7 +10,6 @@ import { FileContextMenu } from "@/features/files/components/file-context-menu";
 import type { SearchState } from "@/features/search/hooks/use-search-logic";
 import type { DebridFile } from "@/lib/debrid/types";
 import type { TraktSearchResult } from "@/lib/trakt";
-import { cn } from "@/lib/utils";
 import { SearchFileItem } from "./search-file-item";
 import { SearchHistorySection } from "./search-history-section";
 import { SearchMediaItem } from "./search-media-item";
@@ -22,11 +20,9 @@ interface SearchResultsProps {
     onFileSelect: (file: DebridFile) => void;
     onMediaSelect: (result: TraktSearchResult) => void;
     onHistoryItemClick?: () => void;
-    variant?: "modal" | "page";
-    className?: string;
 }
 
-function PageSectionHeader({
+function ResultHeading({
     label,
     count,
     detail,
@@ -70,28 +66,7 @@ function SectionSkeleton({ rows = 3 }: { rows?: number }) {
     );
 }
 
-/** A titled block of rows: a command group in the dialog, a page section elsewhere */
-function ResultSection({ isModal, header, children }: { isModal: boolean; header: ReactNode; children: ReactNode }) {
-    if (!isModal) {
-        return (
-            <section className="space-y-4 sm:space-y-5">
-                {header}
-                {children}
-            </section>
-        );
-    }
-    return <CommandGroup heading={header}>{children}</CommandGroup>;
-}
-
-export function SearchResults({
-    query,
-    search,
-    onFileSelect,
-    onMediaSelect,
-    onHistoryItemClick,
-    variant = "modal",
-    className,
-}: SearchResultsProps) {
+export function SearchResults({ query, search, onFileSelect, onMediaSelect, onHistoryItemClick }: SearchResultsProps) {
     const {
         linkedResult,
         linkedSource,
@@ -105,12 +80,11 @@ export function SearchResults({
         totalCount,
     } = search;
     const trimmedQuery = query.trim();
-    const isSearching = trimmedQuery.length > 2;
 
     if (trimmedQuery.length <= 2) {
         return (
-            <div className={cn(variant === "modal" ? "py-4 space-y-6" : "space-y-8", className)}>
-                <SearchHistorySection variant={variant} onItemClick={onHistoryItemClick} />
+            <div className="space-y-6 py-4">
+                <SearchHistorySection onItemClick={onHistoryItemClick} />
                 <EmptyState
                     icon={<MagnifyingGlassIcon weight="bold" />}
                     title="Start searching"
@@ -124,53 +98,42 @@ export function SearchResults({
         );
     }
 
-    if (!isSearching) return null;
-
-    const isModal = variant === "modal";
-    const listClass = isModal
-        ? "space-y-1"
-        : "-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-lg lg:overflow-hidden";
-    const sectionsWrap = cn(isModal ? "py-2 space-y-4" : "space-y-10 sm:space-y-12", className);
-
-    // In the dialog these are the options of its list; everything with a button of its own stays outside
+    // These are the options of its list; everything with a button of its own stays outside
     const options = (
         <>
             {linkedResult && (
-                <ResultSection isModal={isModal} header={<PageSectionHeader label="From link" detail={linkedSource} />}>
-                    <div className={listClass}>
-                        <SearchMediaItem result={linkedResult} onSelect={onMediaSelect} variant={variant} />
+                <CommandGroup heading={<ResultHeading label="From link" detail={linkedSource} />}>
+                    <div className="space-y-1">
+                        <SearchMediaItem result={linkedResult} onSelect={onMediaSelect} />
                     </div>
-                </ResultSection>
+                </CommandGroup>
             )}
 
             {/* Your Files */}
             {hasFileResults && (
-                <ResultSection
-                    isModal={isModal}
-                    header={<PageSectionHeader label="Your Files" count={fileResults.length} />}>
+                <CommandGroup heading={<ResultHeading label="Your Files" count={fileResults.length} />}>
                     <FileContextMenu files={fileResults}>
-                        <div className={listClass}>
+                        <div className="space-y-1">
                             {fileResults.map((file) => (
-                                <SearchFileItem key={file.id} file={file} onSelect={onFileSelect} variant={variant} />
+                                <SearchFileItem key={file.id} file={file} onSelect={onFileSelect} />
                             ))}
                         </div>
                     </FileContextMenu>
-                </ResultSection>
+                </CommandGroup>
             )}
 
             {/* Movies & Shows */}
             {(hasTraktResults || (isTraktSearching && !hasAnyResults)) && (
-                <ResultSection
-                    isModal={isModal}
-                    header={
-                        <PageSectionHeader
+                <CommandGroup
+                    heading={
+                        <ResultHeading
                             label="Movies & Shows"
                             count={hasTraktResults ? traktResults.length : undefined}
                             loading={isTraktSearching && !hasTraktResults}
                         />
                     }>
                     {hasTraktResults ? (
-                        <div className={listClass}>
+                        <div className="space-y-1">
                             {traktResults.map((result) => {
                                 const media = result.movie || result.show;
                                 const type = result.movie ? "movie" : "show";
@@ -179,30 +142,23 @@ export function SearchResults({
                                         key={`${type}-${media?.ids?.trakt}`}
                                         result={result}
                                         onSelect={onMediaSelect}
-                                        variant={variant}
                                     />
                                 );
                             })}
                         </div>
                     ) : (
-                        <div className={isModal ? "" : "-mx-4 lg:mx-0"}>
-                            <SectionSkeleton rows={3} />
-                        </div>
+                        <SectionSkeleton rows={3} />
                     )}
-                </ResultSection>
+                </CommandGroup>
             )}
         </>
     );
 
     return (
-        <div className={sectionsWrap}>
-            {isModal ? (
-                <CommandList label="Results" className="max-h-none overflow-visible">
-                    <div className="space-y-4">{options}</div>
-                </CommandList>
-            ) : (
-                options
-            )}
+        <div className="space-y-4 py-2">
+            <CommandList label="Results" className="max-h-none overflow-visible">
+                <div className="space-y-4">{options}</div>
+            </CommandList>
 
             {/* Summary footer */}
             {isSettled && hasAnyResults && (

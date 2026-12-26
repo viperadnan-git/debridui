@@ -9,16 +9,10 @@ import { SearchItemWrapper } from "./search-item-wrapper";
 interface SearchMediaItemProps {
     result: TraktSearchResult;
     onSelect: (result: TraktSearchResult) => void;
-    variant?: "modal" | "page";
     className?: string;
 }
 
-export const SearchMediaItem = memo(function SearchMediaItem({
-    result,
-    onSelect,
-    variant = "modal",
-    className,
-}: SearchMediaItemProps) {
+export const SearchMediaItem = memo(function SearchMediaItem({ result, onSelect, className }: SearchMediaItemProps) {
     const media = result.movie || result.show;
     if (!media) return null;
 
@@ -30,7 +24,6 @@ export const SearchMediaItem = memo(function SearchMediaItem({
     return (
         <SearchItemWrapper
             data={result}
-            variant={variant}
             onSelect={onSelect}
             commandValue={`${type}-${media.ids?.trakt}-${media.title}`}
             commandKeywords={[media.title, type, media.year?.toString() || ""]}

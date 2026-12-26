@@ -12,79 +12,27 @@ import {
     useRemoveFromSearchHistory,
     useSearchHistory,
 } from "@/features/search/hooks/use-search-history";
+import { getHistoryHref, getHistoryPoster } from "@/features/search/lib/search-pick";
 import type { SearchHistory } from "@/lib/db/schema";
 import { cn } from "@/lib/utils";
 import { SearchItemWrapper } from "./search-item-wrapper";
 
-interface SearchHistorySectionProps {
-    variant?: "modal" | "page";
-    onItemClick?: () => void;
-    /** Maximum entries to render. Defaults: 20 on page, 8 in modal. */
-    limit?: number;
-}
-
-/** Derive the route URL for a history entry. URL structure lives here so it can change without a backfill. */
-function deriveHref(entry: SearchHistory): string {
-    switch (entry.metadata.kind) {
-        case "trakt": {
-            const m = entry.metadata;
-            return `/${m.type}s/${m.slug ?? m.imdbId ?? entry.providerId}`;
-        }
-        default:
-            return "/";
-    }
-}
-
-function deriveKicker(entry: SearchHistory): string {
-    switch (entry.metadata.kind) {
-        case "trakt":
-            return entry.metadata.type === "movie" ? "Film" : "Series";
-        default:
-            return entry.provider;
-    }
-}
-
-function derivePoster(entry: SearchHistory): string | undefined {
-    // Older entries stored an outside placeholder image
-    if (entry.metadata.kind === "trakt" && !entry.metadata.posterUrl?.startsWith("https://placehold.co/"))
-        return entry.metadata.posterUrl;
-    return undefined;
-}
-
-function deriveSubtitle(entry: SearchHistory): string | undefined {
-    if (entry.metadata.kind === "trakt") return entry.metadata.subtitle;
-    return undefined;
-}
-
-function deriveYear(entry: SearchHistory): number | undefined {
-    if (entry.metadata.kind === "trakt") return entry.metadata.year;
-    return undefined;
-}
-
-function deriveRating(entry: SearchHistory): number | undefined {
-    if (entry.metadata.kind === "trakt") return entry.metadata.rating;
-    return undefined;
-}
+const MAX_ENTRIES = 8;
 
 const HistoryRow = memo(function HistoryRow({
     entry,
-    variant,
     onSelect,
     onRemove,
 }: {
     entry: SearchHistory;
-    variant: "modal" | "page";
     onSelect: (entry: SearchHistory) => void;
     onRemove: () => void;
 }) {
     const [imgError, setImgError] = useState(false);
-    const poster = derivePoster(entry);
-    const kicker = deriveKicker(entry);
-    const subtitle = deriveSubtitle(entry);
-    const year = deriveYear(entry);
-    const rating = deriveRating(entry);
-    const isMovie = entry.metadata.kind === "trakt" && entry.metadata.type === "movie";
-    const Icon = isMovie ? FilmSlateIcon : TelevisionSimpleIcon;
+    const poster = getHistoryPoster(entry);
+    const { type, subtitle, year, rating } = entry.metadata;
+    const kicker = type === "movie" ? "Film" : "Series";
+    const Icon = type === "movie" ? FilmSlateIcon : TelevisionSimpleIcon;
 
     const remove = (event: MouseEvent) => {
         event.stopPropagation();
@@ -94,32 +42,9 @@ const HistoryRow = memo(function HistoryRow({
     return (
         <SearchItemWrapper
             data={entry}
-            variant={variant}
             onSelect={onSelect}
             commandValue={`history-${entry.provider}-${entry.providerId}`}
-            commandKeywords={[entry.title, kicker, subtitle ?? ""]}
-            className={variant === "page" ? "pr-14 lg:pr-16" : undefined}
-            action={
-                variant === "modal" ? (
-                    // A list option cannot hold a button, so this is for the mouse; the keyboard has Shift+Delete
-                    <span
-                        aria-hidden
-                        data-remove
-                        onClick={remove}
-                        className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "text-muted-foreground")}>
-                        <XIcon weight="bold" />
-                    </span>
-                ) : (
-                    <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={remove}
-                        aria-label={`Remove ${entry.title} from history`}
-                        className="text-muted-foreground">
-                        <XIcon weight="bold" />
-                    </Button>
-                )
-            }>
+            commandKeywords={[entry.title, kicker, subtitle ?? ""]}>
             <div className="shrink-0 w-12 h-[72px] sm:w-14 sm:h-[84px] overflow-hidden rounded-lg bg-muted/50">
                 {poster && !imgError ? (
                     <img
@@ -162,16 +87,19 @@ const HistoryRow = memo(function HistoryRow({
                     </p>
                 )}
             </div>
+            {/* A list option cannot hold a button, so this is for the mouse; the keyboard has Shift+Delete */}
+            <span
+                aria-hidden
+                data-remove
+                onClick={remove}
+                className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "text-muted-foreground")}>
+                <XIcon weight="bold" />
+            </span>
         </SearchItemWrapper>
     );
 });
 
-export const SearchHistorySection = memo(function SearchHistorySection({
-    variant = "page",
-    onItemClick,
-    limit,
-}: SearchHistorySectionProps) {
-    const isModal = variant === "modal";
+export const SearchHistorySection = memo(function SearchHistorySection({ onItemClick }: { onItemClick?: () => void }) {
     const router = useRouter();
     const { data: history = [] } = useSearchHistory();
     const { mutate: removeEntry } = useRemoveFromSearchHistory();
@@ -179,21 +107,13 @@ export const SearchHistorySection = memo(function SearchHistorySection({
     const { mutate: recordPick } = useRecordSearchPick();
     const [confirmOpen, setConfirmOpen] = useState(false);
 
-    if (history.length === 0) return isModal ? <CommandList /> : null;
+    if (history.length === 0) return <CommandList />;
 
-    const cap = limit ?? (isModal ? 8 : 20);
-    const entries = history.slice(0, cap);
+    const entries = history.slice(0, MAX_ENTRIES);
 
     const handleSelect = (entry: SearchHistory) => {
-        router.push(deriveHref(entry));
-        if (entry.metadata.kind === "trakt") {
-            recordPick({
-                provider: "trakt",
-                providerId: entry.providerId,
-                title: entry.title,
-                metadata: entry.metadata,
-            });
-        }
+        router.push(getHistoryHref(entry));
+        recordPick({ provider: "trakt", providerId: entry.providerId, title: entry.title, metadata: entry.metadata });
         onItemClick?.();
     };
 
@@ -201,16 +121,14 @@ export const SearchHistorySection = memo(function SearchHistorySection({
         <HistoryRow
             key={`${entry.provider}-${entry.providerId}`}
             entry={entry}
-            variant={variant}
             onSelect={handleSelect}
             onRemove={() => removeEntry({ provider: entry.provider, providerId: entry.providerId })}
         />
     ));
-    const headerPadding = isModal ? "px-4 lg:px-5" : undefined;
 
     return (
         <section className="space-y-4 sm:space-y-5">
-            <div className={cn("flex items-center justify-between gap-2", headerPadding)}>
+            <div className="flex items-center justify-between gap-2 px-4 lg:px-5">
                 <div className="flex items-center gap-2">
                     <h2 className="text-sm font-medium">Recent</h2>
                     <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums">
@@ -226,15 +144,9 @@ export const SearchHistorySection = memo(function SearchHistorySection({
                 </Button>
             </div>
 
-            {isModal ? (
-                <CommandList label="Recent searches" className="max-h-none overflow-visible">
-                    <div className="space-y-1">{rows}</div>
-                </CommandList>
-            ) : (
-                <div className="-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-lg lg:overflow-hidden">
-                    {rows}
-                </div>
-            )}
+            <CommandList label="Recent searches" className="max-h-none overflow-visible">
+                <div className="space-y-1">{rows}</div>
+            </CommandList>
 
             <ConfirmDialog
                 open={confirmOpen}

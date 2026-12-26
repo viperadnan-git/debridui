@@ -64,7 +64,7 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 - `EmptyState` for empty and failed lists, `LinkBox` for pasting links, `ExpandableText` for long text (`animateHeight` where a row already does the opening), `Spinner` for waiting, `Skeleton` for loading content, `AspectRatio` for artwork, `Separator` for lines.
 - Focus styles are built in. Links that wrap artwork or rows use the `focus-ring` utility.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
-- Never nest a button in a row that is itself a button; lay it beside the row (`action` of `SearchItemWrapper`). `CommandList` holds only `CommandItem`s, and those hold no buttons.
+- Never nest a button in a row that is itself a button; lay it beside the row, as the recent searches on the Search page do. `CommandList` holds only `CommandItem`s, and those hold no buttons.
 
 ### Icons
 
@@ -110,6 +110,19 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 
 - The play button says what it will play: the file for a film, the episode for a show. Take the film's file from `selectBestSource`, the same choice Play makes.
 - A show opens at the season in the URL, else the one being watched (`pickSeason`).
+
+### Search page
+
+`src/app/(auth)/(app)/search/`. The Cmd+K dialog is separate, in `src/features/search/components/`.
+
+- It has the column of Files and Links (`PAGE_COLUMN`); only the artwork behind it runs edge to edge.
+- Spacing, as on Home: 12px between the field and the filters and between cards, 16px above the first section and under a heading row (32px), 36px between sections and 48px from `lg`. Sections use `SearchSection`.
+- Results are single-column lists only: no featured best match.
+- The title opened last is the artwork behind the app header and the field (`SearchStage`); with no recent searches, the most searched title is. The field floats over it and stays on screen.
+- Recent searches are posters only. A mouse gets a remove button on hover, touch gets it by holding the poster.
+- Trakt gives every search result the same score and ignores filters there, so keep its order. A pasted link puts its title first.
+- People come first only when the query is exactly a person's name (`isPersonFirst`).
+- Say which part of a search failed; never show a failure as "nothing found".
 
 ## Files and links
 

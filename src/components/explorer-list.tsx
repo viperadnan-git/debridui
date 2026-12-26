@@ -2,6 +2,7 @@
 
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
+import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
@@ -11,11 +12,7 @@ export const EXPLORER_CHECKBOX =
 
 /** The column Files and Links share: header, add box, list, pagination */
 export function ExplorerPage({ children }: { children: ReactNode }) {
-    return (
-        <div className="flex flex-col gap-3 pb-24 max-md:-mx-1 md:mx-auto md:w-full md:max-w-4xl md:gap-4">
-            {children}
-        </div>
-    );
+    return <div className={cn("flex flex-col gap-3 pb-24 max-md:-mx-1 md:gap-4", PAGE_COLUMN)}>{children}</div>;
 }
 
 interface ExplorerListProps {

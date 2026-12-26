@@ -9,22 +9,15 @@ import { SearchItemWrapper } from "./search-item-wrapper";
 interface SearchFileItemProps {
     file: DebridFile;
     onSelect: (file: DebridFile) => void;
-    variant?: "modal" | "page";
     className?: string;
 }
 
-export const SearchFileItem = memo(function SearchFileItem({
-    file,
-    onSelect,
-    variant = "modal",
-    className,
-}: SearchFileItemProps) {
+export const SearchFileItem = memo(function SearchFileItem({ file, onSelect, className }: SearchFileItemProps) {
     const sizeDisplay = formatSize(file.size);
 
     return (
         <SearchItemWrapper
             data={file}
-            variant={variant}
             onSelect={onSelect}
             commandValue={`file-${file.id}`}
             commandKeywords={[file.name, file.id.toString()]}

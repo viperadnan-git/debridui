@@ -13,6 +13,22 @@ import { getFindTorrentsCacheKey } from "@/lib/utils/cache-keys";
 // the file search, whose staleTime of 0 made every focus search the library again.
 const NO_REFETCH_ON_FOCUS = { refetchOnWindowFocus: false } as const;
 
+export const MIN_QUERY_LENGTH = 3;
+
+/** Search page only */
+export function usePeopleSearch(query: string) {
+    return useQuery({
+        queryKey: ["trakt", "search-people", query],
+        queryFn: () => traktClient.searchPeople(query),
+        enabled: query.length >= MIN_QUERY_LENGTH && !parseMediaLink(query),
+        ...NO_REFETCH_ON_FOCUS,
+        // Titles wait for this answer to know what comes first
+        retry: false,
+        staleTime: 5 * 60 * 1000,
+        gcTime: 10 * 60 * 1000,
+    });
+}
+
 interface UseSearchLogicOptions {
     query: string;
     enabled?: boolean;
@@ -25,6 +41,11 @@ export interface SearchState {
     traktResults?: TraktSearchResult[];
     isFileSearching: boolean;
     isTraktSearching: boolean;
+    isLinkResolving: boolean;
+    isFileError: boolean;
+    isTraktError: boolean;
+    /** Asks again where the last answer was an error */
+    retry: () => void;
     /** Every source that will answer has answered — gates the empty state and the footer */
     isSettled: boolean;
     hasFileResults: boolean;
@@ -36,8 +57,7 @@ export interface SearchState {
 export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions): SearchState {
     const { client, currentAccount } = useAuthGuaranteed();
     const trimmedQuery = query.trim();
-    const minQueryLength = 3;
-    const shouldSearch = enabled && trimmedQuery.length >= minQueryLength;
+    const shouldSearch = enabled && trimmedQuery.length >= MIN_QUERY_LENGTH;
 
     // A pasted media-database URL resolves on its own track, so it never gates the searches below
     const link = useMemo(() => parseMediaLink(trimmedQuery), [trimmedQuery]);
@@ -51,7 +71,12 @@ export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions)
         gcTime: 6 * 60 * 60 * 1000,
     });
 
-    const { data: traktResults, isLoading: isTraktSearching } = useQuery({
+    const {
+        data: traktResults,
+        isLoading: isTraktSearching,
+        isError: isTraktError,
+        refetch: refetchTrakt,
+    } = useQuery({
         queryKey: ["trakt", "search", query],
         queryFn: () => traktClient.search(query, ["movie", "show"]),
         enabled: shouldSearch,
@@ -60,7 +85,12 @@ export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions)
         gcTime: 10 * 60 * 1000,
     });
 
-    const { data: fileResults, isLoading: isFileSearching } = useQuery<DebridFile[]>({
+    const {
+        data: fileResults,
+        isLoading: isFileSearching,
+        isError: isFileError,
+        refetch: refetchFiles,
+    } = useQuery<DebridFile[]>({
         queryKey: getFindTorrentsCacheKey(currentAccount.id, query),
         queryFn: () => client.findTorrents(query),
         retry: debridRetry(),
@@ -81,6 +111,13 @@ export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions)
         traktResults,
         isFileSearching,
         isTraktSearching,
+        isLinkResolving,
+        isFileError,
+        isTraktError,
+        retry: () => {
+            if (isTraktError) refetchTrakt();
+            if (isFileError) refetchFiles();
+        },
         // Waiting on the link too, so the empty state cannot flash before it resolves
         isSettled: !isFileSearching && !isTraktSearching && !(link && isLinkResolving),
         hasFileResults,

@@ -15,16 +15,17 @@ interface MediaCardProps {
     type: "movie" | "show";
     hideRating?: boolean;
     className?: string;
+    onClick?: () => void;
 }
 
-export const MediaCard = memo(function MediaCard({ media, type, hideRating, className }: MediaCardProps) {
+export const MediaCard = memo(function MediaCard({ media, type, hideRating, className, onClick }: MediaCardProps) {
     const [imgError, setImgError] = useState(false);
     const slug = media.ids?.slug || media.ids?.imdb;
     const linkHref = slug ? `/${type}s/${slug}` : "#";
     const posterUrl = getPosterUrl(media.images);
 
     return (
-        <Link href={linkHref} className="group block rounded-lg outline-none focus-ring">
+        <Link href={linkHref} onClick={onClick} className="group block rounded-lg outline-none focus-ring">
             <AspectRatio
                 ratio={2 / 3}
                 className={cn(

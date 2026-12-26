@@ -233,6 +233,10 @@ export interface TraktSearchResult {
     show?: TraktMedia;
 }
 
+interface TraktPersonSearchResult {
+    person: TraktPersonFull;
+}
+
 // External id types accepted by Trakt's /search/{id_type}/{id} lookup
 export type TraktIdType = "trakt" | "imdb" | "tmdb" | "tvdb";
 
@@ -488,6 +492,31 @@ export class TraktClient {
         const results = await this.makeRequest<TraktSearchResult[]>(endpoint, {}, false, extended);
 
         return results.filter(isMovieOrShow).sort((a, b) => b.score - a.score);
+    }
+
+    /**
+     * Search for people by name
+     */
+    public async searchPeople(query: string, limit = 20): Promise<TraktPersonFull[]> {
+        const results = await this.makeRequest<TraktPersonSearchResult[]>(
+            `/search/person?query=${encodeURIComponent(query)}&limit=${limit}`,
+            {},
+            false,
+            "full,images"
+        );
+        return results.map(({ person }) => person);
+    }
+
+    /**
+     * Get the movies and shows people search for most on Trakt right now
+     */
+    public async getMostSearched(limit: number): Promise<TraktMediaItem[]> {
+        return this.makeRequest<TraktMediaItem[]>(
+            `/search/recent_by_id/global/movies,shows?limit=${limit}`,
+            {},
+            false,
+            "full,images"
+        );
     }
 
     /**
