@@ -7,6 +7,7 @@ import { ListPagination } from "@/components/list-pagination";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { TouchSelectingContext } from "@/hooks/use-touch-select";
 import { LinkContextMenu } from "./link-context-menu";
 import { LinkRow, LinkRowSkeleton } from "./link-row";
 import { LinkSelectionBar } from "./link-selection-bar";
@@ -105,6 +106,7 @@ export function LinkList() {
                         indeterminate={headerCheckboxState === "indeterminate"}
                         onCheckedChange={handleSelectAll}
                         aria-label="Select all downloads on this page"
+                        className="mobile-touch:hidden"
                     />
                     <span className="text-xs text-muted-foreground">
                         {selectedIds.size > 0
@@ -120,14 +122,16 @@ export function LinkList() {
 
                 <LinkContextMenu downloads={downloads}>
                     <div>
-                        {downloads.map((download) => (
-                            <LinkRow
-                                key={download.id}
-                                download={download}
-                                isSelected={selectedIds.has(download.id)}
-                                onToggleSelect={toggle}
-                            />
-                        ))}
+                        <TouchSelectingContext value={selectedDownloads.length > 0}>
+                            {downloads.map((download) => (
+                                <LinkRow
+                                    key={download.id}
+                                    download={download}
+                                    isSelected={selectedIds.has(download.id)}
+                                    onToggleSelect={toggle}
+                                />
+                            ))}
+                        </TouchSelectingContext>
                     </div>
                 </LinkContextMenu>
             </Card>
@@ -143,7 +147,12 @@ export function LinkList() {
             )}
 
             {/* Bulk actions drawer */}
-            <LinkSelectionBar selectedDownloads={selectedDownloads} onClearSelection={clearAll} />
+            <LinkSelectionBar
+                selectedDownloads={selectedDownloads}
+                onClearSelection={clearAll}
+                isAllSelected={headerCheckboxState === true}
+                onToggleAll={() => handleSelectAll(headerCheckboxState !== true)}
+            />
         </>
     );
 }

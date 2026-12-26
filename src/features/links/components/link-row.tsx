@@ -18,6 +18,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { type LinkAction, useLinkActions } from "@/features/links/hooks/use-link-actions";
+import { useTouchSelect } from "@/hooks/use-touch-select";
 import type { WebDownload } from "@/lib/debrid/types";
 import { cn, formatSize } from "@/lib/utils";
 import { animateHeight } from "@/lib/utils/animate-height";
@@ -25,8 +26,8 @@ import { LinkStatusLabel } from "./link-status-label";
 
 interface LinkRowProps {
     download: WebDownload;
-    isSelected?: boolean;
-    onToggleSelect?: (id: string) => void;
+    isSelected: boolean;
+    onToggleSelect: (id: string) => void;
 }
 
 const ROW =
@@ -60,7 +61,8 @@ function IconAction({
     );
 }
 
-export const LinkRow = memo(function LinkRow({ download, isSelected = false, onToggleSelect }: LinkRowProps) {
+export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSelect }: LinkRowProps) {
+    const touchSelect = useTouchSelect(() => onToggleSelect(download.id));
     const [busy, setBusy] = useState<LinkAction | null>(null);
     const [errorExpanded, setErrorExpanded] = useState(false);
     const errorRef = useRef<HTMLSpanElement>(null);
@@ -81,15 +83,18 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
     const isFetchingLink = busy === "copy" || busy === "download" || busy === "preview";
 
     return (
-        <Item size="xs" data-download-id={download.id} className={ROW}>
-            {onToggleSelect && (
+        <Item
+            size="xs"
+            data-download-id={download.id}
+            className={cn(ROW, "max-md:select-none", isSelected && "mobile-touch:bg-brand/10")}
+            {...touchSelect}>
+            <div className="mt-0.5 shrink-0 mobile-touch:not-focus-within:sr-only">
                 <Checkbox
                     checked={isSelected}
                     onCheckedChange={() => onToggleSelect(download.id)}
                     aria-label={`Select ${download.name}`}
-                    className="mt-0.5"
                 />
-            )}
+            </div>
 
             {/* Mobile: name spans full width, actions share the meta row. sm+: actions span name + meta rows */}
             <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
@@ -213,7 +218,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
 export function LinkRowSkeleton() {
     return (
         <Item size="xs" className={ROW}>
-            <Skeleton className="size-4 rounded-sm mt-0.5" />
+            <Skeleton className="size-4 rounded-sm mt-0.5 mobile-touch:hidden" />
             <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
                 <Skeleton className="col-span-2 sm:col-span-1 h-4 w-3/4" />
                 <Skeleton className="col-start-1 h-3 w-40" />

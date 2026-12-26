@@ -5,7 +5,7 @@ import { memo, useContext } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TouchSelectingContext, useTouchSelect } from "@/features/files/hooks/use-touch-select";
+import { TouchSelectingContext, useTouchSelect } from "@/hooks/use-touch-select";
 import type { DebridFile } from "@/lib/debrid/types";
 import { cn, formatRelativeTime, formatSize, formatSpeed } from "@/lib/utils";
 import { FileStatusBadge } from "./file-status-badge";

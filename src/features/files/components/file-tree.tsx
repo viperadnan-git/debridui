@@ -10,11 +10,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import { useTouchSelect } from "@/features/files/hooks/use-touch-select";
 import { useFileSelectedNodes, useSelectionStore } from "@/features/files/stores/selection";
 import { collectFileNodes, collectNodeIds } from "@/features/files/utils/file";
 import { PreviewButton } from "@/features/preview/components/preview-button";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useTouchSelect } from "@/hooks/use-touch-select";
 import type { DebridFileNode, DebridLinkInfo, DebridNode } from "@/lib/debrid/types";
 import { openInPlayer } from "@/lib/media/player";
 import { MediaPlayer } from "@/lib/schemas";
@@ -130,7 +130,7 @@ const FileActionButton = memo(function FileActionButton({
             variant="ghost"
             size="icon"
             aria-label={`${action === "copy" ? "Copy link to" : action === "download" ? "Download" : "Play"} ${node.name}`}
-            className={cn("size-8 text-muted-foreground md:size-7", action === "play" && "text-brand-text")}
+            className="size-8 text-muted-foreground md:size-7"
             onClick={handleClick}
             disabled={isButtonLoading || !node.id}>
             {isButtonLoading ? (

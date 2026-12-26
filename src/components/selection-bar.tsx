@@ -7,6 +7,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
+// The ghost hover is the bar's own colour
+const HOVER = "hover:bg-foreground/10 dark:hover:bg-foreground/10";
+
 interface SelectionBarProps {
     /** Last part is emphasized; e.g. [{ count: 3, unit: "link" }, { count: 1, unit: "file" }] */
     summary: { count: number; unit: string }[];
@@ -44,8 +47,8 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, chi
                     aria-label="Selection actions"
                     inert={!visible}
                     className={cn(
-                        "fixed z-50 max-md:z-60 bg-popover transition-[opacity,translate] duration-300 ease-out",
-                        "max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-2xl max-md:pb-[env(safe-area-inset-bottom)]",
+                        "fixed z-50 max-md:z-60 bg-secondary ring-1 ring-foreground/10 transition-[opacity,translate] duration-300 ease-out",
+                        "max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-2xl max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-[0_-8px_24px_rgb(0_0_0/0.25)]",
                         "md:bottom-6 md:left-1/2 md:flex md:h-13 md:items-center md:gap-1 md:rounded-lg md:pr-2 md:pl-1.5 md:shadow-lg",
                         // Centered in the page, which starts after the sidebar (w-18)
                         "md:translate-x-[calc(-50%+--spacing(9))]",
@@ -65,7 +68,10 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, chi
                             title="Clear selection"
                             aria-label="Clear selection"
                             onClick={onClear}
-                            className="relative text-muted-foreground max-md:after:absolute max-md:after:-inset-1.5">
+                            className={cn(
+                                "relative text-muted-foreground max-md:after:absolute max-md:after:-inset-1.5",
+                                HOVER
+                            )}>
                             <XIcon weight="bold" />
                         </Button>
                         <p className="flex items-baseline gap-2 whitespace-nowrap tabular-nums md:mr-3">
@@ -79,7 +85,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, chi
                                 variant="ghost"
                                 size="sm"
                                 onClick={onToggleAll}
-                                className="relative ml-auto after:absolute after:-inset-2 md:hidden">
+                                className={cn("relative ml-auto after:absolute after:-inset-2 md:hidden", HOVER)}>
                                 {isAllSelected ? "Deselect all" : "Select all"}
                             </Button>
                         )}
@@ -126,8 +132,10 @@ export function SelectionBarAction({
                         disabled={isPending || disabled}
                         onClick={onClick}
                         className={cn(
+                            HOVER,
                             "max-md:h-14 max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-1.5 max-md:px-0 max-md:text-xs max-md:has-[>svg]:px-0 max-md:[&_svg]:size-5",
-                            destructive && "text-destructive hover:bg-destructive/10 hover:text-destructive"
+                            destructive &&
+                                "text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10"
                         )}>
                         {isPending ? <Spinner /> : icon}
                         {text}

@@ -3,7 +3,7 @@
 import { FolderIcon, HouseIcon, LinkIcon, MagnifyingGlassIcon, type Icon as PhosphorIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type MouseEvent, useRef, useState } from "react";
+import { type MouseEvent, type TouchEvent, useRef, useState } from "react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
@@ -141,10 +141,30 @@ function AccountBadge() {
     );
 }
 
-/** Holding the tab switches debrid account from any page */
+/** Holding the tab switches debrid account from any page: slide to one and let go, or let go and tap */
 function AccountMenu({ children }: { children: React.ReactNode }) {
     const { userAccounts, currentAccount, switchAccount } = useAuth();
     const isOpen = useRef(false);
+    const tab = useRef<HTMLDivElement>(null);
+    const itemUnderFinger = useRef<HTMLElement | null>(null);
+
+    // Touch events stay with the tab they started on, so the menu never sees the finger arrive
+    const trackFinger = (event: TouchEvent) => {
+        if (!isOpen.current) return;
+        const { clientX, clientY } = event.touches[0];
+        const item = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[role=menuitemradio]") ?? null;
+        if (item === itemUnderFinger.current) return;
+        // Focus is what highlights an item; the menu itself takes it when the finger leaves
+        (item ?? itemUnderFinger.current?.closest<HTMLElement>("[role=menu]"))?.focus({ preventScroll: true });
+        itemUnderFinger.current = item;
+    };
+
+    const chooseItem = (event: TouchEvent) => {
+        if (!itemUnderFinger.current) return;
+        event.preventDefault();
+        itemUnderFinger.current.click();
+        itemUnderFinger.current = null;
+    };
 
     return (
         <ContextMenu
@@ -154,10 +174,29 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
             }}>
             {/* Lifting the finger after a hold still clicks the link */}
             <ContextMenuTrigger
+                ref={tab}
                 onClickCapture={(event) => isOpen.current && event.preventDefault()}
+                onTouchMove={trackFinger}
+                onTouchEnd={chooseItem}
+                onTouchCancel={() => {
+                    itemUnderFinger.current = null;
+                }}
+                // Scrolling or dragging the link would take the touch away
+                onDragStart={(event) => event.preventDefault()}
+                className="touch-none"
                 render={<div className="h-full">{children}</div>}
             />
-            <ContextMenuContent className="min-w-56" collisionPadding={{ bottom: 72, right: 12 }}>
+            {/* Tied to the tab, not the finger, and never shifted up: Base UI measures the screen as if the
+                browser's address bar were showing, so once it hides the menu would float far above the tab */}
+            <ContextMenuContent
+                anchor={tab}
+                side="top"
+                align="end"
+                alignOffset={0}
+                sideOffset={16}
+                collisionPadding={12}
+                collisionAvoidance={{ side: "flip" }}
+                className="max-w-(--available-width) min-w-56">
                 <ContextMenuGroup>
                     <ContextMenuLabel>Debrid account</ContextMenuLabel>
                     <ContextMenuRadioGroup value={currentAccount?.id} onValueChange={switchAccount}>

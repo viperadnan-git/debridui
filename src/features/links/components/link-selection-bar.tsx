@@ -18,9 +18,16 @@ import { useLinks } from "./links-provider";
 interface LinkSelectionBarProps {
     selectedDownloads: WebDownload[];
     onClearSelection: () => void;
+    isAllSelected: boolean;
+    onToggleAll: () => void;
 }
 
-export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSelectionBarProps) {
+export function LinkSelectionBar({
+    selectedDownloads,
+    onClearSelection,
+    isAllSelected,
+    onToggleAll,
+}: LinkSelectionBarProps) {
     const { deleteDownload, getDownloadLink, retryDownload, setAirlocked } = useLinks();
     const [loading, setLoading] = useState<"copy" | "download" | "retry" | "airlock" | "delete" | null>(null);
 
@@ -116,6 +123,8 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
         <SelectionBar
             summary={[{ count: selectedDownloads.length, unit: "download" }]}
             onClear={onClearSelection}
+            isAllSelected={isAllSelected}
+            onToggleAll={onToggleAll}
             end={
                 <>
                     {failedDownloads.length > 0 && (

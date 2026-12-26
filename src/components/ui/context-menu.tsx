@@ -30,9 +30,14 @@ function ContextMenuContent({
     side = "right",
     sideOffset = 0,
     collisionPadding,
+    collisionAvoidance,
+    anchor,
     ...props
 }: ContextMenuPrimitive.Popup.Props &
-    Pick<ContextMenuPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding">) {
+    Pick<
+        ContextMenuPrimitive.Positioner.Props,
+        "align" | "alignOffset" | "side" | "sideOffset" | "collisionPadding" | "collisionAvoidance" | "anchor"
+    >) {
     return (
         <ContextMenuPrimitive.Portal>
             <ContextMenuPrimitive.Positioner
@@ -41,7 +46,9 @@ function ContextMenuContent({
                 alignOffset={alignOffset}
                 side={side}
                 sideOffset={sideOffset}
-                collisionPadding={collisionPadding}>
+                collisionPadding={collisionPadding}
+                collisionAvoidance={collisionAvoidance}
+                anchor={anchor}>
                 <ContextMenuPrimitive.Popup
                     data-slot="context-menu-content"
                     className={cn(

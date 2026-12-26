@@ -16,6 +16,7 @@ An open-source debrid client: manage files across debrid accounts, discover movi
 ## Code Quality
 
 - **No over-engineering**: Use the simplest solution that works. Avoid premature abstractions, unnecessary helpers, or complex patterns for simple problems
+- **Root fixes only**: Reproduce a bug and find its cause before changing code, then fix the cause where it lives. No patches or workarounds, such as tuned offsets, timeouts, retries or special cases that only hide the symptom. If the cause is in a dependency, say so and ask first
 - **Minimal code**: Write the fewest lines necessary. Avoid verbose patterns, redundant variables, and unnecessary intermediate steps
 - **Follow linting rules**: Satisfy exhaustive-deps and other lint rules without using `biome-ignore` unless absolutely necessary
 - **Clear comments**: Add comments only when logic isn't self-evident. Explain "why", not "what"

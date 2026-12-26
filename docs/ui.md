@@ -116,10 +116,11 @@ Never set a height on a button, input or select from outside; pick a size.
 
 - `src/app/(auth)/(app)/layout.tsx` gives every page its padding (`p-4`). Add only desktop padding (`lg:px-6`); `px-4` on a page doubles it.
 - One `h1` per page, usually through `PageHeader`. Section headings are `SectionDivider`.
-- Phones: `bottom-tab-bar.tsx` shows icons in equal slots, outlined, and solid when active, with one `bg-foreground/15` pill that slides to the active tab. Holding the Settings tab switches debrid account. Tapping Search again focuses the field.
+- Phones: `bottom-tab-bar.tsx` shows icons in equal slots, outlined, and solid when active, with one `bg-foreground/15` pill that slides to the active tab. Holding the Settings tab switches debrid account: slide to one and let go, or let go and tap. Tapping Search again focuses the field.
 - From `md`: `app-sidebar.tsx` is shadcn's `Sidebar` as a fixed icon rail (`w-18`), always collapsed, with the same destinations and icon states (`TABS`), names as tooltips, and the debrid account menu above the avatar.
 - Phones have no header; Home shows the logo over its hero. `mobile-chrome.tsx` floats a back button over every page that isn't a tab, so pages must not add their own.
 - From `md` the app header is transparent over artwork and solid on scroll. Artwork pulls itself up by `--page-top` and `--header-h`, set in the app layout.
+- A menu opened by holding a control is anchored to that control (`anchor`), with `collisionAvoidance={{ side: "flip" }}`. Base UI's default follows the finger and clamps to a viewport that ignores a hidden address bar.
 - `ErrorScreen` covers failed and missing pages, `SplashScreen` the first load.
 
 ## Artwork, rows and lists
@@ -156,7 +157,7 @@ Never set a height on a button, input or select from outside; pick a size.
 - The page of a list lives in the URL (`usePageParam`), so back and refresh keep it.
 - Where checkboxes show, they alone mark the selection. Phones have none, so there selected rows are `bg-brand/10`, partly selected ones `bg-brand/5`.
 - Phones (`mobile-touch:`) have no checkboxes: press and hold selects, then taps add more (`useTouchSelect`). While selecting, an arrow at the row's end opens it. From `md` there are checkboxes, and Shift-click selects a range.
-- Actions live in `SelectionBar`, which covers the tab bar on phones, and in the right-click menu, not in the row.
+- Actions live in `SelectionBar`, which covers the tab bar on phones, and in the right-click menu, not in the row. The bar is `bg-secondary`, so it stands out from the `bg-card` rows under it.
 - The whole Files page takes dropped `.torrent` files and pasted links. A panel that must keep its own drops needs `noDragEventsBubbling`.
 
 ## Settings
