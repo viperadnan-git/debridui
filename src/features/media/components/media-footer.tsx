@@ -14,7 +14,7 @@ export const MediaFooter = memo(function MediaFooter({ className }: MdbFooterPro
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1.5 hover:text-foreground transition-colors">
-                <img src="https://cdn.simpleicons.org/trakt" alt="Trakt" className="h-5 w-5" />
+                <img src="https://cdn.simpleicons.org/trakt" alt="" className="h-5 w-5" />
                 <span className="font-medium">Trakt</span>
             </a>
         </div>

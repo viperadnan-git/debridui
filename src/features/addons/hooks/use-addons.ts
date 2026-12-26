@@ -217,6 +217,7 @@ export function useStreamAddons() {
 /**
  * Imperative manifest filter for non-hook contexts (e.g. streaming store).
  * Uses queryClient.ensureQueryData for cache-first fetching in parallel.
+ * Skips addons that cannot be reached; throws only when that leaves none.
  */
 export async function getStreamCapableAddons(
     addons: Addon[],
@@ -228,8 +229,16 @@ export async function getStreamCapableAddons(
         }) => Promise<T>;
     }
 ): Promise<Addon[]> {
-    const manifests = await Promise.all(addons.map((a) => qc.ensureQueryData(manifestQueryOptions(a))));
-    return addons.filter((_, i) => hasStreams(manifests[i] as AddonManifest));
+    const manifests = await Promise.allSettled(addons.map((a) => qc.ensureQueryData(manifestQueryOptions(a))));
+    const capable = addons.filter((_, i) => {
+        const manifest = manifests[i];
+        return manifest.status === "fulfilled" && hasStreams(manifest.value);
+    });
+    const unreachable = addons.filter((_, i) => manifests[i].status === "rejected");
+    if (!capable.length && unreachable.length) {
+        throw new Error(`Could not reach ${unreachable.map((a) => a.name).join(", ")}`);
+    }
+    return capable;
 }
 
 interface UseAddonSourcesOptions {

@@ -96,6 +96,7 @@ export function AddAddonSection() {
                                       }
                             }
                             disabled={validating}
+                            aria-label={newAddonUrl ? "Clear" : "Paste"}
                             className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50">
                             {newAddonUrl ? <X className="size-4" /> : <ClipboardPaste className="size-4" />}
                         </button>
@@ -106,12 +107,12 @@ export function AddAddonSection() {
                         ) : validating ? (
                             <>
                                 <Loader2 className="size-4 animate-spin" />
-                                <span className="hidden sm:inline">Add</span>
+                                <span className="max-sm:sr-only">Add</span>
                             </>
                         ) : (
                             <>
                                 <Plus className="size-4" />
-                                <span className="hidden sm:inline">Add</span>
+                                <span className="max-sm:sr-only">Add</span>
                             </>
                         )}
                     </Button>

@@ -125,7 +125,7 @@ export function AddContent() {
     return (
         <section
             aria-label="Add content"
-            {...getRootProps()}
+            {...getRootProps({ role: "region" })}
             className="relative rounded-md border border-transparent bg-input transition-[color,box-shadow] focus-within:border-ring">
             <input {...getInputProps()} />
 

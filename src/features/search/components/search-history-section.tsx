@@ -108,7 +108,7 @@ const HistoryRow = memo(function HistoryRow({
                 )}
             </div>
             <div className="flex-1 min-w-0">
-                <h4 className="font-medium truncate text-sm sm:text-base">{entry.title}</h4>
+                <h3 className="font-medium truncate text-sm sm:text-base">{entry.title}</h3>
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
                     <span className="font-medium tracking-wider uppercase">{kicker}</span>
                     {year && (
@@ -188,7 +188,7 @@ export const SearchHistorySection = memo(function SearchHistorySection({
         <section className="space-y-4 sm:space-y-5">
             <div className={cn("flex items-center justify-between gap-2", headerPadding)}>
                 <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium">Recent</h3>
+                    <h2 className="text-sm font-medium">Recent</h2>
                     <span className="text-[10px] sm:text-xs text-muted-foreground/60 tabular-nums">
                         · {String(entries.length).padStart(2, "0")}
                     </span>

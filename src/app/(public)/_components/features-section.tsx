@@ -45,9 +45,9 @@ export function FeaturesSection() {
                         <div
                             key={feature.title}
                             className={`bg-background p-4 sm:p-6 md:p-8 group hover:bg-muted/30 transition-colors duration-300 ${i === arr.length - 1 ? "col-span-2 lg:col-span-1" : ""}`}>
-                            <h4 className="text-xs sm:text-sm font-medium mb-1 sm:mb-2 group-hover:text-primary transition-colors duration-300">
+                            <h3 className="text-xs sm:text-sm font-medium mb-1 sm:mb-2 group-hover:text-primary transition-colors duration-300">
                                 {feature.title}
-                            </h4>
+                            </h3>
                             <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
                                 {feature.desc}
                             </p>

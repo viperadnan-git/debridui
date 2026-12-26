@@ -23,6 +23,7 @@ export function HeroSection() {
 
             {/* ── Navigation bar ── */}
             <nav
+                aria-label="Main"
                 className="relative z-10 px-6 py-5 pt-[max(env(safe-area-inset-top),1.25rem)] md:px-12 lg:px-20 flex items-center justify-between animate-in fade-in-0"
                 style={{ animationDuration: "600ms" }}>
                 <div
@@ -175,6 +176,7 @@ export function HeroSection() {
             {/* Scroll indicator */}
             <a
                 href="#stats"
+                aria-label="Scroll down"
                 className="absolute bottom-6 left-1/2 -translate-x-1/2 text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors animate-in fade-in-0"
                 style={{ animationDuration: "600ms", animationDelay: "1000ms", animationFillMode: "backwards" }}>
                 <ChevronDownIcon className="size-5 animate-bounce" style={{ animationDuration: "2s" }} />

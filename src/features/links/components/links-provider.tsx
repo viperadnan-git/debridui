@@ -70,6 +70,12 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         return currentPage + 1;
     }, [listQuery.data, offset, currentPage]);
 
+    // Deleting everything on the last page leaves it empty, so go back to one that exists
+    const { data, isFetching } = listQuery;
+    if (currentPage > 1 && !isFetching && data?.downloads.length === 0 && !data.hasMore) {
+        setCurrentPage(Math.max(1, Math.min(totalPages, currentPage - 1)));
+    }
+
     const setPage = useCallback((page: number) => {
         setCurrentPage(Math.max(1, page));
     }, []);

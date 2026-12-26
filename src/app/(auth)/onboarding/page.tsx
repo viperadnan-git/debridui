@@ -17,17 +17,11 @@ export default function OnboardingPage() {
             <input {...dropzone.getInputProps()} />
             <UserMenu />
 
-            <div className="w-full max-w-md">
+            <main className="w-full max-w-md">
                 <div className="flex flex-col items-center gap-2 mb-6">
                     <Link href="/" className="flex flex-col items-center gap-2 font-medium">
                         <div className="flex size-12 items-center justify-center">
-                            <Image
-                                src="/icon.svg"
-                                alt="DebridUI"
-                                width={48}
-                                height={48}
-                                className="invert dark:invert-0"
-                            />
+                            <Image src="/icon.svg" alt="" width={48} height={48} className="invert dark:invert-0" />
                         </div>
                         <span className="sr-only">DebridUI</span>
                     </Link>
@@ -51,7 +45,7 @@ export default function OnboardingPage() {
                         </>
                     )}
                 </p>
-            </div>
+            </main>
 
             {dialog}
         </div>

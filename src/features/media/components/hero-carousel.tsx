@@ -1,11 +1,9 @@
 "use client";
 
-import { WheelGesturesPlugin } from "embla-carousel-wheel-gestures";
 import { ArrowRight, ChevronLeft, ChevronRight, Film, Pause, Play, Star, Tv } from "lucide-react";
 import Link from "next/link";
-import { memo, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Carousel, type CarouselApi, CarouselContent, CarouselItem } from "@/components/ui/carousel";
 import { useTraktTrendingMixed } from "@/features/media/hooks/use-trakt";
 import { getBackdropUrl, getPosterUrl, resolveImageUrl } from "@/lib/media/images";
 import type { TraktMediaItem } from "@/lib/trakt";
@@ -153,44 +151,58 @@ interface HeroCarouselProps {
 }
 
 export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: HeroCarouselProps) {
-    const carouselRef = useRef<HTMLDivElement>(null);
-    const [api, setApi] = useState<CarouselApi>();
+    const scrollerRef = useRef<HTMLDivElement>(null);
     const [current, setCurrent] = useState(0);
     const [paused, setPaused] = useState(false);
     const { data, isLoading } = useTraktTrendingMixed(10);
+    const items = data?.mixed;
+    const hasItems = !!items?.length;
 
     useEffect(() => {
-        if (!api) return;
-        const onSelect = () => setCurrent(api.selectedScrollSnap());
-        api.on("select", onSelect);
-        if (autoFocus) carouselRef.current?.focus({ preventScroll: true });
-        return () => {
-            api.off("select", onSelect);
-        };
-    }, [api, autoFocus]);
+        if (autoFocus && hasItems) scrollerRef.current?.focus({ preventScroll: true });
+    }, [autoFocus, hasItems]);
 
     if (isLoading) return <HeroCarouselSkeleton />;
 
-    const items = data?.mixed;
     if (!items?.length) return null;
+
+    const showSlide = (index: number) => {
+        const scroller = scrollerRef.current;
+        if (!scroller) return;
+        const next = (index + items.length) % items.length;
+        // Only neighbours slide; anything further would sweep past every title between
+        const behavior = Math.abs(next - current) === 1 ? "auto" : "instant";
+        scroller.scrollTo({ left: next * scroller.clientWidth, behavior });
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        showSlide(current + (event.key === "ArrowLeft" ? -1 : 1));
+    };
 
     return (
         // Always dark: title logos are mostly white artwork
-        <Carousel
-            ref={carouselRef}
-            tabIndex={0}
+        <section
             aria-label="Trending now"
-            setApi={setApi}
-            className="dark group/hero -mx-4 -mt-(--page-top) bg-background text-foreground outline-none"
-            opts={{ loop: true }}
-            plugins={[WheelGesturesPlugin()]}>
-            <CarouselContent className="ml-0">
+            aria-roledescription="carousel"
+            onKeyDownCapture={handleKeyDown}
+            className="dark group/hero relative -mx-4 -mt-(--page-top) bg-background text-foreground">
+            {/* Native scrolling: the browser, not a script, tells a swipe from scrolling the page */}
+            <div
+                ref={scrollerRef}
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable regions need keyboard focus
+                tabIndex={0}
+                onScroll={({ currentTarget: el }) => setCurrent(Math.round(el.scrollLeft / el.clientWidth))}
+                className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain outline-none scrollbar-none motion-safe:scroll-smooth">
                 {items.map((item, index) => (
-                    <CarouselItem key={(item.movie ?? item.show)?.ids?.trakt ?? `hero-${index}`} className="pl-0">
+                    <div
+                        key={(item.movie ?? item.show)?.ids?.trakt ?? `hero-${index}`}
+                        className="w-full shrink-0 snap-start snap-always">
                         <HeroSlide item={item} index={index} isActive={index === current} />
-                    </CarouselItem>
+                    </div>
                 ))}
-            </CarouselContent>
+            </div>
 
             <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-3 lg:items-end lg:px-10 lg:pb-6">
                 <div className="flex min-w-0 flex-1 gap-1.5 lg:gap-2">
@@ -204,7 +216,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                             <button
                                 type="button"
                                 key={media?.ids?.trakt ?? `thumb-${index}`}
-                                onClick={() => api?.scrollTo(index)}
+                                onClick={() => showSlide(index)}
                                 aria-label={`Show ${media?.title}`}
                                 aria-current={isActive || undefined}
                                 className="group/thumb min-w-0 flex-1 cursor-pointer rounded-md py-3 outline-none focus-ring lg:max-w-28 lg:py-0">
@@ -227,7 +239,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                                     {isActive && (
                                         // The bar is the autoplay timer. paused! because the animation shorthand resets play state
                                         <span
-                                            onAnimationEnd={() => api?.scrollNext()}
+                                            onAnimationEnd={() => showSlide(current + 1)}
                                             className={cn(
                                                 "block h-full origin-left bg-brand motion-safe:animate-hero-progress",
                                                 "group-hover/hero:paused! group-active/hero:paused! group-has-[:is(a,button):focus-visible]/hero:paused!",
@@ -247,7 +259,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                         size="icon"
                         className="hidden md:inline-flex"
                         aria-label="Previous title"
-                        onClick={() => api?.scrollPrev()}>
+                        onClick={() => showSlide(current - 1)}>
                         <ChevronLeft />
                     </Button>
                     <Button
@@ -263,11 +275,11 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                         size="icon"
                         className="hidden md:inline-flex"
                         aria-label="Next title"
-                        onClick={() => api?.scrollNext()}>
+                        onClick={() => showSlide(current + 1)}>
                         <ChevronRight />
                     </Button>
                 </div>
             </div>
-        </Carousel>
+        </section>
     );
 });

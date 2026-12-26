@@ -65,7 +65,7 @@ export async function recordPlayback(input: z.infer<typeof recordPlaybackSchema>
 }
 
 /**
- * Get user's playback history (most recent 20 entries)
+ * Get user's playback history, newest first. Every entry: Play resumes a show from it
  * Cached per-request to deduplicate DB queries in RSC render tree
  */
 export const getPlaybackHistory = cache(async () => {
@@ -82,8 +82,7 @@ export const getPlaybackHistory = cache(async () => {
             .select()
             .from(playbackHistory)
             .where(eq(playbackHistory.userId, session.user.id))
-            .orderBy(desc(playbackHistory.updatedAt))
-            .limit(20);
+            .orderBy(desc(playbackHistory.updatedAt));
 
         return entries;
     } catch (error) {

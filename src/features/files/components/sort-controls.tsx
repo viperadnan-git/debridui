@@ -99,7 +99,7 @@ export function SortControls() {
             {/* Desktop: inline Select + direction toggle */}
             <div className="hidden sm:flex items-center gap-2 shrink-0">
                 <Select value={sortBy} onValueChange={handleSortChange}>
-                    <SelectTrigger className="w-[180px]" id="sort-select">
+                    <SelectTrigger className="w-[180px]" aria-label="Sort by">
                         <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

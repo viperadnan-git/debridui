@@ -16,13 +16,15 @@ export default async function Home() {
 
     return (
         <div className="min-h-screen">
-            <HeroSection />
-            <StatsSection />
-            <PreviewSection />
-            <CapabilitiesSection />
-            <FeaturesSection />
-            <TechSection />
-            <CommunitySection />
+            <main>
+                <HeroSection />
+                <StatsSection />
+                <PreviewSection />
+                <CapabilitiesSection />
+                <FeaturesSection />
+                <TechSection />
+                <CommunitySection />
+            </main>
             <SiteFooter />
         </div>
     );

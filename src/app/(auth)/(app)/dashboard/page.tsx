@@ -16,6 +16,7 @@ import {
     useTraktTrendingShows,
 } from "@/features/media/hooks/use-trakt";
 import type { TraktMediaItem } from "@/lib/trakt";
+import { formatLocalizedDate } from "@/lib/utils";
 import { AddonCatalogs } from "./_components/addon-catalogs";
 import { BoxOffice } from "./_components/box-office";
 import { TopTen } from "./_components/top-ten";
@@ -33,17 +34,7 @@ const getReleaseDate = ({ movie, show }: TraktMediaItem) => movie?.released ?? s
 const soonestFirst = (items?: TraktMediaItem[]) =>
     items?.toSorted((a, b) => (getReleaseDate(a) ?? "9999").localeCompare(getReleaseDate(b) ?? "9999"));
 
-const releaseDate = (item: TraktMediaItem) => {
-    const date = getReleaseDate(item);
-    if (!date) return "Date to be announced";
-    return new Date(date).toLocaleDateString("en-US", {
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-        // Film dates carry no time, so local time would show the day before in the Americas
-        timeZone: item.movie ? "UTC" : undefined,
-    });
-};
+const releaseDate = (item: TraktMediaItem) => formatLocalizedDate(getReleaseDate(item)) ?? "Date to be announced";
 
 export default function DashboardPage() {
     const trendingMovies = useTraktTrendingMovies(20);
@@ -57,6 +48,7 @@ export default function DashboardPage() {
 
     return (
         <>
+            <h1 className="sr-only">Home</h1>
             <HeroCarousel autoFocus />
 
             <div className="space-y-9 pt-4 pb-6 lg:space-y-12 lg:px-6 lg:[--row-bleed:--spacing(10)]">

@@ -3,7 +3,7 @@ import Link from "next/link";
 
 export function SiteFooter() {
     return (
-        <>
+        <footer>
             <section className="px-6 py-10 md:px-12 lg:px-20 border-t border-border/50 bg-muted/10">
                 <div className="max-w-7xl mx-auto">
                     <div className="max-w-xl">
@@ -24,7 +24,7 @@ export function SiteFooter() {
                     </div>
                 </div>
             </section>
-            <footer className="px-6 py-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] md:px-12 lg:px-20 border-t border-border/50">
+            <div className="px-6 py-6 pb-[max(env(safe-area-inset-bottom),1.5rem)] md:px-12 lg:px-20 border-t border-border/50">
                 <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-center gap-3">
                         <Image
@@ -36,7 +36,7 @@ export function SiteFooter() {
                         />
                         <span className="text-[10px] text-muted-foreground/50">&copy; {new Date().getFullYear()}</span>
                     </div>
-                    <nav className="flex items-center gap-5 text-xs">
+                    <nav aria-label="Project" className="flex items-center gap-5 text-xs">
                         <Link
                             href="https://github.com/viperadnan-git/debridui#readme"
                             target="_blank"
@@ -57,7 +57,7 @@ export function SiteFooter() {
                         </Link>
                     </nav>
                 </div>
-            </footer>
-        </>
+            </div>
+        </footer>
     );
 }

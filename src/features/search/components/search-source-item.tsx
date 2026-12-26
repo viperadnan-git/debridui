@@ -31,7 +31,7 @@ const SourceContent = memo(function SourceContent({ result }: { result: TorBoxSe
                 </div>
 
                 {/* Title */}
-                <h4 className="font-medium leading-snug wrap-break-word text-sm sm:text-base">{result.raw_title}</h4>
+                <h3 className="font-medium leading-snug wrap-break-word text-sm sm:text-base">{result.raw_title}</h3>
 
                 {/* Metadata */}
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">

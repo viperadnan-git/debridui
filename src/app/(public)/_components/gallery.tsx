@@ -71,9 +71,7 @@ export function Gallery({ items, className }: GalleryProps) {
                     disabled={active === 0}
                     className={cn(
                         "text-xs w-20 text-right truncate transition-all duration-300",
-                        active > 0
-                            ? "text-muted-foreground/50 hover:text-muted-foreground"
-                            : "opacity-0 pointer-events-none"
+                        active > 0 ? "text-muted-foreground/50 hover:text-muted-foreground" : "invisible"
                     )}>
                     {active > 0 ? items[active - 1].label : ""}
                 </button>
@@ -88,9 +86,7 @@ export function Gallery({ items, className }: GalleryProps) {
                     disabled={active === items.length - 1}
                     className={cn(
                         "text-xs w-20 text-left truncate transition-all duration-300",
-                        active < items.length - 1
-                            ? "text-muted-foreground/50 hover:text-muted-foreground"
-                            : "opacity-0 pointer-events-none"
+                        active < items.length - 1 ? "text-muted-foreground/50 hover:text-muted-foreground" : "invisible"
                     )}>
                     {active < items.length - 1 ? items[active + 1].label : ""}
                 </button>

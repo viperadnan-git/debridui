@@ -55,7 +55,7 @@ export const SearchMediaItem = memo(function SearchMediaItem({
             <div className="flex-1 min-w-0">
                 {/* Title row */}
                 <div className="flex items-baseline gap-2">
-                    <h4 className="font-medium truncate text-sm sm:text-base lg:text-lg">{media.title}</h4>
+                    <h3 className="font-medium truncate text-sm sm:text-base lg:text-lg">{media.title}</h3>
                     <ArrowUpRight className="hidden sm:block size-3.5 text-muted-foreground/40 -translate-x-1 opacity-0 group-hover/row:opacity-100 group-hover/row:translate-x-0 transition-all" />
                 </div>
 

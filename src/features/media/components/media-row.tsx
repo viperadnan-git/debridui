@@ -27,7 +27,7 @@ export function MediaRow({ title, note, href, action, isLoading, error, skeleton
     );
 
     return (
-        <section className="space-y-3" aria-label={title}>
+        <section className="space-y-3">
             <div className="flex min-h-8 items-center justify-between gap-4">
                 {href ? (
                     <Link
@@ -50,7 +50,7 @@ export function MediaRow({ title, note, href, action, isLoading, error, skeleton
                     <AlertTitle>This row could not be loaded</AlertTitle>
                 </Alert>
             ) : (
-                <ScrollCarousel aria-label={title}>
+                <ScrollCarousel aria-label={note ? `${title}, ${note}` : title}>
                     {isLoading
                         ? Array.from({ length: 10 }, (_, i) => (
                               // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list

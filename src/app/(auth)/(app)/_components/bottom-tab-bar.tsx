@@ -19,7 +19,7 @@ import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { focusSearchInput } from "@/features/search/lib/search-focus";
 import type { AccountType } from "@/lib/schemas";
-import { cn, getInitials } from "@/lib/utils";
+import { cn, formatAccountType, getInitials } from "@/lib/utils";
 
 // `icon: null` shows the user's avatar
 const TABS: { label: string; href: string; icon: LucideIcon | null; owns?: string[] }[] = [
@@ -136,7 +136,11 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
                 <ContextMenuRadioGroup value={currentAccount?.id} onValueChange={switchAccount}>
                     {userAccounts.map((account) => (
                         <ContextMenuRadioItem key={account.id} value={account.id} className="min-h-11 gap-3">
-                            <ServiceIcon type={account.type as AccountType} className="size-5 object-contain" />
+                            <ServiceIcon
+                                type={account.type as AccountType}
+                                className="size-5 object-contain"
+                                alt={formatAccountType(account.type)}
+                            />
                             <span className="truncate">{account.name}</span>
                         </ContextMenuRadioItem>
                     ))}

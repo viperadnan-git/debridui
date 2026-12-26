@@ -84,6 +84,8 @@ export const auth = betterAuth({
     advanced: {
         database: {
             generateId: () => uuidv7(),
+            // The default of 100 also caps "Sign out others", leaving the rest signed in
+            defaultFindManyLimit: 1000,
         },
         cookiePrefix: "debridui",
         // Send emails after the response so its timing doesn't reveal whether an account exists

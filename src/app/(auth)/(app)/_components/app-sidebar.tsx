@@ -66,16 +66,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
     return (
         <Sidebar collapsible={"icon"} {...props}>
-            <SidebarHeader className="border-b border-sidebar-border/50">
-                <AccountSwitcher />
-            </SidebarHeader>
-            <SidebarContent>
-                <NavMain items={data.navMain} onAction={handleNavAction} />
-                <NavMain items={data.navSecondary} className="mt-auto" variant="subtle" />
-            </SidebarContent>
-            <SidebarFooter className="border-t border-sidebar-border/50">
-                <NavUser />
-            </SidebarFooter>
+            <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col">
+                <SidebarHeader className="border-b border-sidebar-border/50">
+                    <AccountSwitcher />
+                </SidebarHeader>
+                <SidebarContent>
+                    <NavMain items={data.navMain} onAction={handleNavAction} />
+                    <NavMain items={data.navSecondary} className="mt-auto" variant="subtle" />
+                </SidebarContent>
+                <SidebarFooter className="border-t border-sidebar-border/50">
+                    <NavUser />
+                </SidebarFooter>
+            </nav>
             <SidebarRail />
         </Sidebar>
     );

@@ -46,7 +46,7 @@ function PageSectionHeader({
 }) {
     return (
         <div className={cn("flex items-center gap-2", className)}>
-            <h3 className="text-sm font-medium">{label}</h3>
+            <h2 className="text-sm font-medium">{label}</h2>
             {detail ? <span className="text-xs text-muted-foreground/60">· {detail}</span> : null}
             {loading ? (
                 <Loader2 className="size-3 text-muted-foreground/60 animate-spin" />

@@ -148,17 +148,6 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
             )
             .catch((error) => console.error("Failed to record playback:", error));
 
-        // Filter to enabled addons, then to stream-capable via manifest check (cache-first)
-        const enabled = addons.filter((a) => a.enabled).sort((a, b) => a.order - b.order);
-        const enabledAddons = await getStreamCapableAddons(enabled, queryClient);
-
-        if (enabledAddons.length === 0) {
-            toast.error("No addons enabled", {
-                description: "Configure addons with stream support in settings",
-            });
-            return;
-        }
-
         // Cancel previous request: dismiss old toast and increment request ID
         dismissToast();
         const currentRequestId = ++requestId;
@@ -172,6 +161,21 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
         toastCreatedAt = Date.now();
 
         try {
+            // Filter to enabled addons, then to stream-capable via manifest check (cache-first)
+            const enabled = addons.filter((a) => a.enabled).sort((a, b) => a.order - b.order);
+            const enabledAddons = await getStreamCapableAddons(enabled, queryClient);
+            if (currentRequestId !== requestId) return;
+
+            if (enabledAddons.length === 0) {
+                set({ activeRequest: null });
+                toast.error("No addons enabled", {
+                    id: toastId ?? undefined,
+                    position: TOAST_POSITION,
+                    description: "Configure addons with stream support in settings",
+                });
+                return;
+            }
+
             const sourcePromises = enabledAddons.map(async (addon) => {
                 const queryKey = ["addon", addon.id, "sources", imdbId, type, tvParams] as const;
 

@@ -71,7 +71,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                     <div className="flex-1 min-w-0">
                         {userInfo ? (
                             <>
-                                <h3 className="text-sm sm:text-base font-medium">{userInfo.name}</h3>
+                                <h2 className="text-sm sm:text-base font-medium">{userInfo.name}</h2>
                                 <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
                                     {formatAccountType(account.type)}
                                 </div>

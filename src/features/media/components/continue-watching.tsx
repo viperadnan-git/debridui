@@ -206,6 +206,8 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     );
 });
 
+const MAX_ENTRIES = 20;
+
 export const ContinueWatching = memo(function ContinueWatching() {
     const { data: entries = [], isPending: isHistoryLoading } = usePlaybackHistory();
     const activeRequest = useStreamingStore((s) => s.activeRequest);
@@ -240,7 +242,7 @@ export const ContinueWatching = memo(function ContinueWatching() {
                         </Button>
                     )
                 }>
-                {entries.map((entry) => (
+                {entries.slice(0, MAX_ENTRIES).map((entry) => (
                     <ScrollCarouselItem key={entry.id}>
                         <ContinueWatchingEntry
                             entry={entry}

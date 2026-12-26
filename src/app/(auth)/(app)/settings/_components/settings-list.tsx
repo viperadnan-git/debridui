@@ -9,7 +9,7 @@ export const ROW_DIVIDER = "rounded-none border-0 border-t border-border/40 firs
 export function SettingsPage({ title, children }: { title: string; children: ReactNode }) {
     return (
         <div className="space-y-8 max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-6 max-md:duration-200">
-            <h2 className="text-2xl font-bold">{title}</h2>
+            <h1 className="text-2xl font-bold">{title}</h1>
             {children}
         </div>
     );
@@ -31,7 +31,7 @@ export function SettingsSection({
             {title && (
                 <div className="flex min-h-8 items-end justify-between gap-4">
                     <div className="space-y-1">
-                        <h3 className="font-semibold">{title}</h3>
+                        <h2 className="font-semibold">{title}</h2>
                         {description && <p className="text-sm text-pretty text-muted-foreground">{description}</p>}
                     </div>
                     {action}

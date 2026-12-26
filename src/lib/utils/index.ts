@@ -1,5 +1,5 @@
 import { type ClassValue, clsx } from "clsx";
-import { differenceInYears, formatDistanceToNow, formatDuration } from "date-fns";
+import { differenceInYears, formatDistanceToNow, formatDuration, parseISO } from "date-fns";
 import { del } from "idb-keyval";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
@@ -51,7 +51,7 @@ export const formatRelativeTime = (date: Date) => {
 };
 
 export const formatYear = (dateString?: string): number | null => {
-    return dateString ? new Date(dateString).getFullYear() : null;
+    return dateString ? parseISO(dateString).getFullYear() : null;
 };
 
 export const formatRuntime = (minutes: number) => {
@@ -61,7 +61,8 @@ export const formatRuntime = (minutes: number) => {
 
 export const formatLocalizedDate = (dateString?: string): string | null => {
     if (!dateString) return null;
-    return new Date(dateString).toLocaleDateString("en-US", {
+    // parseISO reads a date without a time as local; new Date reads it as UTC, a day early in the Americas
+    return parseISO(dateString).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -89,8 +90,8 @@ export const formatTimeRemaining = (date: Date | string): string | null => {
 
 export const calculateAge = (birthDate?: string, endDate?: string): number | null => {
     if (!birthDate) return null;
-    const birth = new Date(birthDate);
-    const end = endDate ? new Date(endDate) : new Date();
+    const birth = parseISO(birthDate);
+    const end = endDate ? parseISO(endDate) : new Date();
     return differenceInYears(end, birth);
 };
 
