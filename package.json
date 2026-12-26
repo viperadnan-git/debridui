@@ -29,6 +29,7 @@
         "check": "biome check",
         "check:fix": "biome check --write",
         "typecheck": "tsc --noEmit",
+        "test": "bun test src",
         "verify": "bun run typecheck && bun run check",
         "update": "bunx next upgrade && bun update",
         "db:generate": "drizzle-kit generate",
@@ -73,6 +74,7 @@
     "devDependencies": {
         "@biomejs/biome": "2.6.12",
         "@tailwindcss/postcss": "^4.3.5",
+        "@types/bun": "^1.5.0",
         "@types/node": "^26.6.12",
         "@types/nodemailer": "^8.0.2",
         "@types/react": "19.3.4",

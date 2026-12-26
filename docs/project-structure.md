@@ -11,7 +11,7 @@ Based on:
 
 ## Top level
 
-Application code lives in `src/` ([Next.js `src` folder](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder)). Config files, `public/`, `docs/` and `drizzle/` (migrations) stay at the repo root. The `@/*` alias maps to `src/*`.
+Application code lives in `src/` ([Next.js `src` folder](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder)). Unit tests live next to the code they test (`index.test.ts` beside `index.ts`). Config files, `public/`, `docs/` and `drizzle/` (migrations) stay at the repo root. The `@/*` alias maps to `src/*`.
 
 | Folder           | Holds                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------ |
