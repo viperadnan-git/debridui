@@ -31,7 +31,7 @@ export function useFileExplorer() {
     });
 
     const totalPages = useMemo(() => {
-        if (!data) return currentPage + 1;
+        if (!data) return currentPage;
 
         if (data.total !== undefined) {
             return Math.ceil(data.total / PAGE_SIZE);

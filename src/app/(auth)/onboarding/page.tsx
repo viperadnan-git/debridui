@@ -2,10 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { UserMenu } from "@/components/layout/user-menu";
 import { Button } from "@/components/ui/button";
 import { AddAccountForm } from "@/features/accounts/components/add-account-form";
 import { useBackup } from "@/features/settings/hooks/use-backup";
+import { UserMenu } from "./_components/user-menu";
 
 export default function OnboardingPage() {
     // Whole page is the drop target; AuthProvider redirects once restored accounts exist

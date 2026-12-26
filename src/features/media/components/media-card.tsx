@@ -3,11 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { memo, useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
-import { ArtPlaceholder } from "./art-placeholder";
 import { Rating } from "./rating";
 
 interface MediaCardProps {

@@ -2,6 +2,7 @@
 
 import { CaretDownIcon, PlayIcon } from "@phosphor-icons/react";
 import { memo, useRef, useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Item, ItemDescription, ItemMedia } from "@/components/ui/item";
@@ -10,7 +11,6 @@ import { resolveImageUrl } from "@/lib/media/images";
 import type { TraktEpisode, TraktMedia } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
 import { animateHeight } from "@/lib/utils/animate-height";
-import { ArtPlaceholder } from "./art-placeholder";
 import { Rating } from "./rating";
 import { Sources } from "./sources";
 import { WatchButton } from "./watch-button";

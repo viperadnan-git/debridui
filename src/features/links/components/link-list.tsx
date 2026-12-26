@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ExplorerList } from "@/components/explorer-list";
 import { ListPagination } from "@/components/list-pagination";
-import { Button } from "@/components/ui/button";
+import { DebridLoadError } from "@/features/accounts/components/debrid-load-error";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { TouchSelectingContext } from "@/hooks/use-touch-select";
 import { LinkContextMenu } from "./link-context-menu";
@@ -108,11 +108,7 @@ export function LinkList() {
                         </div>
                     </LinkContextMenu>
                 ) : isError ? (
-                    <EmptyState title="Couldn't load your downloads.">
-                        <Button variant="secondary" size="sm" onClick={refetch}>
-                            Try again
-                        </Button>
-                    </EmptyState>
+                    <DebridLoadError title="Couldn’t load your downloads" onRetry={refetch} />
                 ) : (
                     <EmptyState title="No downloads yet. Paste a link above to unlock one." />
                 )}

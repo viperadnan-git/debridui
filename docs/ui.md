@@ -100,6 +100,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - A button and its message use the same word: "Delete", then "Deleted".
 - Say what a setting does, including what it hides or removes.
 - Errors say what happened and what to do next. Say which part failed, and never show a failure as "nothing found".
+- A page that crashes or does not exist uses `ErrorMessage`, inside the app layout where there is one, and `ErrorScreen` where there is none. A part that fails uses `EmptyState` in its place, or `DebridLoadError` for a list from the debrid service. Raw error text stays behind "Error details".
 - An empty screen says what to do first.
 
 ### Loading

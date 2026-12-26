@@ -4,6 +4,7 @@ import { PlayIcon, SkipForwardIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { memo, useCallback, useMemo, useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
@@ -20,7 +21,6 @@ import type { TvSearchParams } from "@/lib/addons/types";
 import type { PlaybackHistory } from "@/lib/db/schema";
 import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
 import { traktClient } from "@/lib/trakt";
-import { ArtPlaceholder } from "./art-placeholder";
 import { MediaRow } from "./media-row";
 
 const episodeLabel = ({ season, episode }: TvSearchParams) => `S${season} E${episode}`;

@@ -11,20 +11,24 @@ export default function NotFound() {
     return (
         <ErrorScreen
             tone="missing"
-            code="404"
             title="Nothing at this address"
             description={
                 <>
-                    <code className="font-mono text-foreground break-all">{pathname}</code>
-                    {" doesn't match any page. The link may be mistyped, or the page may have moved."}
+                    No page matches{" "}
+                    <span translate="no" className="text-foreground">
+                        {pathname}
+                    </span>
+                    . Check the link for typos, or start from Home.
                 </>
             }
             actions={
                 <>
-                    <Link href="/dashboard" className={buttonVariants()}>
-                        Go to dashboard
+                    <Link href="/dashboard" className={buttonVariants({ size: "lg", className: "max-md:h-11" })}>
+                        Go to Home
                     </Link>
-                    <Link href="/files" className={buttonVariants({ variant: "outline" })}>
+                    <Link
+                        href="/files"
+                        className={buttonVariants({ variant: "secondary", size: "lg", className: "max-md:h-11" })}>
                         Browse files
                     </Link>
                 </>

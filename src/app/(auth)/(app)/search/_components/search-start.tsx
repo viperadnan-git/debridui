@@ -3,12 +3,12 @@
 import { WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArtPlaceholder } from "@/features/media/components/art-placeholder";
 import { MediaCard } from "@/features/media/components/media-card";
 import { MediaRow } from "@/features/media/components/media-row";
 import { useTraktMostSearched } from "@/features/media/hooks/use-trakt";

@@ -2,6 +2,7 @@
 
 import { FilmSlateIcon } from "@phosphor-icons/react";
 import { memo, type ReactNode, useEffect, useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ExpandableText } from "@/components/expandable-text";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,6 @@ import { useTraktNextEpisode, useTraktPeople, useTraktRatings } from "@/features
 import { getBackdropUrl, getPosterUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktPerson } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
-import { ArtPlaceholder } from "./art-placeholder";
 import { CreditRoll } from "./credit-roll";
 import { MediaTitle } from "./media-title";
 import { MoviePlayButton, ShowPlayButton } from "./play-button";

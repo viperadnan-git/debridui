@@ -3,8 +3,10 @@
 import { useIsRestoring } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { ErrorScreen } from "@/components/error-screen";
 import { SplashScreen } from "@/components/splash-screen";
-import { useDebridUserInfo, useRemoveUserAccount, useUserAccounts } from "@/features/accounts/hooks/use-user-accounts";
+import { Button } from "@/components/ui/button";
+import { useUserAccounts } from "@/features/accounts/hooks/use-user-accounts";
 import { getCallbackUrl } from "@/features/auth/utils/callback-url";
 import { useSelectionStore } from "@/features/files/stores/selection";
 import { hydrateSettingsFromServer, useUserSettings } from "@/features/settings/hooks/use-user-settings";
@@ -14,7 +16,6 @@ import type { UserAccount } from "@/lib/db/schema";
 import type { DebridClient } from "@/lib/debrid/client";
 import { getClientInstance } from "@/lib/debrid/client";
 import type { AccountType } from "@/lib/schemas";
-import { SplashErrorScreen } from "./splash-error-screen";
 
 interface AuthContextType {
     session: ReturnType<typeof authClient.useSession>["data"];
@@ -89,12 +90,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         () => userAccounts.find((acc) => acc.id === currentAccountId) || null,
         [userAccounts, currentAccountId]
     );
-
-    // Fetch debrid user info for API key validation only (not exposed in context)
-    // Shows error screen if API key is invalid, allowing user to delete/retry
-    const { isError: isUserError, error: userError, refetch: refetchUser } = useDebridUserInfo(currentAccount);
-
-    const { mutate: removeAccount } = useRemoveUserAccount();
 
     // Session gone mid-app: bounce to /login, preserving location. Skip on sessionError —
     // that's a failed fetch (e.g. cold network on tab wake), not logout; reconnect recovers.
@@ -176,11 +171,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     if (sessionError) {
         return (
-            <SplashErrorScreen
-                title="Couldn't verify your session"
-                description="Your sign-in couldn't be checked. Reload to try again."
-                error={sessionError instanceof Error ? sessionError : new Error("Failed to verify session")}
-                onRetry={() => window.location.reload()}
+            <ErrorScreen
+                tone="failed"
+                title="Couldn’t check your sign-in"
+                description="DebridUI didn’t get an answer from its server. Check your connection, then reload the page."
+                error={sessionError}
+                actions={
+                    <Button size="lg" className="max-md:h-11" onClick={() => window.location.reload()}>
+                        Reload page
+                    </Button>
+                }
             />
         );
     }
@@ -188,18 +188,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Block while accounts load or a routing redirect is pending, to avoid flashing the wrong page.
     if (accountsNotReady || needsRouting) {
         return <SplashScreen />;
-    }
-
-    if (isUserError && currentAccount) {
-        return (
-            <SplashErrorScreen
-                title="Couldn't load your debrid"
-                description="The service didn't respond or rejected the request. Try again, or remove the debrid and add it back with a fresh API key."
-                error={userError}
-                onRetry={refetchUser}
-                onDelete={() => removeAccount(currentAccount.id)}
-            />
-        );
     }
 
     return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;

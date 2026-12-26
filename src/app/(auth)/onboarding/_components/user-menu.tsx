@@ -16,13 +16,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useLogout } from "@/hooks/use-logout";
 import { authClient } from "@/lib/auth-client";
-import { cn, getInitials } from "@/lib/utils";
+import { getInitials } from "@/lib/utils";
 
 /**
- * Account control for standalone screens that have no sidebar — onboarding, errors, 404.
- * Reads the session directly so it works outside AuthProvider, and renders nothing signed out.
+ * Logs out of onboarding, which has no sidebar.
  */
-export function UserMenu({ className }: { className?: string }) {
+export function UserMenu() {
     const { data: session } = authClient.useSession();
     const { logout, isLoggingOut } = useLogout();
     const [confirming, setConfirming] = useState(false);
@@ -41,7 +40,7 @@ export function UserMenu({ className }: { className?: string }) {
                             variant="ghost"
                             size="icon"
                             aria-label="Account"
-                            className={cn("fixed top-4 right-4 z-50 rounded-full", className)}>
+                            className="fixed top-4 right-4 z-50 rounded-full">
                             <Avatar className="size-7 rounded-full border border-border/50">
                                 <AvatarImage src={image || ""} alt={label} />
                                 <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>

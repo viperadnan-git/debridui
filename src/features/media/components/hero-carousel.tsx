@@ -3,12 +3,12 @@
 import { ArrowRightIcon, FilmSlateIcon, PlayIcon, TelevisionSimpleIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useTraktTrendingMixed } from "@/features/media/hooks/use-trakt";
 import { getBackdropUrl, getPosterUrl, resolveImageUrl } from "@/lib/media/images";
 import type { TraktMediaItem } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
-import { ArtPlaceholder } from "./art-placeholder";
 import { HeroCarouselSkeleton } from "./hero-carousel-skeleton";
 import { HeroLogo } from "./hero-logo";
 import { mediaKey } from "./media-tile";

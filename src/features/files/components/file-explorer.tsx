@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ExplorerList } from "@/components/explorer-list";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListPagination } from "@/components/list-pagination";
-import { Button } from "@/components/ui/button";
+import { DebridLoadError } from "@/features/accounts/components/debrid-load-error";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useFileExplorer } from "@/features/files/hooks/use-file-explorer";
 import { useSelectionStore } from "@/features/files/stores/selection";
@@ -138,11 +138,7 @@ export const FileExplorer = memo(function FileExplorer() {
                 ) : (
                     activeData.length === 0 &&
                     (isError && !queryParam ? (
-                        <EmptyState title="Couldn't load your files.">
-                            <Button variant="secondary" size="sm" onClick={() => refetch()}>
-                                Try again
-                            </Button>
-                        </EmptyState>
+                        <DebridLoadError title="Couldn’t load your files" onRetry={() => refetch()} />
                     ) : (
                         <EmptyState
                             className="wrap-anywhere"

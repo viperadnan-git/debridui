@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArtPlaceholder } from "@/features/media/components/art-placeholder";
 import { MediaRow } from "@/features/media/components/media-row";
 import { useTraktBoxOfficeMovies } from "@/features/media/hooks/use-trakt";
 import { useInView } from "@/hooks/use-in-view";

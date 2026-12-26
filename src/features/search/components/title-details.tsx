@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArtPlaceholder } from "@/features/media/components/art-placeholder";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media, TraktMedia } from "@/lib/trakt";
 import { cn } from "@/lib/utils";

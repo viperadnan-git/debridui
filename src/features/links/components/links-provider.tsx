@@ -61,7 +61,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
     // Calculate total pages (same pattern as useFileExplorer)
     const totalPages = useMemo(() => {
         const data = listQuery.data;
-        if (!data) return currentPage + 1;
+        if (!data) return currentPage;
 
         if (data.total !== undefined) {
             return Math.ceil(data.total / WEB_DOWNLOADS_PAGE_SIZE);
