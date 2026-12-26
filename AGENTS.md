@@ -28,7 +28,7 @@ An open-source debrid client: manage files across debrid accounts, discover movi
 
 ## Design System
 
-- Read `docs/ui-minimal.md` (or `docs/ui.md` for full reference) before implementing or modifying any UI
+- Read `docs/ui.md` before implementing or modifying any UI
 - Use the pre-styled shadcn components in `src/components/ui/`, design tokens, and layout patterns defined there
 
 ## Keeping Docs Current
@@ -37,7 +37,7 @@ Update docs in the same change as the code they describe:
 
 - Folder layout, placement rules, import rules or naming conventions change → update `docs/project-structure.md`
 - Path-dependent config changes (`tsconfig.json` paths, `components.json`, `drizzle.config.ts`, `biome.json`) → update the "Config that depends on paths" list in `docs/project-structure.md`
-- Design tokens, shared UI patterns or `src/components/ui/` styling conventions change → update `docs/ui.md` and the matching entry in `docs/ui-minimal.md`
+- Design tokens, shared UI patterns or `src/components/ui/` styling conventions change → update `docs/ui.md`
 - Scripts in `package.json` change → update the Commands section above
 - A rule here or in `docs/` no longer matches the code → fix or delete it rather than leaving it stale
 
@@ -45,7 +45,7 @@ How docs are written:
 
 - State rules and link to the official reference (Next.js, shadcn/ui, library docs) instead of copying file trees, component lists or other content that goes stale; the code is the source of truth for what exists
 - Reference files by path (`src/features/links/`), not by line numbers or pasted code
-- Keep `docs/ui-minimal.md` a quick reference; put rationale and long examples in `docs/ui.md`
+- Keep `docs/ui.md` under 200 lines: rules, not code samples
 - When a reference link in this file or `docs/` is dead or redirects, replace it with the current URL, or remove it if the page no longer exists
 
 ## Editing This File
