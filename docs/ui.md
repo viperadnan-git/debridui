@@ -92,8 +92,10 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 
 - Rows of titles use `MediaSection`, or `MediaRow` for custom cards. Other rows use `ScrollCarousel` with `ScrollCarouselItem`. It scrolls natively and builds 20 items at a time, so rows of 100 stay smooth. Don't put a carousel library back.
 - Home shows every addon catalog first, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them. A heading ends with a faint film or series icon (`type`), without the addon's name.
+- Every Home card is `space-y-2 py-1`, with text on one line each (`truncate`). Don't reserve a second title line: when it is empty, the gap to the next row looks bigger.
 - A Trakt row's heading links to the whole list at `/discover/<id>`. Lists are defined once in `src/features/media/utils/lists.ts`, and drawn by `MediaGrid`, which asks for more as the end comes near.
 - `Rating` shows the IMDb score where the data has one, and the star score otherwise. Don't fetch ratings per title for lists.
+- People are round and titles are rectangular: `PersonCard` wherever a person is a link, with centred text.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
 - Anything on top of artwork sits in a `dark` wrapper: title logos are mostly white.
 
@@ -116,7 +118,7 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 `src/app/(auth)/(app)/search/`. The Cmd+K dialog is separate, in `src/features/search/components/`.
 
 - It has the column of Files and Links (`PAGE_COLUMN`); only the artwork behind it runs edge to edge.
-- Spacing, as on Home: 12px between the field and the filters and between cards, 16px above the first section and under a heading row (32px), 36px between sections and 48px from `lg`. Sections use `SearchSection`.
+- Spacing, as on Home: 12px between the field and the filters and between cards, 16px above the first section (less on Home, so the hero is as far from it as rows are from each other) and under a heading row (32px), 36px between sections and 48px from `lg`. Sections use `SearchSection`.
 - Results are single-column lists only: no featured best match.
 - The title opened last is the artwork behind the app header and the field (`SearchStage`); with no recent searches, the most searched title is. The field floats over it and stays on screen.
 - Recent searches are posters only. A mouse gets a remove button on hover, touch gets it by holding the poster.

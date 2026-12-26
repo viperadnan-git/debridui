@@ -22,7 +22,7 @@ export default function DashboardPage() {
             <h1 className="sr-only">Home</h1>
             <HeroCarousel autoFocus />
 
-            <div className="space-y-9 pt-4 pb-6 lg:space-y-12 lg:px-6 lg:[--row-bleed:--spacing(10)]">
+            <div className="space-y-9 pb-6 lg:space-y-12 lg:pt-3 lg:px-6 lg:[--row-bleed:--spacing(10)]">
                 <ContinueWatching />
                 <AddonCatalogs />
                 <TraktRow list="watched-series" title="Top 10 series this week" ranked />

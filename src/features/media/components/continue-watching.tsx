@@ -166,9 +166,9 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                 </AspectRatio>
             </Button>
             <div className="flex items-start gap-1">
-                <Link href={href} className="min-h-15.5 min-w-0 flex-1 rounded-sm outline-none focus-ring">
-                    <h3 className="leading-snug font-medium">{entry.title}</h3>
-                    <p className="text-sm text-muted-foreground">
+                <Link href={href} className="min-w-0 flex-1 rounded-sm outline-none focus-ring">
+                    <h3 className="truncate leading-snug font-medium">{entry.title}</h3>
+                    <p className="truncate text-sm text-muted-foreground">
                         {label ? (
                             <>
                                 <span className="text-foreground tabular-nums">{label}</span> {episodeTitle}
@@ -193,7 +193,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                     size="icon-sm"
                     className="-mr-2 text-muted-foreground"
                     onClick={handleRemove}
-                    aria-label={`Remove ${entry.title} from Continue Watching`}>
+                    aria-label={`Remove ${entry.title} from Continue watching`}>
                     <XIcon weight="bold" />
                 </Button>
             </div>
@@ -217,12 +217,12 @@ export const ContinueWatching = memo(function ContinueWatching() {
     return (
         <>
             <MediaRow
-                title="Continue Watching"
+                title="Continue watching"
                 isLoading={isHistoryLoading}
                 skeleton={
                     <div className="w-60 space-y-2 py-1 sm:w-72 lg:w-80">
                         <Skeleton className="aspect-video rounded-lg" />
-                        <Skeleton className="h-15.5 w-3/5" />
+                        <Skeleton className="h-10.5 w-3/5" />
                     </div>
                 }
                 action={
@@ -251,7 +251,7 @@ export const ContinueWatching = memo(function ContinueWatching() {
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
                 title="Clear watch history?"
-                description="This will remove every title from Continue Watching. This action cannot be undone."
+                description="This will remove every title from Continue watching. This action cannot be undone."
                 confirmText="Clear all"
                 variant="destructive"
                 onConfirm={() => clearAll()}

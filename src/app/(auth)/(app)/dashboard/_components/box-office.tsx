@@ -31,10 +31,10 @@ export function BoxOffice() {
                 isLoading={!data && !error}
                 error={error}
                 skeleton={
-                    <div className="w-60 space-y-3 py-1 sm:w-72 lg:w-80">
+                    <div className="w-60 space-y-2 py-1 sm:w-72 lg:w-80">
                         <Skeleton className="aspect-video rounded-lg" />
                         <Skeleton className="h-1" />
-                        <Skeleton className="h-11 w-3/5" />
+                        <Skeleton className="h-5.5 w-3/5" />
                     </div>
                 }>
                 {data?.map(({ movie, revenue = 0 }, index) => {
@@ -46,7 +46,7 @@ export function BoxOffice() {
                         <ScrollCarouselItem key={movie.ids?.trakt ?? index}>
                             <Link
                                 href={`/movies/${movie.ids?.slug}`}
-                                className="group block w-60 space-y-3 rounded-lg py-1 transition-transform outline-none focus-ring active:scale-[0.97] sm:w-72 lg:w-80">
+                                className="group block w-60 space-y-2 rounded-lg py-1 transition-transform outline-none focus-ring active:scale-[0.97] sm:w-72 lg:w-80">
                                 <AspectRatio ratio={16 / 9} className="overflow-hidden rounded-lg bg-card">
                                     {image ? (
                                         <img
@@ -63,8 +63,8 @@ export function BoxOffice() {
                                 {/* Takings relative to the top film */}
                                 <Progress aria-hidden value={top ? (revenue / top) * 100 : 0} />
                                 <div className="flex items-baseline justify-between gap-4">
-                                    <h3 className="min-h-[2lh] leading-snug font-medium">{movie.title}</h3>
-                                    <p className="text-lg leading-none font-semibold tabular-nums">
+                                    <h3 className="min-w-0 truncate leading-snug font-medium">{movie.title}</h3>
+                                    <p className="shrink-0 text-lg leading-none font-semibold tabular-nums">
                                         {dollars.format(revenue)}
                                     </p>
                                 </div>
