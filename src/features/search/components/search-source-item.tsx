@@ -24,10 +24,10 @@ const SourceContent = memo(function SourceContent({ result }: { result: TorBoxSe
                             <Zap className="size-3 fill-current" /> Cached
                         </span>
                     ) : (
-                        <span className="text-xs text-muted-foreground/60">Uncached</span>
+                        <span className="text-xs text-muted-foreground">Uncached</span>
                     )}
                     <span className="text-muted-foreground/60">·</span>
-                    <span className="text-xs text-muted-foreground/70">{result.type}</span>
+                    <span className="text-xs text-muted-foreground">{result.type}</span>
                 </div>
 
                 {/* Title */}

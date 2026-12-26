@@ -128,7 +128,7 @@ const HistoryRow = memo(function HistoryRow({
                     )}
                 </div>
                 {subtitle && (
-                    <p className="text-xs text-muted-foreground/80 leading-relaxed line-clamp-2 mt-1.5 max-w-2xl">
+                    <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 mt-1.5 max-w-2xl">
                         {subtitle}
                     </p>
                 )}
@@ -141,7 +141,7 @@ const HistoryRow = memo(function HistoryRow({
                 }}
                 onPointerDown={(e) => e.stopPropagation()}
                 aria-label="Remove from history"
-                className="shrink-0 inline-flex items-center justify-center size-7 rounded-md text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer">
+                className="shrink-0 inline-flex items-center justify-center size-7 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer">
                 <X className="size-3.5" />
             </button>
         </SearchItemWrapper>
@@ -189,14 +189,14 @@ export const SearchHistorySection = memo(function SearchHistorySection({
             <div className={cn("flex items-center justify-between gap-2", headerPadding)}>
                 <div className="flex items-center gap-2">
                     <h2 className="text-sm font-medium">Recent</h2>
-                    <span className="text-[10px] sm:text-xs text-muted-foreground/60 tabular-nums">
+                    <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums">
                         · {String(entries.length).padStart(2, "0")}
                     </span>
                 </div>
                 <button
                     type="button"
                     onClick={() => setConfirmOpen(true)}
-                    className="text-xs text-muted-foreground/60 hover:text-destructive transition-colors cursor-pointer">
+                    className="text-xs text-muted-foreground hover:text-destructive transition-colors cursor-pointer">
                     Clear
                 </button>
             </div>

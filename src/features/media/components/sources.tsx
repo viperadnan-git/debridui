@@ -94,7 +94,7 @@ export function AddSourceButton({ magnet, url, className }: { magnet?: string; u
             <span
                 className={cn(
                     SLOT,
-                    "inline-flex items-center justify-center text-green-600 dark:text-green-500",
+                    "inline-flex items-center justify-center text-green-800 dark:text-green-500",
                     className
                 )}
                 title="Added to your files">
@@ -303,7 +303,9 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
                                     key={key}
                                     value={key}
                                     className="rounded-full bg-secondary px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
-                                    {releases[0].isCached && <Zap className="size-3 fill-current text-green-600" />}
+                                    {releases[0].isCached && (
+                                        <Zap className="size-3 fill-current text-green-800 in-data-[state=on]:text-green-500 dark:text-green-500 dark:in-data-[state=on]:text-green-800" />
+                                    )}
                                     <span className="tabular-nums">{label}</span>
                                 </ToggleGroupItem>
                             ))}
@@ -325,7 +327,9 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
                                     value={variantKey(release)}
                                     className="whitespace-nowrap">
                                     <span className="flex items-center gap-1.5">
-                                        {release.isCached && <Zap className="size-3 fill-current text-green-600" />}
+                                        {release.isCached && (
+                                            <Zap className="size-3 fill-current text-green-800 dark:text-green-500" />
+                                        )}
                                         <span>{release.quality ?? "Standard"}</span>
                                         {release.size && (
                                             <span className="tabular-nums text-muted-foreground">{release.size}</span>
@@ -392,7 +396,7 @@ export const SourceRow = memo(function SourceRow({
                     {source.size && <span>{source.size}</span>}
                     {formats && <span className="text-muted-foreground">{formats}</span>}
                     {source.isCached && (
-                        <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-500">
+                        <span className="inline-flex items-center gap-1 text-green-800 dark:text-green-500">
                             <Zap className="size-3.5 fill-current" aria-hidden />
                             Cached
                         </span>

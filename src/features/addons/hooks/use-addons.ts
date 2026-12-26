@@ -19,13 +19,14 @@ export const USER_ADDONS_KEY = ["user-addons"];
 /**
  * Fetch all user addons from database
  */
+export const userAddonsQueryOptions = {
+    queryKey: USER_ADDONS_KEY,
+    queryFn: () => getUserAddons(),
+    staleTime: 1 * 60 * 60 * 1000, // 1 hour
+};
+
 export function useUserAddons(enabled = true) {
-    return useQuery({
-        queryKey: USER_ADDONS_KEY,
-        queryFn: () => getUserAddons(),
-        enabled,
-        staleTime: 1 * 60 * 60 * 1000, // 1 hour
-    });
+    return useQuery({ ...userAddonsQueryOptions, enabled });
 }
 
 /**
@@ -134,12 +135,11 @@ export function useUpdateAddonOrders() {
                 const previousAddons = queryClient.getQueryData<Addon[]>(USER_ADDONS_KEY);
 
                 queryClient.setQueryData<Addon[]>(USER_ADDONS_KEY, (old = []) => {
-                    const updated = [...old];
-                    updates.forEach(({ id, order }) => {
-                        const addon = updated.find((a) => a.id === id);
-                        if (addon) addon.order = order;
-                    });
-                    return updated.sort((a, b) => a.order - b.order);
+                    const orders = new Map(updates.map(({ id, order }) => [id, order]));
+                    // Copies: changing the cached addons would also change what a failed save restores
+                    return old
+                        .map((addon) => ({ ...addon, order: orders.get(addon.id) ?? addon.order }))
+                        .sort((a, b) => a.order - b.order);
                 });
 
                 return { previousAddons };
@@ -198,18 +198,24 @@ export function useStreamAddons() {
                 const manifest = results[i]?.data;
                 return !!manifest && hasStreams(manifest);
             }),
+            unreachable: enabledAddons.filter((_, i) => results[i]?.isLoadingError).map((addon) => addon.name),
             isLoading: results.some((result) => result.isPending),
         }),
         [enabledAddons]
     );
 
-    const { addons: streamAddons, isLoading } = useQueries({
+    const {
+        addons: streamAddons,
+        unreachable,
+        isLoading,
+    } = useQueries({
         queries: enabledAddons.map((addon) => manifestQueryOptions(addon)),
         combine,
     });
 
     return {
         addons: streamAddons,
+        unreachable,
         isLoading: isAddonsLoading || isLoading,
     };
 }
@@ -269,7 +275,7 @@ async function fetchAddonSources(
  * - client-swr-dedup: Individual addon queries are cached separately
  */
 export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSourcesOptions) {
-    const { addons: enabledAddons, isLoading: isAddonsLoading } = useStreamAddons();
+    const { addons: enabledAddons, unreachable, isLoading: isAddonsLoading } = useStreamAddons();
 
     // Combine inside useQueries — a useMemo over its results array recomputes every render
     const combine = useCallback(
@@ -303,7 +309,7 @@ export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSources
     return {
         data,
         isLoading: isAddonsLoading || isLoading,
-        failedAddons,
+        failedAddons: [...unreachable, ...failedAddons],
     };
 }
 

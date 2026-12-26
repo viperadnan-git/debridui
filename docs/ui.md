@@ -37,6 +37,8 @@ Values are in `src/app/globals.css`. Use tokens, not palette colours or hex valu
 
 - Over artwork use `text-white`, not `text-primary`, which turns black in light mode.
 - Text needs a contrast of at least 4.5:1 in both themes.
+- `muted-foreground` is the faintest text there is; never fade it further, except for `·` and decorative icons. Show a disabled item with a quieter surface and artwork, not `opacity` on its text.
+- Status text is `-400` in dark. In light, green, emerald and amber are `-800`, other colours `-700`, so it reads on its own tint.
 - Status is never colour alone; pair it with a word or an icon.
 
 ## Type
@@ -100,7 +102,8 @@ Instrument Sans, through `next/font` in `src/app/layout.tsx`. Use Tailwind's siz
 
 ## Artwork, rows and lists
 
-- Rows of titles use `MediaSection`, or `MediaRow` for custom cards. Other rows use `ScrollCarousel` with `ScrollCarouselItem`. A row holds at most 20 titles.
+- Rows of titles use `MediaSection`, or `MediaRow` for custom cards. Other rows use `ScrollCarousel` with `ScrollCarouselItem`. It scrolls natively and builds 20 items at a time, so rows of 100 stay smooth. Don't put a carousel library back.
+- Home shows every addon catalog first, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them.
 - A Trakt row's heading links to the whole list at `/discover/<id>`. Lists are defined once in `src/features/media/utils/lists.ts`, and drawn by `MediaGrid`, which asks for more as the end comes near.
 - `MediaCard` shows artwork only; title, year and rating appear on hover and keyboard focus.
 - `Rating` shows the IMDb score where the data has one, and the star score otherwise. Don't fetch ratings per title for lists.
@@ -112,7 +115,7 @@ Instrument Sans, through `next/font` in `src/app/layout.tsx`. Use Tailwind's siz
 `src/features/media/components/hero-carousel.tsx`
 
 - Landscape shows the backdrop with the title logo. Portrait shows the poster: edge to edge and faded behind the text on phones, uncropped over a blurred copy from `md`.
-- It scrolls natively with `snap-x`, so the browser tells a swipe from scrolling the page. Don't put a carousel library back.
+- It scrolls natively with `snap-x`, so the browser tells a swipe from scrolling the page.
 - `animate-hero-progress` is the autoplay timer, so pausing the animation pauses the carousel. It pauses on hover, press and keyboard focus, and never runs with reduced motion.
 
 ### Movie and show pages
@@ -128,6 +131,7 @@ Instrument Sans, through `next/font` in `src/app/layout.tsx`. Use Tailwind's siz
 
 - Closed rows share one height: the full name on one line, truncated, then size, status and date. Never rewrite or split a release name, and never make rows taller.
 - An opened torrent has a `bg-secondary` header over a `bg-card` file tree.
+- The page of a list lives in the URL (`usePageParam`), so back and refresh keep it.
 - Selected rows are `bg-brand/10`, partly selected ones `bg-brand/5`.
 - Phones (`mobile-touch:`) have no checkboxes: press and hold selects, then taps add more (`useTouchSelect`). From `md` there are checkboxes, and Shift-click selects a range.
 - Actions live in `SelectionBar`, which covers the tab bar on phones, and in the right-click menu, not in the row.
@@ -172,5 +176,6 @@ Content replaces its skeleton without moving anything.
 
 - No new `backdrop-blur` or `filter: blur` on anything that scrolls.
 - [`content-visibility: auto`](https://web.dev/articles/content-visibility) on long lists, with a fixed shape or `contain-intrinsic-size` so heights stay right.
+- Rows on Home sit in `HomeRow` and wait for `useInView` before asking for data.
 - Images load lazily, except the first ones on screen. Trakt and TMDB images are `unoptimized`.
 - Load heavy, rarely opened parts with `next/dynamic`.

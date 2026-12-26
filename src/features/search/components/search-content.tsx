@@ -151,7 +151,7 @@ export function SearchContent({
                         placeholder="Movies, TV shows, files..."
                         value={query}
                         onValueChange={setQuery}
-                        className="w-full h-11 sm:h-12 lg:h-13 pl-10 sm:pl-11 pr-10 sm:pr-11 bg-transparent text-sm sm:text-base outline-none placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+                        className="w-full h-11 sm:h-12 lg:h-13 pl-10 sm:pl-11 pr-10 sm:pr-11 bg-transparent text-sm sm:text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                     />
                 </div>
                 <CommandList ref={listRef} className={cn("h-[70vh] sm:h-[75vh] overflow-y-auto", className)}>

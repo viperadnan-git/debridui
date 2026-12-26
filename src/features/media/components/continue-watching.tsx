@@ -10,14 +10,13 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { useUserAddons } from "@/features/addons/hooks/use-addons";
 import {
     useClearPlaybackHistory,
     usePlaybackHistory,
     useRemoveFromPlaybackHistory,
 } from "@/features/media/hooks/use-playback-history";
 import { type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
-import type { Addon, TvSearchParams } from "@/lib/addons/types";
+import type { TvSearchParams } from "@/lib/addons/types";
 import type { PlaybackHistory } from "@/lib/db/schema";
 import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
 import { traktClient } from "@/lib/trakt";
@@ -92,19 +91,15 @@ function useEntryArtwork({ imdbId, type, season, episode }: PlaybackHistory) {
 
 interface ContinueWatchingEntryProps {
     entry: PlaybackHistory;
-    play: (request: StreamingRequest, addons: Addon[]) => void;
-    addons: Addon[];
+    play: (request: StreamingRequest) => void;
     activeRequest: StreamingRequest | null;
-    isAddonsLoading: boolean;
     onRemove: (imdbId: string) => void;
 }
 
 const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     entry,
     play,
-    addons,
     activeRequest,
-    isAddonsLoading,
     onRemove,
 }: ContinueWatchingEntryProps) {
     const tvParams = useMemo(
@@ -113,7 +108,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     );
 
     const nextEpisode = useNextEpisode(entry.imdbId, entry.type, entry.season, entry.episode);
-    const isLoading = isAddonsLoading || isRequestMatch(activeRequest, { ...entry, tvParams });
+    const isLoading = isRequestMatch(activeRequest, { ...entry, tvParams });
 
     const playRequest = useMemo<StreamingRequest>(
         () => ({
@@ -130,12 +125,12 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
         [entry.imdbId, entry.type, entry.title, entry.year, entry.posterUrl, tvParams]
     );
 
-    const handlePlay = useCallback(() => play(playRequest, addons), [play, playRequest, addons]);
+    const handlePlay = useCallback(() => play(playRequest), [play, playRequest]);
 
     const handlePlayNext = useCallback(() => {
         if (!nextEpisode) return;
-        play({ ...playRequest, tvParams: nextEpisode }, addons);
-    }, [play, playRequest, nextEpisode, addons]);
+        play({ ...playRequest, tvParams: nextEpisode });
+    }, [play, playRequest, nextEpisode]);
 
     const handleRemove = useCallback(() => onRemove(entry.imdbId), [onRemove, entry.imdbId]);
 
@@ -212,7 +207,6 @@ export const ContinueWatching = memo(function ContinueWatching() {
     const { data: entries = [], isPending: isHistoryLoading } = usePlaybackHistory();
     const activeRequest = useStreamingStore((s) => s.activeRequest);
     const play = useStreamingStore((s) => s.play);
-    const { data: addons = [], isPending: isAddonsLoading } = useUserAddons();
     const { mutate: removeEntry } = useRemoveFromPlaybackHistory();
     const { mutate: clearAll } = useClearPlaybackHistory();
     const [confirmOpen, setConfirmOpen] = useState(false);
@@ -247,9 +241,7 @@ export const ContinueWatching = memo(function ContinueWatching() {
                         <ContinueWatchingEntry
                             entry={entry}
                             play={play}
-                            addons={addons}
                             activeRequest={activeRequest}
-                            isAddonsLoading={isAddonsLoading}
                             onRemove={handleRemove}
                         />
                     </ScrollCarouselItem>

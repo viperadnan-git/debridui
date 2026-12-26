@@ -119,7 +119,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                             <div
                                 className={cn(
                                     "text-xs sm:text-sm truncate",
-                                    isPremium && "text-green-600 dark:text-green-500"
+                                    isPremium && "text-green-800 dark:text-green-500"
                                 )}>
                                 {isPremium ? (userInfo.planName ?? "Premium") : "Free"}
                             </div>

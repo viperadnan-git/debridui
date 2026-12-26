@@ -93,7 +93,7 @@ export const SearchMediaItem = memo(function SearchMediaItem({
 
                 {/* Overview */}
                 {media.overview && (
-                    <p className="text-xs text-muted-foreground/80 leading-relaxed mt-2 line-clamp-2 lg:line-clamp-3 max-w-2xl">
+                    <p className="text-xs text-muted-foreground leading-relaxed mt-2 line-clamp-2 lg:line-clamp-3 max-w-2xl">
                         {media.overview}
                     </p>
                 )}

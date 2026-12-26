@@ -1,12 +1,12 @@
 import { toast } from "sonner";
 import { create } from "zustand";
-import { getStreamCapableAddons } from "@/features/addons/hooks/use-addons";
+import { getStreamCapableAddons, userAddonsQueryOptions } from "@/features/addons/hooks/use-addons";
 import { recordPlayback } from "@/features/media/actions/playback-history";
 import { selectBestSource } from "@/features/media/utils/source-selector";
 import { usePreviewStore } from "@/features/preview/stores/preview";
 import { AddonClient } from "@/lib/addons/client";
 import { parseStreams } from "@/lib/addons/parser";
-import type { Addon, AddonSource, TvSearchParams } from "@/lib/addons/types";
+import type { AddonSource, TvSearchParams } from "@/lib/addons/types";
 import { openInPlayer } from "@/lib/media/player";
 import { queryClient } from "@/lib/query-client";
 import { MediaPlayer } from "@/lib/schemas";
@@ -25,7 +25,7 @@ interface StreamingState {
     activeRequest: StreamingRequest | null;
     selectedSource: AddonSource | null;
 
-    play: (request: StreamingRequest, addons: Addon[]) => Promise<void>;
+    play: (request: StreamingRequest) => Promise<void>;
     playSource: (source: AddonSource, request: StreamingRequest) => void;
     cancel: () => void;
 }
@@ -136,7 +136,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
         }
     },
 
-    play: async (request, addons) => {
+    play: async (request) => {
         const { imdbId, type, tvParams, media } = request;
         const title = formatTitle(request);
 
@@ -161,6 +161,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
         toastCreatedAt = Date.now();
 
         try {
+            const addons = await queryClient.ensureQueryData(userAddonsQueryOptions);
             // Filter to enabled addons, then to stream-capable via manifest check (cache-first)
             const enabled = addons.filter((a) => a.enabled).sort((a, b) => a.order - b.order);
             const enabledAddons = await getStreamCapableAddons(enabled, queryClient);
@@ -170,6 +171,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
                 set({ activeRequest: null });
                 toast.error("No addons enabled", {
                     id: toastId ?? undefined,
+                    cancel: undefined, // left over from the loading toast
                     position: TOAST_POSITION,
                     description: "Configure addons with stream support in settings",
                 });
@@ -207,6 +209,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
                 set({ activeRequest: null });
                 toast.error("No sources found", {
                     id: toastId ?? undefined,
+                    cancel: undefined, // left over from the loading toast
                     position: TOAST_POSITION,
                     description:
                         allSources.length > 0
@@ -234,6 +237,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
             if (currentRequestId === requestId) {
                 toast.error("Failed to fetch sources", {
                     id: toastId ?? undefined,
+                    cancel: undefined, // left over from the loading toast
                     position: TOAST_POSITION,
                     description: error instanceof Error ? error.message : "Unknown error",
                 });

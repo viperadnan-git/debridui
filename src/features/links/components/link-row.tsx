@@ -186,7 +186,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                         onClick={() => setErrorExpanded((v) => !v)}
                         aria-expanded={errorExpanded}
                         className={cn(
-                            "col-span-2 sm:col-span-1 cursor-pointer mt-0.5 pl-2 border-l-2 border-destructive/40 text-left text-xs text-destructive/80 hover:text-destructive wrap-break-word transition-colors focus-ring rounded-r-sm",
+                            "col-span-2 sm:col-span-1 cursor-pointer mt-0.5 pl-2 border-l-2 border-destructive/40 text-left text-xs text-destructive wrap-break-word transition-colors focus-ring rounded-r-sm",
                             !errorExpanded && "line-clamp-1"
                         )}>
                         {download.error}

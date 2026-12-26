@@ -47,11 +47,11 @@ function PageSectionHeader({
     return (
         <div className={cn("flex items-center gap-2", className)}>
             <h2 className="text-sm font-medium">{label}</h2>
-            {detail ? <span className="text-xs text-muted-foreground/60">· {detail}</span> : null}
+            {detail ? <span className="text-xs text-muted-foreground">· {detail}</span> : null}
             {loading ? (
                 <Loader2 className="size-3 text-muted-foreground/60 animate-spin" />
             ) : count !== undefined ? (
-                <span className="text-[10px] sm:text-xs text-muted-foreground/60 tabular-nums">
+                <span className="text-[10px] sm:text-xs text-muted-foreground tabular-nums">
                     · {String(count).padStart(2, "0")}
                 </span>
             ) : null}

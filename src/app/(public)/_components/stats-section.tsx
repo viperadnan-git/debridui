@@ -35,9 +35,9 @@ export function StatsSection() {
                             <div className="text-2xl sm:text-3xl md:text-4xl font-medium text-foreground leading-none tracking-tight">
                                 {stat.value}
                             </div>
-                            <div className="text-xs text-muted-foreground/50 mt-1 sm:mt-0">{stat.label}</div>
+                            <div className="text-xs text-muted-foreground mt-1 sm:mt-0">{stat.label}</div>
                         </div>
-                        <p className="text-[11px] sm:text-xs text-muted-foreground/50 leading-relaxed">{stat.detail}</p>
+                        <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{stat.detail}</p>
                     </div>
                 ))}
             </div>

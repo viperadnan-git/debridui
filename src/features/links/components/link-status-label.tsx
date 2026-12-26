@@ -5,10 +5,10 @@ import { cn } from "@/lib/utils";
 
 const statusConfig: Record<WebDownloadStatus, { icon: LucideIcon; label: string; text: string }> = {
     pending: { icon: ClockIcon, label: "Pending", text: "text-slate-600 dark:text-slate-400" },
-    processing: { icon: DownloadIcon, label: "Processing", text: "text-blue-600 dark:text-blue-400" },
-    completed: { icon: CircleCheckIcon, label: "Ready", text: "text-green-600 dark:text-green-400" },
-    cached: { icon: Zap, label: "Cached", text: "text-emerald-600 dark:text-emerald-400" },
-    failed: { icon: OctagonAlertIcon, label: "Failed", text: "text-red-600 dark:text-red-400" },
+    processing: { icon: DownloadIcon, label: "Processing", text: "text-blue-700 dark:text-blue-400" },
+    completed: { icon: CircleCheckIcon, label: "Ready", text: "text-green-800 dark:text-green-400" },
+    cached: { icon: Zap, label: "Cached", text: "text-emerald-800 dark:text-emerald-400" },
+    failed: { icon: OctagonAlertIcon, label: "Failed", text: "text-red-700 dark:text-red-400" },
 };
 
 export const LinkStatusLabel = memo(function LinkStatusLabel({ status }: { status: WebDownloadStatus }) {

@@ -22,7 +22,7 @@ export function PreviewContent({ file, downloadUrl, fileType: explicitFileType }
             <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
                 <AlertCircle className="h-12 w-12 mb-2" />
                 <p className="text-sm">Preview not available for this file type</p>
-                <p className="text-xs mt-1 text-muted-foreground/70">{file.name}</p>
+                <p className="text-xs mt-1 text-muted-foreground">{file.name}</p>
             </div>
         );
     }

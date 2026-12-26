@@ -7,8 +7,8 @@ export function SiteFooter() {
             <section className="px-6 py-10 md:px-12 lg:px-20 border-t border-border/50 bg-muted/10">
                 <div className="max-w-7xl mx-auto">
                     <div className="max-w-xl">
-                        <div className="text-xs text-muted-foreground/60 mb-2">Disclaimer</div>
-                        <p className="text-xs text-muted-foreground/60 leading-relaxed mb-2">
+                        <div className="text-xs text-muted-foreground mb-2">Disclaimer</div>
+                        <p className="text-xs text-muted-foreground leading-relaxed mb-2">
                             DebridUI is a client interface only and does not provide, host, or stream any content. It
                             connects to third-party debrid service APIs to display authorized users&apos; private files.
                             Users are solely responsible for ensuring their use complies with applicable laws and
@@ -18,7 +18,7 @@ export function SiteFooter() {
                             href="https://github.com/viperadnan-git/debridui/blob/main/DISCLAIMER.md"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors underline underline-offset-4">
+                            className="text-xs text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4">
                             Full disclaimer
                         </Link>
                     </div>
@@ -34,25 +34,25 @@ export function SiteFooter() {
                             width={70}
                             height={22}
                         />
-                        <span className="text-[10px] text-muted-foreground/50">&copy; {new Date().getFullYear()}</span>
+                        <span className="text-[10px] text-muted-foreground">&copy; {new Date().getFullYear()}</span>
                     </div>
                     <nav aria-label="Project" className="flex items-center gap-5 text-xs">
                         <Link
                             href="https://github.com/viperadnan-git/debridui#readme"
                             target="_blank"
-                            className="text-muted-foreground/50 hover:text-foreground transition-colors">
+                            className="text-muted-foreground hover:text-foreground transition-colors">
                             Docs
                         </Link>
                         <Link
                             href="https://github.com/viperadnan-git/debridui/issues"
                             target="_blank"
-                            className="text-muted-foreground/50 hover:text-foreground transition-colors">
+                            className="text-muted-foreground hover:text-foreground transition-colors">
                             Issues
                         </Link>
                         <Link
                             href="https://github.com/viperadnan-git/debridui/blob/main/LICENSE"
                             target="_blank"
-                            className="text-muted-foreground/50 hover:text-foreground transition-colors">
+                            className="text-muted-foreground hover:text-foreground transition-colors">
                             GPL-3.0
                         </Link>
                     </nav>

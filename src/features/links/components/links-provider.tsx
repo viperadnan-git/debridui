@@ -1,9 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { usePageParam } from "@/hooks/use-page-param";
 import { WEB_DOWNLOADS_PAGE_SIZE } from "@/lib/constants";
 import type { WebDownload, WebDownloadAddResult } from "@/lib/debrid/types";
 
@@ -30,7 +31,7 @@ const LinksContext = createContext<LinksContextValue | null>(null);
 export function LinksProvider({ children }: { children: ReactNode }) {
     const { client, currentAccount } = useAuthGuaranteed();
     const queryClient = useQueryClient();
-    const [currentPage, setCurrentPage] = useState(1);
+    const { currentPage, setPage } = usePageParam();
 
     // Ephemeral state for clients that support it (unlocked links not saved to API)
     const [ephemeralLinks, setEphemeralLinks] = useState<WebDownload[]>([]);
@@ -72,13 +73,10 @@ export function LinksProvider({ children }: { children: ReactNode }) {
 
     // Deleting everything on the last page leaves it empty, so go back to one that exists
     const { data, isFetching } = listQuery;
-    if (currentPage > 1 && !isFetching && data?.downloads.length === 0 && !data.hasMore) {
-        setCurrentPage(Math.max(1, Math.min(totalPages, currentPage - 1)));
-    }
-
-    const setPage = useCallback((page: number) => {
-        setCurrentPage(Math.max(1, page));
-    }, []);
+    const isPastEnd = currentPage > 1 && !isFetching && data?.downloads.length === 0 && !data.hasMore;
+    useEffect(() => {
+        if (isPastEnd) setPage(Math.max(1, Math.min(totalPages, currentPage - 1)), "replace");
+    }, [isPastEnd, totalPages, currentPage, setPage]);
 
     // Add/Unlock links
     const addMutation = useMutation({

@@ -75,9 +75,9 @@ const CreditCard = memo(function CreditCard({
                             )}
                         </div>
 
-                        {role && <p className="text-xs text-white/60 mt-1 line-clamp-1">{role}</p>}
+                        {role && <p className="text-xs text-white/70 mt-1 line-clamp-1">{role}</p>}
                         {!!episodeCount && (
-                            <p className="text-xs text-white/50 mt-0.5">
+                            <p className="text-xs text-white/70 mt-0.5">
                                 {episodeCount} episode{episodeCount !== 1 ? "s" : ""}
                             </p>
                         )}
@@ -319,7 +319,7 @@ export const FilmographyTabs = memo(function FilmographyTabs({ slug }: { slug: s
                         {availableTabs.map((tab) => (
                             <TabsTrigger key={tab.id} value={tab.id} className="gap-2 whitespace-nowrap">
                                 {tab.label}
-                                <span className="text-xs text-muted-foreground/70 tabular-nums">{tab.count}</span>
+                                <span className="text-xs text-muted-foreground tabular-nums">{tab.count}</span>
                             </TabsTrigger>
                         ))}
                     </TabsList>

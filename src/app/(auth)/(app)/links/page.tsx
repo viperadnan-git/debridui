@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
+import { Suspense } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { Button } from "@/components/ui/button";
@@ -41,8 +42,10 @@ function LinksContent() {
 
 export default function LinksPage() {
     return (
-        <LinksProvider>
-            <LinksContent />
-        </LinksProvider>
+        <Suspense fallback={null}>
+            <LinksProvider>
+                <LinksContent />
+            </LinksProvider>
+        </Suspense>
     );
 }

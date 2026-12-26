@@ -25,60 +25,24 @@ function createTraktHook<T extends any[], R>(
     };
 }
 
-// List hooks - significantly reduced code
-export const useTraktTrendingMovies = createTraktHook(
-    ["movies", "trending"],
-    (limit = 20) => traktClient.getTrendingMovies(limit),
-    CACHE_DURATION.STANDARD
-);
+/** The first 20 titles of a list, for a row */
+export function useTraktList(list: TraktListId, enabled: boolean) {
+    return useQuery({
+        queryKey: ["trakt", "row", list],
+        queryFn: () => getTraktList(list).fetch(20, 1),
+        staleTime: CACHE_DURATION.STANDARD,
+        enabled,
+    });
+}
 
-export const useTraktTrendingShows = createTraktHook(
-    ["shows", "trending"],
-    (limit = 20) => traktClient.getTrendingShows(limit),
-    CACHE_DURATION.STANDARD
-);
-
-export const useTraktPopularMovies = createTraktHook(
-    ["movies", "popular"],
-    (limit = 20) => traktClient.getPopularMovies(limit),
-    CACHE_DURATION.STANDARD
-);
-
-export const useTraktPopularShows = createTraktHook(
-    ["shows", "popular"],
-    (limit = 20) => traktClient.getPopularShows(limit),
-    CACHE_DURATION.STANDARD
-);
-
-export const useTraktMostWatchedMovies = createTraktHook(
-    ["movies", "watched"],
-    (period = "weekly", limit = 20) => traktClient.getMostWatchedMovies(period, limit),
-    CACHE_DURATION.STANDARD
-);
-
-export const useTraktMostWatchedShows = createTraktHook(
-    ["shows", "watched"],
-    (period = "weekly", limit = 20) => traktClient.getMostWatchedShows(period, limit),
-    CACHE_DURATION.STANDARD
-);
-
-export const useTraktAnticipatedMovies = createTraktHook(
-    ["movies", "anticipated"],
-    (limit = 20) => traktClient.getAnticipatedMovies(limit),
-    CACHE_DURATION.STANDARD
-);
-
-export const useTraktAnticipatedShows = createTraktHook(
-    ["shows", "anticipated"],
-    (limit = 20) => traktClient.getAnticipatedShows(limit),
-    CACHE_DURATION.STANDARD
-);
-
-export const useTraktBoxOfficeMovies = createTraktHook(
-    ["movies", "boxoffice"],
-    () => traktClient.getBoxOfficeMovies(),
-    CACHE_DURATION.STANDARD
-);
+export function useTraktBoxOfficeMovies(enabled: boolean) {
+    return useQuery({
+        queryKey: ["trakt", "movies", "boxoffice"],
+        queryFn: () => traktClient.getBoxOfficeMovies(),
+        staleTime: CACHE_DURATION.STANDARD,
+        enabled,
+    });
+}
 
 const LIST_PAGE_SIZE = 42;
 

@@ -86,7 +86,7 @@ export function HeroSection() {
                                 animationFillMode: "backwards",
                             }}>
                             <h1 className="text-[clamp(2rem,7vw,5.5rem)] font-medium leading-none tracking-tight">
-                                <span className="text-muted-foreground/60">Your media,</span>
+                                <span className="text-muted-foreground/80">Your media,</span>
                             </h1>
                         </div>
                         <div
@@ -148,7 +148,7 @@ export function HeroSection() {
                                 animationDelay: "700ms",
                                 animationFillMode: "backwards",
                             }}>
-                            <div className="text-xs text-muted-foreground/50 mb-3">Supported providers</div>
+                            <div className="text-xs text-muted-foreground mb-3">Supported providers</div>
                             <div className="grid grid-cols-2 md:flex md:items-center gap-2 md:gap-3">
                                 {Object.values(AccountType).map((type) => (
                                     <div
@@ -177,7 +177,7 @@ export function HeroSection() {
             <a
                 href="#stats"
                 aria-label="Scroll down"
-                className="absolute bottom-6 left-1/2 -translate-x-1/2 text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors animate-in fade-in-0"
+                className="absolute bottom-6 left-1/2 -translate-x-1/2 text-muted-foreground/80 hover:text-foreground transition-colors animate-in fade-in-0"
                 style={{ animationDuration: "600ms", animationDelay: "1000ms", animationFillMode: "backwards" }}>
                 <ChevronDownIcon className="size-5 animate-bounce" style={{ animationDuration: "2s" }} />
             </a>

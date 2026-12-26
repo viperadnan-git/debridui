@@ -24,7 +24,7 @@ export function CapabilitiesSection() {
                             key={step.num}
                             className={`py-4 first:pt-0 last:pb-0 md:py-0 md:px-6 lg:px-8 first:md:pl-0 last:md:pr-0 ${i > 0 ? "border-t md:border-t-0 md:border-l border-border/40" : ""}`}>
                             <div className="flex items-baseline gap-2 mb-1.5">
-                                <span className="text-xs tracking-widest text-primary/50">{step.num}</span>
+                                <span className="text-xs tracking-widest text-muted-foreground">{step.num}</span>
                                 <h2 className="text-base sm:text-lg font-medium">{step.title}</h2>
                             </div>
                             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">{step.desc}</p>
