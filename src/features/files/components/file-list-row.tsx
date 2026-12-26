@@ -21,7 +21,7 @@ export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileLi
 
     return (
         // The row's click toggles it, and the trigger's click reaches the row
-        <Collapsible open={isExpanded}>
+        <Collapsible open={isExpanded} className="bg-card">
             <FileListItem
                 file={file}
                 isSelected={isSelected}
@@ -31,7 +31,7 @@ export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileLi
                 className="[content-visibility:auto] [contain-intrinsic-size:auto_38px]"
             />
             {isExpanded && (
-                <CollapsibleContent className="border-b border-border/50 animate-in bg-card duration-200 fade-in-0">
+                <CollapsibleContent className="border-b border-border/50 bg-background transition-opacity duration-200 data-starting-style:opacity-0">
                     <ExpandedRow file={file} />
                 </CollapsibleContent>
             )}

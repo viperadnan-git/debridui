@@ -1,10 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ACCOUNT_TYPE_LOGOS } from "@/lib/constants";
 import { AccountType } from "@/lib/schemas";
 import { formatAccountType } from "@/lib/utils";
-import { ServiceIcon } from "./service-icon";
 
 const SERVICES = Object.values(AccountType);
 
@@ -29,7 +30,14 @@ export function ServicePicker({ value, onChange, disabled, name }: ServicePicker
                 <FieldLabel key={type} htmlFor={`${name}-${type}`} className="cursor-pointer *:data-[slot=field]:p-3">
                     <Field orientation="horizontal">
                         <FieldTitle className="gap-2.5">
-                            <ServiceIcon type={type} className="size-5 shrink-0 rounded-sm" />
+                            <Image
+                                src={ACCOUNT_TYPE_LOGOS[type]}
+                                alt=""
+                                width={20}
+                                height={20}
+                                className="size-5 shrink-0 rounded-sm"
+                                unoptimized
+                            />
                             {formatAccountType(type)}
                         </FieldTitle>
                         <RadioGroupItem id={`${name}-${type}`} value={type} />

@@ -41,7 +41,7 @@ export function FileListEmpty({ message, children }: FileListEmptyProps) {
 
 function FileRowSkeleton() {
     return (
-        <div className={cn(FILE_ROW, "border-b border-border/50")}>
+        <div className={cn(FILE_ROW, "border-b border-border/50 bg-card")}>
             <Skeleton className="size-4 shrink-0 mobile-touch:hidden" />
             <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex h-5 items-center">

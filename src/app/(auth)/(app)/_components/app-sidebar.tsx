@@ -127,8 +127,11 @@ function AccountMenu() {
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
-                        <SidebarMenuButton tooltip={label} aria-label={label} className={RAIL_ITEM}>
-                            <ServiceIcon type={currentAccount.type as AccountType} className="size-7 object-contain" />
+                        <SidebarMenuButton
+                            tooltip={label}
+                            aria-label={label}
+                            className={cn(RAIL_ITEM, "[&_svg]:size-7")}>
+                            <ServiceIcon type={currentAccount.type as AccountType} />
                         </SidebarMenuButton>
                     }
                 />
@@ -142,7 +145,7 @@ function AccountMenu() {
                                     key={account.id}
                                     value={account.id}
                                     className="gap-3">
-                                    <ServiceIcon type={account.type as AccountType} className="size-5 object-contain" />
+                                    <ServiceIcon type={account.type as AccountType} className="size-5" />
                                     <span className="grid min-w-0">
                                         <span className="truncate">{formatAccountType(account.type)}</span>
                                         <span className="truncate text-xs text-muted-foreground">{account.name}</span>

@@ -2,7 +2,7 @@ import { ArrowRightIcon, ArrowUpRightIcon, CaretDownIcon } from "@phosphor-icons
 import Image from "next/image";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
-import { ACCOUNT_TYPE_ICONS, ACCOUNT_TYPE_LABELS, DISCORD_URL } from "@/lib/constants";
+import { ACCOUNT_TYPE_LABELS, ACCOUNT_TYPE_LOGOS, DISCORD_URL } from "@/lib/constants";
 import { AccountType } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
@@ -158,7 +158,7 @@ export function HeroSection() {
                                         key={type}
                                         className="group flex items-center gap-2 md:pr-3 md:border-r border-border/30 md:last:border-0 md:last:pr-0">
                                         <Image
-                                            src={ACCOUNT_TYPE_ICONS[type]}
+                                            src={ACCOUNT_TYPE_LOGOS[type]}
                                             alt={ACCOUNT_TYPE_LABELS[type]}
                                             width={16}
                                             height={16}

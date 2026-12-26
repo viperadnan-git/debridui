@@ -8,7 +8,7 @@ import {
     LinkIcon,
     LockIcon,
     LockOpenIcon,
-    PlayIcon,
+    PlayCircleIcon,
     TrashIcon,
 } from "@phosphor-icons/react";
 import {
@@ -40,7 +40,7 @@ export function LinkContextMenu({ downloads, children }: { downloads: WebDownloa
                         <>
                             {canPreview(target) && (
                                 <ContextMenuItem onClick={() => actions.preview(target)}>
-                                    {external ? <PlayIcon /> : <EyeIcon />}
+                                    {external ? <PlayCircleIcon /> : <EyeIcon />}
                                     {external ? "Play" : "Preview"}
                                 </ContextMenuItem>
                             )}

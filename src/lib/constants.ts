@@ -1,3 +1,4 @@
+import { cdnUrl } from "@/lib/media/images";
 import { AccountType } from "@/lib/schemas";
 import { FileType } from "@/types";
 
@@ -9,13 +10,15 @@ export const ACCOUNT_TYPE_LABELS = {
     [AccountType.DEBRIDLINK]: "Debrid-Link",
 };
 
-export const ACCOUNT_TYPE_ICONS: Record<AccountType, string> = {
-    [AccountType.REALDEBRID]: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/real-debrid.png",
-    [AccountType.TORBOX]: "https://wsrv.nl/?url=https://i.ibb.co/YgB6zFK/icon.png&w=280&h=280&maxage=1y",
-    [AccountType.ALLDEBRID]: "https://wsrv.nl/?url=https://i.ibb.co/tTDfYx0v/icon.jpg&w=280&h=280&maxage=1y",
-    [AccountType.PREMIUMIZE]: "https://wsrv.nl/?url=https://www.premiumize.me/favicon.ico&w=280&h=280&maxage=1y",
-    [AccountType.DEBRIDLINK]:
-        "https://wsrv.nl/?url=https://cdn.debrid-link.com/img/fav/favicon.ico&w=280&h=280&maxage=1y",
+const logo = (url: string) => cdnUrl(url, { w: 64, h: 64, fit: "contain", maxage: "1y" });
+
+/** Real logos, for where people first meet a service. Elsewhere use `ServiceIcon`. wsrv.nl can't read `.ico`. */
+export const ACCOUNT_TYPE_LOGOS: Record<AccountType, string> = {
+    [AccountType.REALDEBRID]: logo("https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/real-debrid.png"),
+    [AccountType.TORBOX]: logo("https://i.ibb.co/YgB6zFK/icon.png"),
+    [AccountType.ALLDEBRID]: logo("https://i.ibb.co/tTDfYx0v/icon.jpg"),
+    [AccountType.PREMIUMIZE]: logo("https://www.premiumize.me/apple-touch-icon.png"),
+    [AccountType.DEBRIDLINK]: logo("https://debrid-link.com/img/pwa/apple-icon-180.png"),
 };
 
 /** Where each service exposes a personal API key, and what the user does once there. */

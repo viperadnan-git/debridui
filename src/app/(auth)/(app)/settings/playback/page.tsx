@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerIcon } from "@/components/player-icon";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { detectPlatform, isSupportedPlayer, PLAYER_PLATFORM_SUPPORT } from "@/lib/media/player";
@@ -29,12 +30,16 @@ export default function PlaybackPage() {
                     description="Other players must be installed on this device">
                     <Select value={mediaPlayer} onValueChange={(value) => set("mediaPlayer", value as MediaPlayer)}>
                         <SelectTrigger id="media-player">
-                            <SelectValue>{playerLabel}</SelectValue>
+                            <SelectValue>
+                                <PlayerIcon player={mediaPlayer} />
+                                {playerLabel}
+                            </SelectValue>
                         </SelectTrigger>
                         <SelectContent align="end" alignItemWithTrigger={false} className="w-auto">
                             <SelectGroup>
                                 {players.map((player) => (
                                     <SelectItem key={player.value} value={player.value}>
+                                        <PlayerIcon player={player.value} className="mr-1 size-9 self-center" />
                                         <div className="flex flex-col gap-0.5">
                                             <span>{player.label}</span>
                                             <span className="text-xs font-normal text-muted-foreground">

@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretRightIcon, CopyIcon, DownloadSimpleIcon, PlayIcon } from "@phosphor-icons/react";
+import { CaretRightIcon, CopyIcon, DownloadSimpleIcon, PlayCircleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useState } from "react";
 import { List, type RowComponentProps } from "react-window";
@@ -140,7 +140,7 @@ const FileActionButton = memo(function FileActionButton({
             ) : action === "download" ? (
                 <DownloadSimpleIcon weight="bold" />
             ) : (
-                <PlayIcon />
+                <PlayCircleIcon />
             )}
         </Button>
     );

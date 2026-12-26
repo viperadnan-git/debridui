@@ -7,7 +7,7 @@ import {
     EyeIcon,
     LockIcon,
     LockOpenIcon,
-    PlayIcon,
+    PlayCircleIcon,
     TrashIcon,
 } from "@phosphor-icons/react";
 import { memo, type ReactNode, useRef, useState } from "react";
@@ -141,7 +141,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected = false, onT
                         <>
                             {canPreview(download) && (
                                 <IconAction
-                                    icon={external ? <PlayIcon /> : <EyeIcon />}
+                                    icon={external ? <PlayCircleIcon /> : <EyeIcon />}
                                     label={external ? "Play" : "Preview"}
                                     busy={busy === "preview"}
                                     disabled={isFetchingLink}

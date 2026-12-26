@@ -120,16 +120,22 @@ function AccountBadge() {
 
     return (
         <span className="relative" aria-hidden>
-            <Avatar className="size-6">
+            {/* The notch keeps the icon clear of the avatar on any background */}
+            <Avatar
+                className={cn(
+                    "size-6",
+                    currentAccount && "mask-[radial-gradient(circle_at_25px_23px,transparent_8.5px,black_9px)]"
+                )}>
                 <AvatarImage src={session?.user?.image || ""} alt="" />
                 <AvatarFallback className="text-[9px] text-foreground">
                     {getInitials(session?.user?.name || session?.user?.email || "User")}
                 </AvatarFallback>
             </Avatar>
             {currentAccount && (
-                <span className="absolute -right-1.5 -bottom-1 flex size-4 items-center justify-center rounded-full bg-card">
-                    <ServiceIcon type={currentAccount.type as AccountType} className="size-3 object-contain" />
-                </span>
+                <ServiceIcon
+                    type={currentAccount.type as AccountType}
+                    className="absolute -right-2 -bottom-1.5 size-3.5"
+                />
             )}
         </span>
     );
@@ -163,7 +169,7 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
                                 className="min-h-11 gap-3">
                                 <ServiceIcon
                                     type={account.type as AccountType}
-                                    className="size-5 object-contain"
+                                    className="size-5"
                                     alt={formatAccountType(account.type)}
                                 />
                                 <span className="truncate">{account.name}</span>

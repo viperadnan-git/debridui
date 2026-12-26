@@ -71,10 +71,7 @@ export function SettingsMenu() {
                                 render={
                                     <label htmlFor={`account-${account.id}`}>
                                         <ItemMedia className="translate-y-0! self-center! size-5">
-                                            <ServiceIcon
-                                                type={account.type as AccountType}
-                                                className="size-5 object-contain"
-                                            />
+                                            <ServiceIcon type={account.type as AccountType} className="size-5" />
                                         </ItemMedia>
                                         <ItemContent className="min-w-0 gap-0">
                                             <ItemTitle>{account.name}</ItemTitle>

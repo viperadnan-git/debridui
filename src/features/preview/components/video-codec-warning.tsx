@@ -2,6 +2,7 @@
 
 import { InfoIcon, XIcon } from "@phosphor-icons/react";
 import { memo } from "react";
+import { PlayerIcon } from "@/components/player-icon";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { MediaPlayer } from "@/lib/schemas";
@@ -28,6 +29,7 @@ export const VideoCodecWarning = memo(function VideoCodecWarning({
                 <div className="mt-2 flex flex-wrap gap-2">
                     {[MediaPlayer.VLC, MediaPlayer.MPV, MediaPlayer.IINA].map((player) => (
                         <Button key={player} size="sm" variant="secondary" onClick={() => onSwitchPlayer(player)}>
+                            <PlayerIcon player={player} />
                             Use {player.toUpperCase()}
                         </Button>
                     ))}

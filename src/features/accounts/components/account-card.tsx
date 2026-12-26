@@ -51,13 +51,7 @@ export const AccountCard = React.memo(function AccountCard({ account, isCurrentA
                             "flex size-9 sm:size-10 items-center justify-center rounded-md shrink-0 transition-colors",
                             isCurrentAccount ? "bg-primary/10" : "bg-muted/50"
                         )}>
-                        <ServiceIcon
-                            type={account.type as AccountType}
-                            className={cn(
-                                "size-4 sm:size-5",
-                                isCurrentAccount ? "text-primary" : "text-muted-foreground"
-                            )}
-                        />
+                        <ServiceIcon type={account.type as AccountType} className="size-5 sm:size-6" />
                     </div>
 
                     <div className="flex-1 min-w-0">

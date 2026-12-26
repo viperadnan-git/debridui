@@ -1,3 +1,4 @@
+import { cdnUrl } from "@/lib/media/images";
 import { MediaPlayer } from "@/lib/schemas";
 import { Platform } from "@/types";
 
@@ -109,6 +110,31 @@ export const detectPlatform = (): Platform => {
     // Prefer Client Hints — reports real platform even when UA is spoofed (e.g. Android tablets in desktop mode)
     cachedPlatform = detectViaClientHints() ?? parseUserAgent(navigator.userAgent).platform;
     return cachedPlatform;
+};
+
+// Its app icon on Google Play
+const MX_PLAYER_ICON = cdnUrl(
+    "https://play-lh.googleusercontent.com/pL-FlnQwdyKetEhT_Uzre61MnGKhMgLC7wnV12KgC_wrQbU0UbSkYs4T5fQQWL_QLZZ48fl1mBmN-cNbc1wSZA",
+    { w: 96, h: 96, fit: "contain", maxage: "1y" }
+);
+
+/** SVGs from a CDN; wsrv.nl serves the players that have no SVG icon */
+export const PLAYER_ICONS: Record<Exclude<MediaPlayer, MediaPlayer.BROWSER>, string> = {
+    [MediaPlayer.IINA]: cdnUrl("https://iina.io/img/icon.png", { w: 96, h: 96, fit: "contain", maxage: "1y" }),
+    [MediaPlayer.INFUSE]: "https://api.iconify.design/thesvg-color/infuse.svg",
+    [MediaPlayer.VLC]:
+        "https://cdn.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@20260801/Papirus/64x64/apps/vlc.svg",
+    [MediaPlayer.MPV]:
+        "https://cdn.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@20260801/Papirus/64x64/apps/mpv.svg",
+    [MediaPlayer.POTPLAYER]: cdnUrl("https://upload.wikimedia.org/wikipedia/commons/5/58/PotPlayer-.png", {
+        w: 96,
+        h: 96,
+        fit: "contain",
+        maxage: "1y",
+    }),
+    [MediaPlayer.KODI]: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/kodi.svg",
+    [MediaPlayer.MX_PLAYER]: MX_PLAYER_ICON,
+    [MediaPlayer.MX_PLAYER_PRO]: MX_PLAYER_ICON,
 };
 
 export const PLAYER_PLATFORM_SUPPORT: Record<MediaPlayer, Platform[]> = {

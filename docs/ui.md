@@ -106,7 +106,10 @@ Never set a height on a button, input or select from outside; pick a size.
 
 - Solid by default, set once in `src/app/providers.tsx`.
 - Marks drawn with lines have no useful solid version: give carets, arrows, `X`, `Check`, `Plus`, `Minus`, `Link`, dots, refresh, magnifier, upload and download `weight="bold"`.
+- Play is `PlayCircleIcon` in Files and Links, and `PlayIcon` everywhere else.
 - Pass icons as elements (`icon={<CopyIcon />}`), so each keeps its weight. Files without `"use client"` import from `@phosphor-icons/react/ssr` and set the weight themselves.
+- Debrid services use `ServiceIcon`, drawn in the same solid style, in brand colours, and cropped to the artwork. The real logos (`ACCOUNT_TYPE_LOGOS`, through wsrv.nl) are only for choosing a service and the landing page.
+- Media players use `PlayerIcon`, their own logos from a CDN (`PLAYER_ICONS`). Prefer an SVG; without one, use a 96px WebP from wsrv.nl.
 - Both entries are in `optimizePackageImports` in `next.config.ts`. Add a library there if it is not tree-shaken; never `import *`.
 
 ## Pages and navigation
@@ -149,7 +152,7 @@ Never set a height on a button, input or select from outside; pick a size.
 ## Files and links
 
 - Rows share one height, open or closed: the full name on one line, truncated, then size, status and date. Never rewrite or split a release name, and never make rows taller.
-- Opening a torrent adds its `bg-card` file tree below; the row itself keeps its colour and its truncated name.
+- Torrent rows are `bg-card`; opening one adds its file tree below on `bg-background`. The row itself keeps its colour and its truncated name.
 - The page of a list lives in the URL (`usePageParam`), so back and refresh keep it.
 - Where checkboxes show, they alone mark the selection. Phones have none, so there selected rows are `bg-brand/10`, partly selected ones `bg-brand/5`.
 - Phones (`mobile-touch:`) have no checkboxes: press and hold selects, then taps add more (`useTouchSelect`). While selecting, an arrow at the row's end opens it. From `md` there are checkboxes, and Shift-click selects a range.
