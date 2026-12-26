@@ -78,6 +78,23 @@ export function detectQuality(stream: AddonStream): SourceQuality | undefined {
     return undefined;
 }
 
+const FORMAT_REGEXES: [string, RegExp][] = [
+    ["HEVC", /\b(?:hevc|[xh][. ]?265)\b/i],
+    ["AV1", /\bav1\b/i],
+    ["H.264", /\b(?:avc|[xh][. ]?264)\b/i],
+    ["Dolby Vision", /\b(?:dv|dovi|dolby[. ]?vision)\b/i],
+    ["HDR10+", /\bhdr10(?:\+|p\b|plus\b)/i],
+    ["HDR", /\bhdr(?:10)?\b(?!\+)/i],
+    ["Atmos", /\batmos\b/i],
+    ["TrueHD", /\btruehd\b/i],
+    ["DTS", /\bdts(?:[-. ]?(?:hd|x))?\b/i],
+    ["3D", /\b3d\b/i],
+];
+
+/** Picture and sound formats named in a release, such as "HEVC" and "Atmos" */
+export const detectFormats = (text: string): string[] =>
+    FORMAT_REGEXES.filter(([, regex]) => regex.test(text)).map(([format]) => format);
+
 /**
  * Detect if a source is cached based on name/description
  * Looks for "Instant", "+" in name, or "✅", "⚡️" in name/description

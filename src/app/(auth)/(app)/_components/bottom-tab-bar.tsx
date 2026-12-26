@@ -18,11 +18,19 @@ import {
 import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { focusSearchInput } from "@/features/search/lib/search-focus";
+import { haptic } from "@/lib/haptics";
 import type { AccountType } from "@/lib/schemas";
 import { cn, formatAccountType, getInitials } from "@/lib/utils";
 
-// `icon: null` shows the user's avatar
-const TABS: { label: string; href: string; icon: LucideIcon | null; owns?: string[] }[] = [
+interface Tab {
+    label: string;
+    href: string;
+    /** Null shows the user's avatar */
+    icon: LucideIcon | null;
+    owns?: string[];
+}
+
+export const TABS: Tab[] = [
     { label: "Home", href: "/dashboard", icon: HomeIcon },
     { label: "Files", href: "/files", icon: FolderOpen },
     { label: "Search", href: "/search", icon: SearchIcon },
@@ -30,15 +38,16 @@ const TABS: { label: string; href: string; icon: LucideIcon | null; owns?: strin
     { label: "Settings", href: "/settings", icon: null, owns: ["/accounts", "/addons", "/help"] },
 ];
 
+export const isTabActive = ({ href, owns = [] }: Tab, pathname: string) =>
+    [href, ...owns].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+
 const DOUBLE_TAP_MS = 400;
 
 export function BottomTabBar() {
     const pathname = usePathname();
     const lastSearchTap = useRef(Number.NEGATIVE_INFINITY);
 
-    const activeIndex = TABS.findIndex(({ href, owns = [] }) =>
-        [href, ...owns].some((path) => pathname === path || pathname.startsWith(`${path}/`))
-    );
+    const activeIndex = TABS.findIndex((tab) => isTabActive(tab, pathname));
     // Pages outside the tabs fade the pill out where it was instead of sliding it away
     const [pillIndex, setPillIndex] = useState(0);
     if (activeIndex >= 0 && activeIndex !== pillIndex) setPillIndex(activeIndex);
@@ -84,7 +93,10 @@ export function BottomTabBar() {
                                 href={tab.href}
                                 aria-label={tab.label}
                                 aria-current={active ? "page" : undefined}
-                                onClick={tab.href === "/search" ? handleSearchTap : undefined}>
+                                onClick={(event) => {
+                                    if (!active) haptic("selection");
+                                    if (tab.href === "/search") handleSearchTap(event);
+                                }}>
                                 {tab.icon ? <tab.icon className="size-5" aria-hidden /> : <AccountBadge />}
                             </Link>
                         </Button>
@@ -127,7 +139,7 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
     const { userAccounts, currentAccount, switchAccount } = useAuth();
 
     return (
-        <ContextMenu>
+        <ContextMenu onOpenChange={(open) => open && haptic("hold")}>
             <ContextMenuTrigger asChild>
                 <div className="h-full">{children}</div>
             </ContextMenuTrigger>

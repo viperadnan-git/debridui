@@ -14,7 +14,8 @@ interface FileListItemProps {
     isSelected: boolean | "indeterminate";
     canExpand: boolean;
     isExpanded: boolean;
-    onToggleSelect: (checked: boolean | "indeterminate") => void;
+    /** `range` when Shift is held: everything since the last toggled row follows this one */
+    onToggleSelect: (range: boolean) => void;
     onToggleExpand: () => void;
     className?: string;
 }
@@ -144,13 +145,13 @@ export const FileListItem = memo(function FileListItem({
     onToggleExpand,
     className,
 }: FileListItemProps) {
-    const touchSelect = useTouchSelect(() => onToggleSelect(isSelected !== true));
+    const touchSelect = useTouchSelect(() => onToggleSelect(false));
     const showProgress = !!file.progress && file.status !== "completed";
     const progressStyle = file.status === "paused" ? PAUSED_PROGRESS : ACTIVE_PROGRESS;
 
     return (
         <>
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button below is the keyboard target */}
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button below is the keyboard target, and its clicks land here */}
             <div
                 data-file-id={file.id}
                 className={cn(
@@ -162,7 +163,12 @@ export const FileListItem = memo(function FileListItem({
                     isSelected === true && "bg-brand/10 hover:bg-brand/15",
                     className
                 )}
-                onClick={canExpand ? onToggleExpand : undefined}
+                // Shift-click would also select the text in between
+                onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+                onClick={(e) => {
+                    if (e.shiftKey) onToggleSelect(true);
+                    else if (canExpand) onToggleExpand();
+                }}
                 {...touchSelect}>
                 {showProgress && file.progress! < 100 && (
                     <div
@@ -178,8 +184,13 @@ export const FileListItem = memo(function FileListItem({
                     <Checkbox
                         checked={isSelected}
                         className={FILE_CHECKBOX}
-                        onCheckedChange={onToggleSelect}
-                        onClick={(e) => e.stopPropagation()}
+                        onCheckedChange={() => onToggleSelect(false)}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (!e.shiftKey) return;
+                            e.preventDefault();
+                            onToggleSelect(true);
+                        }}
                         aria-label={`Select ${file.name}`}
                     />
                 </div>
@@ -190,10 +201,6 @@ export const FileListItem = memo(function FileListItem({
                             {canExpand ? (
                                 <button
                                     type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        onToggleExpand();
-                                    }}
                                     aria-expanded={isExpanded}
                                     aria-controls={`files-${file.id}`}
                                     title={file.name}

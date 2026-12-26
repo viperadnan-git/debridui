@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaybackHistory } from "@/features/media/hooks/use-playback-history";
 import { useTMDBEpisodeGroupDetails, useTMDBSeriesEpisodeGroups } from "@/features/media/hooks/use-tmdb";
 import { useTraktShowEpisodes, useTraktShowSeasons } from "@/features/media/hooks/use-trakt";
+import { pickSeason } from "@/features/media/utils/seasons";
 import type { TMDBEpisodeGroupEpisode } from "@/lib/tmdb";
 import { type TraktEpisode, type TraktImages, type TraktMedia, type TraktSeason, traktClient } from "@/lib/trakt";
 import { formatYear } from "@/lib/utils";
@@ -143,20 +144,13 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
     const [selectedGroupIndex, setSelectedGroupIndex] = useState<number>(partParam ? parseInt(partParam, 10) : 0);
     const { data: seasons, isLoading: seasonsLoading } = useTraktShowSeasons(mediaId);
 
-    // Derived from URL + seasons. `?season=latest` resolves to the latest season that has
-    // already aired — excludes Specials and announced-but-unaired future seasons (no/future
-    // first_aired). Falls back to the highest real season if none have aired yet.
-    const selectedSeason = useMemo<number>(() => {
-        if (seasonParam !== "latest") {
-            const parsed = parseInt(seasonParam ?? "", 10);
-            return Number.isNaN(parsed) ? 1 : parsed;
-        }
-        if (!seasons?.length) return 1;
-        const now = Date.now();
-        const aired = seasons.filter((s) => s.number > 0 && s.first_aired && new Date(s.first_aired).getTime() <= now);
-        const pool = aired.length ? aired : seasons.filter((s) => s.number > 0);
-        return pool.reduce((max, s) => Math.max(max, s.number), 0) || 1;
-    }, [seasonParam, seasons]);
+    const { data: history, isLoading: historyLoading } = usePlaybackHistory();
+    const watching = history?.find((entry) => entry.imdbId === media?.ids?.imdb)?.season ?? undefined;
+    // Until the seasons arrive, guess, so the episodes can load alongside them
+    const selectedSeason =
+        pickSeason(seasons ?? [], seasonParam, watching)?.number ?? (Number(seasonParam) || watching || 1);
+    // Without a season in the URL, wait to know which one they are watching instead of jumping to it
+    const isPicking = !seasonParam && historyLoading;
 
     const { data: episodeGroups } = useTMDBSeriesEpisodeGroups(media?.ids?.tmdb ?? 0);
     const { data: groupDetails } = useTMDBEpisodeGroupDetails(selectedGroup !== "default" ? selectedGroup : "");
@@ -240,7 +234,7 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
 
             {selectedGroup === "default" ? (
                 <>
-                    {seasonsLoading ? (
+                    {seasonsLoading || isPicking ? (
                         <PickerSkeleton />
                     ) : (
                         !!seasons?.length && (
@@ -255,7 +249,7 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
                             />
                         )
                     )}
-                    {media ? (
+                    {media && !isPicking ? (
                         <EpisodesSection
                             selectedSeason={selectedSeason}
                             season={seasons?.find((s) => s.number === selectedSeason)}

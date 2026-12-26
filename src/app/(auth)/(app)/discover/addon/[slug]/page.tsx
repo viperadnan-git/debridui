@@ -11,7 +11,7 @@ import {
     useAddonCatalog,
     useAddonCatalogDef,
 } from "@/features/addons/hooks/use-addons";
-import { MediaCard } from "@/features/media/components/media-card";
+import { MediaGrid } from "@/features/media/components/media-grid";
 
 // rerender-memo-with-default-value: hoisted constant avoids new object per render
 const EMPTY_CATALOG: AddonCatalogDef = { addonId: "", type: "", id: "", name: "", addonName: "", addonUrl: "" };
@@ -55,36 +55,7 @@ const DiscoverAddonPage = memo(function DiscoverAddonPage() {
                 </div>
             )}
 
-            {/* Loading skeleton */}
-            {isLoading && (
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3">
-                    {Array.from({ length: 21 }, (_, i) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                        <div key={i} className="animate-pulse" style={{ animationDelay: `${i * 30}ms` }}>
-                            <Skeleton className="aspect-2/3 rounded-lg" />
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            {/* Items grid — rendering-content-visibility for large catalogs */}
-            {data && !error && (
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3">
-                    {data.items.map((item, index) => {
-                        const media = item.movie || item.show;
-                        if (!media) return null;
-                        const mediaType = item.movie ? "movie" : "show";
-
-                        return (
-                            <MediaCard
-                                key={`${mediaType}-${media.ids?.imdb || media.ids?.slug || index}`}
-                                media={media}
-                                type={mediaType}
-                            />
-                        );
-                    })}
-                </div>
-            )}
+            {(isLoading || (data && !error)) && <MediaGrid items={data?.items} />}
 
             {/* Not found */}
             {!isDefLoading && !catalogDef && !isLoading && (

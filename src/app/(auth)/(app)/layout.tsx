@@ -1,7 +1,6 @@
 "use client";
 
 import { SplashScreen } from "@/components/splash-screen";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { PreviewDialog } from "@/features/preview/components/preview-dialog";
 import { SearchProvider } from "@/features/search/components/search-provider";
@@ -24,18 +23,16 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     return (
         <SearchProvider>
-            <SidebarProvider>
-                <AppSidebar />
-                <SidebarInset className="min-w-0 overflow-x-clip">
-                    <AppHeader />
-                    {/* Artwork pulls itself up by these, to run behind the header or the status bar */}
-                    <div className="flex flex-1 flex-col gap-4 p-4 pt-(--page-top) pb-mobile-tabbar [--header-h:0px] [--page-top:calc(1.5rem+env(safe-area-inset-top))] md:pb-4 md:[--header-h:calc(3rem+env(safe-area-inset-top))] md:[--page-top:1.5rem]">
-                        <MobileChrome />
-                        {children}
-                    </div>
-                </SidebarInset>
-                <BottomTabBar />
-            </SidebarProvider>
+            <AppSidebar />
+            <main className="relative flex min-h-svh flex-col overflow-x-clip md:ml-18">
+                <AppHeader />
+                {/* Artwork pulls itself up by these, to run behind the header or the status bar */}
+                <div className="flex flex-1 flex-col gap-4 p-4 pt-(--page-top) pb-mobile-tabbar [--header-h:0px] [--page-top:calc(1.5rem+env(safe-area-inset-top))] md:pb-4 md:[--header-h:calc(3rem+env(safe-area-inset-top))] md:[--page-top:1.5rem]">
+                    <MobileChrome />
+                    {children}
+                </div>
+            </main>
+            <BottomTabBar />
             <PreviewDialog />
         </SearchProvider>
     );

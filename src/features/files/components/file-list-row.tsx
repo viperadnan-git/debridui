@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import { useFileSelectionState, useSelectionStore } from "@/features/files/stores/selection";
-import { loadSelectedFileNodes } from "@/features/files/utils/file";
+import { useFileSelectionState } from "@/features/files/stores/selection";
 import type { DebridFile } from "@/lib/debrid/types";
 import { ExpandedRow } from "./expanded-row";
 import { FileListItem } from "./file-list-item";
@@ -11,25 +9,14 @@ import { FileListItem } from "./file-list-item";
 interface FileListRowProps {
     file: DebridFile;
     autoExpand?: boolean;
+    onToggleSelect: (file: DebridFile, selected: boolean, range: boolean) => void;
 }
 
-export function FileListRow({ file, autoExpand = false }: FileListRowProps) {
-    const { client, currentAccount } = useAuthGuaranteed();
+export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileListRowProps) {
     const isSelected = useFileSelectionState(file.id);
     const [isExpanded, setIsExpanded] = useState(
         autoExpand && (file.status === "completed" || file.status === "seeding")
     );
-    const toggleFileSelection = useSelectionStore((state) => state.toggleFileSelection);
-
-    const handleSelectFile = async () => {
-        // Deselecting needs no file data — only selecting does
-        if (isSelected === true) {
-            toggleFileSelection(file.id);
-            return;
-        }
-        toggleFileSelection(file.id, useSelectionStore.getState().registeredNodesByFile.get(file.id));
-        await loadSelectedFileNodes([file], client, currentAccount.id);
-    };
 
     return (
         <React.Fragment>
@@ -38,7 +25,7 @@ export function FileListRow({ file, autoExpand = false }: FileListRowProps) {
                 isSelected={isSelected}
                 canExpand={file.status === "completed" || file.status === "seeding"}
                 isExpanded={isExpanded}
-                onToggleSelect={handleSelectFile}
+                onToggleSelect={(range) => onToggleSelect(file, isSelected !== true, range)}
                 onToggleExpand={() => setIsExpanded((expanded) => !expanded)}
                 className="[content-visibility:auto] [contain-intrinsic-size:auto_38px]"
             />

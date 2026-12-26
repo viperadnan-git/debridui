@@ -10,6 +10,7 @@ const POSTER_WIDTH = "w-28 sm:w-34 lg:w-40";
 
 interface TopTenProps {
     title: string;
+    href: string;
     items?: TraktMediaItem[];
     isLoading: boolean;
     error: Error | null;

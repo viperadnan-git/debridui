@@ -140,6 +140,7 @@ export const settingsSchema = z.object({
     smartOrder: z.boolean(),
     hideTrash: z.boolean(),
     quickPlay: z.boolean(),
+    haptics: z.boolean(),
     mediaPlayer: z.enum(MediaPlayer),
     downloadLinkMaxAge: z.number().int().positive(),
     streaming: streamingSettingsSchema,

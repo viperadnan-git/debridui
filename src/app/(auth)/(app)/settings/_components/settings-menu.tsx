@@ -52,7 +52,7 @@ export function SettingsMenu() {
         <nav aria-label="Settings" className="space-y-5 md:space-y-4">
             <h1 className="text-2xl font-bold md:px-3 md:text-lg">Settings</h1>
 
-            {/* The sidebar has these on wider screens */}
+            {/* The sidebar switches accounts on wider screens */}
             <section className="space-y-2 md:hidden">
                 <h2 id="debrid-accounts" className="text-sm text-muted-foreground">
                     Debrid account
@@ -116,12 +116,12 @@ export function SettingsMenu() {
                     label="Appearance"
                     value={<span className="capitalize">{theme}</span>}
                 />
+                <MenuLink href="/accounts" icon={UsersRound} label="Debrid accounts" className="max-md:hidden" />
                 <MenuLink
                     href="/addons"
                     icon={Puzzle}
                     label="Addons"
                     value={addons?.filter((addon) => addon.enabled).length}
-                    className="md:hidden"
                 />
                 <MenuLink
                     href="/settings/tmdb"
@@ -133,7 +133,7 @@ export function SettingsMenu() {
             </div>
 
             <div className={GROUP}>
-                <MenuLink href="/help" icon={CircleHelp} label="Help" className="md:hidden" />
+                <MenuLink href="/help" icon={CircleHelp} label="Help" />
                 <Item asChild className={cn(ROW, "cursor-pointer text-destructive hover:bg-destructive/10")}>
                     <button type="button" disabled={isLoggingOut} onClick={() => setConfirmLogout(true)}>
                         <LogOut className="size-5 md:size-4" strokeWidth={1.75} />

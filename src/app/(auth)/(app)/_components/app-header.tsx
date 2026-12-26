@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
-import { SidebarTrigger } from "@/components/ui/sidebar";
 import { SearchButton } from "@/features/search/components/search-button";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +30,6 @@ export function AppHeader() {
             )}>
             <div className="flex h-12 items-center justify-between gap-4 px-4">
                 <div className="flex items-center gap-2 min-w-0 overflow-hidden">
-                    <SidebarTrigger className="-ml-1 shrink-0 hidden lg:inline-flex" />
                     <Breadcrumbs />
                 </div>
                 <SearchButton />

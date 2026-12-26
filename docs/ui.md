@@ -984,7 +984,9 @@ Left-border accent pattern for displaying statistics or key-value pairs.
 
 Use `Tabs` from `src/components/ui/tabs.tsx`; `variant="line"` gives the underline style. The mobile tab bar shows icons only, in fixed equal slots; one `bg-primary` pill slides to the active tab, and nothing else moves. Holding the Settings tab switches debrid account. Tapping Search while it is open scrolls to the top and focuses the field.
 
-Phones have no header. `mobile-chrome.tsx` floats a back button over every page that isn't a tab, so pages must not add their own on phones.
+From `md` up, `app-sidebar.tsx` is a fixed icon rail (`w-18`) with the same destinations (`TABS` in `bottom-tab-bar.tsx`), names as tooltips, and the debrid account menu above the avatar.
+
+Phones have no header; Home shows the logo over its hero. `mobile-chrome.tsx` floats a back button over every page that isn't a tab, so pages must not add their own on phones.
 
 ```tsx
 // Tab button states
@@ -1479,10 +1481,11 @@ className = "outline-none focus-visible:border-ring"; // text fields
 
 Vibration confirms a change you made, not every touch:
 
-- Changing a value: switches, checkboxes, toggles, radio and select options (`src/components/haptics.tsx`, matched by `data-slot`)
-- A press and hold that starts selecting (`use-touch-select.ts`)
+- `selection`: a choice changed. Switches, checkboxes, toggles, tabs, radio and select options are matched by `data-slot` in `src/components/haptics.tsx`; the phone tab bar and row selection call it themselves
+- `hold`: a press and hold took effect
+- `success` and `error`: played by the toast that reports the result (`src/components/ui/sonner.tsx`)
 
-Buttons, links, tabs and menus stay silent. Don't add `navigator.vibrate` for ordinary taps.
+Call `haptic()` from `src/lib/haptics.ts`, never `navigator.vibrate`: it follows the Vibration setting. Always beside a visible change. Buttons, links and scrolling stay silent. Background: [Apple](https://developer.apple.com/design/human-interface-guidelines/playing-haptics), [Android](https://developer.android.com/develop/ui/views/haptics/haptics-principles).
 
 ### 5.7 Loading States
 

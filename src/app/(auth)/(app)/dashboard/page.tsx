@@ -15,8 +15,8 @@ import {
     useTraktTrendingMovies,
     useTraktTrendingShows,
 } from "@/features/media/hooks/use-trakt";
+import { getReleaseDate, releaseDate } from "@/features/media/utils/lists";
 import type { TraktMediaItem } from "@/lib/trakt";
-import { formatLocalizedDate } from "@/lib/utils";
 import { AddonCatalogs } from "./_components/addon-catalogs";
 import { BoxOffice } from "./_components/box-office";
 import { TopTen } from "./_components/top-ten";
@@ -29,12 +29,8 @@ const HeroCarousel = dynamic(
     }
 );
 
-const getReleaseDate = ({ movie, show }: TraktMediaItem) => movie?.released ?? show?.first_aired;
-
 const soonestFirst = (items?: TraktMediaItem[]) =>
     items?.toSorted((a, b) => (getReleaseDate(a) ?? "9999").localeCompare(getReleaseDate(b) ?? "9999"));
-
-const releaseDate = (item: TraktMediaItem) => formatLocalizedDate(getReleaseDate(item)) ?? "Date to be announced";
 
 export default function DashboardPage() {
     const trendingMovies = useTraktTrendingMovies(20);
@@ -56,24 +52,28 @@ export default function DashboardPage() {
                 <AddonCatalogs>
                     <TopTen
                         title="Top 10 series this week"
+                        href="/discover/watched-series"
                         items={mostWatchedShows.data}
                         isLoading={mostWatchedShows.isLoading}
                         error={mostWatchedShows.error}
                     />
                     <TopTen
                         title="Top 10 films this week"
+                        href="/discover/watched-films"
                         items={mostWatchedMovies.data}
                         isLoading={mostWatchedMovies.isLoading}
                         error={mostWatchedMovies.error}
                     />
                     <MediaSection
                         title="Trending series"
+                        href="/discover/trending-series"
                         items={trendingShows.data}
                         isLoading={trendingShows.isLoading}
                         error={trendingShows.error}
                     />
                     <MediaSection
                         title="Trending films"
+                        href="/discover/trending-films"
                         items={trendingMovies.data}
                         isLoading={trendingMovies.isLoading}
                         error={trendingMovies.error}
@@ -81,6 +81,7 @@ export default function DashboardPage() {
                     <BoxOffice />
                     <MediaSection
                         title="Series coming soon"
+                        href="/discover/upcoming-series"
                         items={soonestFirst(anticipatedShows.data)}
                         isLoading={anticipatedShows.isLoading}
                         error={anticipatedShows.error}
@@ -89,6 +90,7 @@ export default function DashboardPage() {
                     />
                     <MediaSection
                         title="Films coming soon"
+                        href="/discover/upcoming-films"
                         items={soonestFirst(anticipatedMovies.data)}
                         isLoading={anticipatedMovies.isLoading}
                         error={anticipatedMovies.error}
@@ -97,12 +99,14 @@ export default function DashboardPage() {
                     />
                     <MediaSection
                         title="Popular series"
+                        href="/discover/popular-series"
                         items={popularShows.data}
                         isLoading={popularShows.isLoading}
                         error={popularShows.error}
                     />
                     <MediaSection
                         title="Popular films"
+                        href="/discover/popular-films"
                         items={popularMovies.data}
                         isLoading={popularMovies.isLoading}
                         error={popularMovies.error}

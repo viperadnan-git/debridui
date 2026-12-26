@@ -360,7 +360,7 @@ A yellow star next to the number. On posters it appears with the title on hover,
 
 ### Interactions
 
-- Press feedback is built into `Button` and `Toggle`; haptics only confirm a changed value or a press and hold (`src/components/haptics.tsx`)
+- Press feedback is built into `Button` and `Toggle`; haptics only confirm a changed value, a press and hold, or a task's result (`haptic()` in `src/lib/haptics.ts`)
 - Reduced motion is handled in `globals.css`
 - Standard: `duration-300` transitions
 - Hover: `hover:bg-muted/50` or `hover:text-foreground`

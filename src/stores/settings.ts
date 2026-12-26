@@ -114,6 +114,9 @@ const settingsConfig: SettingsConfig = {
     quickPlay: {
         defaultValue: true,
     },
+    haptics: {
+        defaultValue: true,
+    },
     mediaPlayer: {
         defaultValue: MediaPlayer.BROWSER,
         presets: [
@@ -209,6 +212,7 @@ const getDefaultSettings = (): SettingsData => {
         smartOrder: settingsConfig.smartOrder.defaultValue,
         hideTrash: settingsConfig.hideTrash.defaultValue,
         quickPlay: settingsConfig.quickPlay.defaultValue,
+        haptics: settingsConfig.haptics.defaultValue,
         mediaPlayer: settingsConfig.mediaPlayer.defaultValue,
         downloadLinkMaxAge: settingsConfig.downloadLinkMaxAge.defaultValue,
         streaming: settingsConfig.streaming.defaultValue,

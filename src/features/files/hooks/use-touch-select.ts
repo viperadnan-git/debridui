@@ -1,4 +1,5 @@
 import { createContext, useContext, useRef } from "react";
+import { haptic } from "@/lib/haptics";
 
 const LONG_PRESS_MS = 500;
 const MOVE_TOLERANCE_PX = 10;
@@ -23,7 +24,7 @@ export function useTouchSelect(onToggle: () => void) {
     const fire = () => {
         cancel();
         fired.current = true;
-        navigator.vibrate?.(10);
+        haptic("hold");
         onToggle();
     };
 
@@ -56,6 +57,7 @@ export function useTouchSelect(onToggle: () => void) {
             fired.current = false;
             if (!afterLongPress) {
                 if (!selecting || !isMobileTouch() || (e.target as Element).closest("[data-tap-through]")) return;
+                haptic("selection");
                 onToggle();
             }
             e.preventDefault();

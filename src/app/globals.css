@@ -42,14 +42,6 @@
     --chart-3: #728f58;
     --chart-4: #b34022;
     --chart-5: #b8bac5;
-    --sidebar: #ffffff;
-    --sidebar-foreground: #0d0d0d;
-    --sidebar-primary: #0d0d0d;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #eceef3;
-    --sidebar-accent-foreground: #0d0d0d;
-    --sidebar-border: #dadce4;
-    --sidebar-ring: var(--brand-text);
     --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
     --font-serif: Georgia, "Times New Roman", serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
@@ -92,14 +84,6 @@
     --chart-3: #728f58;
     --chart-4: #b34022;
     --chart-5: #b8bac5;
-    --sidebar: #000000;
-    --sidebar-foreground: #ffffff;
-    --sidebar-primary: #ffffff;
-    --sidebar-primary-foreground: #000000;
-    --sidebar-accent: #1d1d1d;
-    --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #333333;
-    --sidebar-ring: var(--brand-text);
 }
 
 @theme inline {
@@ -135,14 +119,6 @@
     --color-chart-3: var(--chart-3);
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
-    --color-sidebar: var(--sidebar);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-ring: var(--sidebar-ring);
 
     --font-sans: var(--font-sans);
     --font-mono: var(--font-mono);

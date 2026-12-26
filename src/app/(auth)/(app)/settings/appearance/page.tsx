@@ -2,8 +2,11 @@
 
 import { useTheme } from "next-themes";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
+import { useMediaQuery } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
-import { SettingsPage } from "../_components/settings-list";
+import { useSettingsStore } from "@/stores/settings";
+import { SettingsPage, SettingsRow, SettingsSection } from "../_components/settings-list";
 
 const THEMES = [
     { value: "light", label: "Light" },
@@ -31,6 +34,10 @@ function MiniHome({ dark, className }: { dark?: boolean; className?: string }) {
 
 export default function AppearancePage() {
     const { theme, setTheme } = useTheme();
+    const haptics = useSettingsStore((s) => s.settings.haptics);
+    const set = useSettingsStore((s) => s.set);
+    // iPhones have no vibration for websites; computers have the API but no motor
+    const canVibrate = useMediaQuery("(pointer: coarse)") && "vibrate" in navigator;
 
     return (
         <SettingsPage title="Appearance">
@@ -52,6 +59,16 @@ export default function AppearancePage() {
                     </label>
                 ))}
             </RadioGroup>
+            {canVibrate && (
+                <SettingsSection>
+                    <SettingsRow
+                        htmlFor="haptics"
+                        label="Vibration"
+                        description="A short tick when you select, hold or finish something">
+                        <Switch id="haptics" checked={haptics} onCheckedChange={(checked) => set("haptics", checked)} />
+                    </SettingsRow>
+                </SettingsSection>
+            )}
         </SettingsPage>
     );
 }

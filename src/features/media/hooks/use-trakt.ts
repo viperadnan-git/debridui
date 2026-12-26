@@ -1,4 +1,5 @@
-import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { getTraktList, type TraktListId } from "@/features/media/utils/lists";
 import { type TraktIdType, traktClient } from "@/lib/trakt";
 
 // Cache duration constants
@@ -78,6 +79,23 @@ export const useTraktBoxOfficeMovies = createTraktHook(
     () => traktClient.getBoxOfficeMovies(),
     CACHE_DURATION.STANDARD
 );
+
+const LIST_PAGE_SIZE = 42;
+
+/** A whole list, page by page */
+export function useTraktListPages(list: TraktListId) {
+    return useInfiniteQuery({
+        queryKey: ["trakt", "list", list],
+        queryFn: ({ pageParam }) => getTraktList(list).fetch(LIST_PAGE_SIZE, pageParam),
+        initialPageParam: 1,
+        getNextPageParam: (last, pages) => (last.length === 0 ? undefined : pages.length + 1),
+        staleTime: CACHE_DURATION.STANDARD,
+        // Titles move between pages while someone scrolls, so the same one can come twice
+        select: ({ pages }) => [
+            ...new Map(pages.flat().map((item) => [(item.movie ?? item.show)?.ids?.trakt, item])).values(),
+        ],
+    });
+}
 
 // Details hooks
 export const useTraktMovieDetails = createTraktHook(

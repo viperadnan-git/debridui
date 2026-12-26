@@ -15,7 +15,8 @@ export interface SelectionState {
     nodeMetadata: Map<string, NodeMetadata>;
 
     registerFileNodes: (fileId: string, nodeIds: string[], nodes?: DebridNode[]) => void;
-    toggleFileSelection: (fileId: string, allNodeIds?: string[], nodes?: DebridNode[]) => void;
+    /** Selects or clears whole files, leaving the rest of the selection alone */
+    selectFiles: (fileIds: string[], selected: boolean) => void;
     updateNodeSelection: (fileId: string, selectedNodeIds: Set<string>, nodes?: DebridNode[]) => void;
     selectAll: (fileIds: string[]) => void;
     clearAll: () => void;
@@ -84,52 +85,20 @@ export const useSelectionStore = create<SelectionState>()(
                 };
             }),
 
-        toggleFileSelection: (fileId, allNodeIds, nodes) =>
+        selectFiles: (fileIds, selected) =>
             set((state) => {
-                const newNodeMetadata = nodes ? extractNodeMetadata(nodes, state.nodeMetadata) : state.nodeMetadata;
+                const selectedFileIds = new Set(state.selectedFileIds);
+                const selectedNodesByFile = new Map(state.selectedNodesByFile);
 
-                const currentNodes = state.selectedNodesByFile.get(fileId) || new Set();
-                const totalNodes = state.registeredNodesByFile.get(fileId)?.length || 0;
-                const isIndeterminate = totalNodes > 0 && currentNodes.size > 0 && currentNodes.size < totalNodes;
-                const isFullySelected =
-                    (totalNodes === 0 && state.selectedFileIds.has(fileId)) ||
-                    (totalNodes > 0 && currentNodes.size === totalNodes);
-
-                if (isIndeterminate || !state.selectedFileIds.has(fileId)) {
-                    const newSelectedFileIds = new Set(state.selectedFileIds);
-                    newSelectedFileIds.add(fileId);
-
-                    const newSelectedNodesByFile = new Map(state.selectedNodesByFile);
-                    const newRegisteredNodesByFile = new Map(state.registeredNodesByFile);
-
-                    if (allNodeIds?.length) {
-                        newSelectedNodesByFile.set(fileId, new Set(allNodeIds));
-                        newRegisteredNodesByFile.set(fileId, allNodeIds);
-                    }
-
-                    return {
-                        ...state,
-                        selectedFileIds: newSelectedFileIds,
-                        selectedNodesByFile: newSelectedNodesByFile,
-                        registeredNodesByFile: newRegisteredNodesByFile,
-                        nodeMetadata: newNodeMetadata,
-                    };
-                } else if (isFullySelected) {
-                    const newSelectedFileIds = new Set(state.selectedFileIds);
-                    newSelectedFileIds.delete(fileId);
-
-                    const newSelectedNodesByFile = new Map(state.selectedNodesByFile);
-                    newSelectedNodesByFile.delete(fileId);
-
-                    return {
-                        ...state,
-                        selectedFileIds: newSelectedFileIds,
-                        selectedNodesByFile: newSelectedNodesByFile,
-                        nodeMetadata: newNodeMetadata,
-                    };
+                for (const fileId of fileIds) {
+                    const registeredNodes = state.registeredNodesByFile.get(fileId);
+                    if (selected) selectedFileIds.add(fileId);
+                    else selectedFileIds.delete(fileId);
+                    if (selected && registeredNodes?.length) selectedNodesByFile.set(fileId, new Set(registeredNodes));
+                    else selectedNodesByFile.delete(fileId);
                 }
 
-                return state;
+                return { selectedFileIds, selectedNodesByFile };
             }),
 
         updateNodeSelection: (fileId, selectedNodeIds, nodes) =>

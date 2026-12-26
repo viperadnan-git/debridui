@@ -521,15 +521,15 @@ export class TraktClient {
     /**
      * Get trending movies
      */
-    public async getTrendingMovies(limit = 20, extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/movies/trending?limit=${limit}`, {}, false, extended);
+    public async getTrendingMovies(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
+        return this.makeRequest<TraktMediaItem[]>(`/movies/trending?limit=${limit}&page=${page}`, {}, false, extended);
     }
 
     /**
      * Get trending shows
      */
-    public async getTrendingShows(limit = 20, extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/shows/trending?limit=${limit}`, {}, false, extended);
+    public async getTrendingShows(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
+        return this.makeRequest<TraktMediaItem[]>(`/shows/trending?limit=${limit}&page=${page}`, {}, false, extended);
     }
 
     /**
@@ -537,8 +537,8 @@ export class TraktClient {
      */
     public async getTrendingMixed(limit = 20, extended = "full,images"): Promise<{ mixed: TraktMediaItem[] }> {
         const [movies, shows] = await Promise.all([
-            this.getTrendingMovies(limit, extended),
-            this.getTrendingShows(limit, extended),
+            this.getTrendingMovies(limit, 1, extended),
+            this.getTrendingShows(limit, 1, extended),
         ]);
 
         // Combine and sort by watchers (descending)
@@ -550,16 +550,26 @@ export class TraktClient {
     /**
      * Get popular movies
      */
-    public async getPopularMovies(limit = 20, extended = "full,images"): Promise<TraktMediaItem[]> {
-        const movies = await this.makeRequest<TraktMedia[]>(`/movies/popular?limit=${limit}`, {}, false, extended);
+    public async getPopularMovies(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
+        const movies = await this.makeRequest<TraktMedia[]>(
+            `/movies/popular?limit=${limit}&page=${page}`,
+            {},
+            false,
+            extended
+        );
         return movies.map((movie) => ({ movie }));
     }
 
     /**
      * Get popular shows
      */
-    public async getPopularShows(limit = 20, extended = "full,images"): Promise<TraktMediaItem[]> {
-        const shows = await this.makeRequest<TraktMedia[]>(`/shows/popular?limit=${limit}`, {}, false, extended);
+    public async getPopularShows(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
+        const shows = await this.makeRequest<TraktMedia[]>(
+            `/shows/popular?limit=${limit}&page=${page}`,
+            {},
+            false,
+            extended
+        );
         return shows.map((show) => ({ show }));
     }
 
@@ -569,9 +579,15 @@ export class TraktClient {
     public async getMostWatchedMovies(
         period = "weekly",
         limit = 20,
+        page = 1,
         extended = "full,images"
     ): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/movies/watched/${period}?limit=${limit}`, {}, false, extended);
+        return this.makeRequest<TraktMediaItem[]>(
+            `/movies/watched/${period}?limit=${limit}&page=${page}`,
+            {},
+            false,
+            extended
+        );
     }
 
     /**
@@ -580,23 +596,39 @@ export class TraktClient {
     public async getMostWatchedShows(
         period = "weekly",
         limit = 20,
+        page = 1,
         extended = "full,images"
     ): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/shows/watched/${period}?limit=${limit}`, {}, false, extended);
+        return this.makeRequest<TraktMediaItem[]>(
+            `/shows/watched/${period}?limit=${limit}&page=${page}`,
+            {},
+            false,
+            extended
+        );
     }
 
     /**
      * Get anticipated movies
      */
-    public async getAnticipatedMovies(limit = 20, extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/movies/anticipated?limit=${limit}`, {}, false, extended);
+    public async getAnticipatedMovies(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
+        return this.makeRequest<TraktMediaItem[]>(
+            `/movies/anticipated?limit=${limit}&page=${page}`,
+            {},
+            false,
+            extended
+        );
     }
 
     /**
      * Get anticipated shows
      */
-    public async getAnticipatedShows(limit = 20, extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/shows/anticipated?limit=${limit}`, {}, false, extended);
+    public async getAnticipatedShows(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
+        return this.makeRequest<TraktMediaItem[]>(
+            `/shows/anticipated?limit=${limit}&page=${page}`,
+            {},
+            false,
+            extended
+        );
     }
 
     /**

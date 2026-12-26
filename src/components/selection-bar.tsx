@@ -47,9 +47,8 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, chi
                         "fixed z-50 max-md:z-60 bg-popover transition-[opacity,translate] duration-300 ease-out",
                         "max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-2xl max-md:pb-[env(safe-area-inset-bottom)]",
                         "md:bottom-6 md:left-1/2 md:flex md:h-13 md:items-center md:gap-1 md:rounded-lg md:pr-2 md:pl-1.5 md:shadow-lg",
-                        // Center against the SidebarInset by offsetting by half the sidebar width
-                        "md:translate-x-[calc(-50%+var(--sidebar-width)/2)]",
-                        "md:group-has-data-[state=collapsed]/sidebar-wrapper:translate-x-[calc(-50%+var(--sidebar-width-icon)/2)]",
+                        // Centered in the page, which starts after the sidebar (w-18)
+                        "md:translate-x-[calc(-50%+--spacing(9))]",
                         visible
                             ? "translate-y-0 opacity-100"
                             : "pointer-events-none translate-y-full opacity-0 md:translate-y-3"

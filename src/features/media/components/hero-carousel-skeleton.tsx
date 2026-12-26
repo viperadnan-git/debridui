@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { HeroLogo } from "./hero-logo";
 
 export function HeroCarouselSkeleton() {
     return (
@@ -17,6 +18,7 @@ export function HeroCarouselSkeleton() {
                     </div>
                 </div>
             </div>
+            <HeroLogo />
         </div>
     );
 }

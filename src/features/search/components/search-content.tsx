@@ -18,11 +18,20 @@ import { SearchResults } from "./search-results";
 interface SearchContentProps {
     defaultQuery?: string;
     onClose?: () => void;
+    /** Modal only: moves the highlight, which Enter opens */
+    onHighlight?: (value: string) => void;
     variant?: "modal" | "page";
     className?: string;
 }
 
-export function SearchContent({ defaultQuery = "", onClose, variant = "modal", className }: SearchContentProps) {
+export function SearchContent({
+    defaultQuery = "",
+    onClose,
+    onHighlight,
+    variant = "modal",
+    className,
+}: SearchContentProps) {
+    const listRef = useRef<HTMLDivElement>(null);
     const syncQueryParam = variant === "page";
     const router = useRouter();
     const inputRef = useRef<HTMLInputElement>(null);
@@ -57,6 +66,19 @@ export function SearchContent({ defaultQuery = "", onClose, variant = "modal", c
 
     const search = useSearchLogic({ query: debouncedQuery, enabled: true });
     const { linkedResult, fileResults, traktResults, sourceResults } = search;
+    // Remounts the results whenever their composition changes, so cmdk re-registers items in DOM order.
+    // Without this, items registered earlier (e.g. trakt) keep "first" status even after files
+    // mount above them, and cmdk navigates by registration order, not DOM order.
+    const listKey = `${debouncedQuery}:${!!linkedResult}:${!!fileResults?.length}:${!!traktResults?.length}:${!!sourceResults?.length}`;
+
+    // cmdk loses its highlight in that remount, and Enter would do nothing
+    // biome-ignore lint/correctness/useExhaustiveDependencies: runs for each new list
+    useEffect(() => {
+        const list = listRef.current;
+        if (!list || list.querySelector("[cmdk-item][data-selected=true]")) return;
+        onHighlight?.(list.querySelector("[cmdk-item]")?.getAttribute("data-value") ?? "");
+    }, [listKey, onHighlight]);
+
     const isBusyLoading = search.isFileSearching || search.isTraktSearching || search.isSourceSearching;
 
     const handleFileSelect = useCallback(
@@ -132,12 +154,9 @@ export function SearchContent({ defaultQuery = "", onClose, variant = "modal", c
                         className="w-full h-11 sm:h-12 lg:h-13 pl-10 sm:pl-11 pr-10 sm:pr-11 bg-transparent text-sm sm:text-base outline-none placeholder:text-muted-foreground/70 [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                     />
                 </div>
-                <CommandList className={cn("h-[70vh] sm:h-[75vh] overflow-y-auto", className)}>
+                <CommandList ref={listRef} className={cn("h-[70vh] sm:h-[75vh] overflow-y-auto", className)}>
                     <SearchResults
-                        // Remount whenever the result-set composition changes so cmdk re-registers items in DOM order.
-                        // Without this, items registered earlier (e.g. trakt) keep "first" status even after files
-                        // mount above them — and cmdk navigates by registration order, not DOM order.
-                        key={`${debouncedQuery}:${!!linkedResult}:${!!fileResults?.length}:${!!traktResults?.length}:${!!sourceResults?.length}`}
+                        key={listKey}
                         query={debouncedQuery}
                         search={search}
                         onFileSelect={handleFileSelect}

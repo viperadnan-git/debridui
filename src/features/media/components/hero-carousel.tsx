@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ChevronLeft, ChevronRight, Film, Pause, Play, Star, Tv } from "lucide-react";
+import { ArrowRight, Film, Play, Star, Tv } from "lucide-react";
 import Link from "next/link";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import type { TraktMediaItem } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
 import { ArtPlaceholder } from "./art-placeholder";
 import { HeroCarouselSkeleton } from "./hero-carousel-skeleton";
+import { HeroLogo } from "./hero-logo";
 import { MediaTitle } from "./media-title";
 import { WatchButton } from "./watch-button";
 
@@ -153,7 +154,6 @@ interface HeroCarouselProps {
 export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: HeroCarouselProps) {
     const scrollerRef = useRef<HTMLDivElement>(null);
     const [current, setCurrent] = useState(0);
-    const [paused, setPaused] = useState(false);
     const { data, isLoading } = useTraktTrendingMixed(10);
     const items = data?.mixed;
     const hasItems = !!items?.length;
@@ -203,82 +203,50 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                     </div>
                 ))}
             </div>
+            <HeroLogo />
 
-            <div className="absolute inset-x-0 bottom-0 flex items-center gap-4 px-4 pb-3 lg:items-end lg:px-10 lg:pb-6">
-                <div className="flex min-w-0 flex-1 gap-1.5 lg:gap-2">
-                    {items.map((item, index) => {
-                        const media = item.movie ?? item.show;
-                        const thumb = media?.images?.thumb?.[0];
-                        const src = thumb ? resolveImageUrl(thumb) : getBackdropUrl(media?.images);
-                        const isActive = index === current;
+            <div className="absolute inset-x-0 bottom-0 flex gap-1.5 px-4 pb-3 lg:gap-2 lg:px-10 lg:pb-6">
+                {items.map((item, index) => {
+                    const media = item.movie ?? item.show;
+                    const thumb = media?.images?.thumb?.[0];
+                    const src = thumb ? resolveImageUrl(thumb) : getBackdropUrl(media?.images);
+                    const isActive = index === current;
 
-                        return (
-                            <button
-                                type="button"
-                                key={media?.ids?.trakt ?? `thumb-${index}`}
-                                onClick={() => showSlide(index)}
-                                aria-label={`Show ${media?.title}`}
-                                aria-current={isActive || undefined}
-                                className="group/thumb min-w-0 flex-1 cursor-pointer rounded-md py-3 outline-none focus-ring lg:max-w-28 lg:py-0">
-                                {src && (
-                                    <img
-                                        src={src}
-                                        alt=""
-                                        className={cn(
-                                            "mb-2 hidden aspect-video w-full rounded-md object-cover transition-opacity duration-300 lg:block",
-                                            !isActive && "opacity-50 group-hover/thumb:opacity-100"
-                                        )}
-                                        decoding="async"
+                    return (
+                        <button
+                            type="button"
+                            key={media?.ids?.trakt ?? `thumb-${index}`}
+                            onClick={() => showSlide(index)}
+                            aria-label={`Show ${media?.title}`}
+                            aria-current={isActive || undefined}
+                            className="group/thumb min-w-0 flex-1 cursor-pointer rounded-md py-3 outline-none focus-ring lg:max-w-28 lg:py-0">
+                            {src && (
+                                <img
+                                    src={src}
+                                    alt=""
+                                    className={cn(
+                                        "mb-2 hidden aspect-video w-full rounded-md object-cover transition-opacity duration-300 lg:block",
+                                        !isActive && "opacity-50 group-hover/thumb:opacity-100"
+                                    )}
+                                    decoding="async"
+                                />
+                            )}
+                            <span
+                                className={cn(
+                                    "block h-0.5 overflow-hidden rounded-full",
+                                    isActive ? "bg-foreground/60" : "bg-foreground/25"
+                                )}>
+                                {isActive && (
+                                    // The bar is the autoplay timer. paused! because the animation shorthand resets play state
+                                    <span
+                                        onAnimationEnd={() => showSlide(current + 1)}
+                                        className="block h-full origin-left bg-brand motion-safe:animate-hero-progress group-hover/hero:paused! group-active/hero:paused! group-has-[:is(a,button):focus-visible]/hero:paused!"
                                     />
                                 )}
-                                <span
-                                    className={cn(
-                                        "block h-0.5 overflow-hidden rounded-full",
-                                        isActive ? "bg-foreground/60" : "bg-foreground/25"
-                                    )}>
-                                    {isActive && (
-                                        // The bar is the autoplay timer. paused! because the animation shorthand resets play state
-                                        <span
-                                            onAnimationEnd={() => showSlide(current + 1)}
-                                            className={cn(
-                                                "block h-full origin-left bg-brand motion-safe:animate-hero-progress",
-                                                "group-hover/hero:paused! group-active/hero:paused! group-has-[:is(a,button):focus-visible]/hero:paused!",
-                                                paused && "paused!"
-                                            )}
-                                        />
-                                    )}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-
-                <div className="ml-auto flex shrink-0 lg:-mr-2">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="hidden md:inline-flex"
-                        aria-label="Previous title"
-                        onClick={() => showSlide(current - 1)}>
-                        <ChevronLeft />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="motion-reduce:hidden"
-                        aria-label={paused ? "Resume autoplay" : "Pause autoplay"}
-                        onClick={() => setPaused(!paused)}>
-                        {paused ? <Play /> : <Pause />}
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="hidden md:inline-flex"
-                        aria-label="Next title"
-                        onClick={() => showSlide(current + 1)}>
-                        <ChevronRight />
-                    </Button>
-                </div>
+                            </span>
+                        </button>
+                    );
+                })}
             </div>
         </section>
     );

@@ -1,7 +1,7 @@
 "use client";
 
 import { ClipboardPaste, FileUp, Paperclip, X } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,9 @@ type AddResult = Record<string, OperationResult>;
 
 const TORRENT_ACCEPT = { "application/x-bittorrent": [".torrent"] };
 
-export function AddContent() {
+/** The add box, inside a page that takes dropped .torrent files and pasted links anywhere */
+export function AddContent({ header, children }: { header: ReactNode; children: ReactNode }) {
+    const inputRef = useRef<HTMLTextAreaElement>(null);
     const [links, setLinks] = useState("");
     const [isAddingLinks, setIsAddingLinks] = useState(false);
     const [isUploadingFiles, setIsUploadingFiles] = useState(false);
@@ -94,11 +96,30 @@ export function AddContent() {
         }
     };
 
+    const appendLinks = (text: string) => setLinks((prev) => (prev ? `${prev.trimEnd()}\n${text}` : text));
+
     const handlePaste = async () => {
         const text = await getTextFromClipboard();
-        if (!text) return;
-        setLinks((prev) => (prev ? `${prev.trimEnd()}\n${text}` : text));
+        if (text) appendLinks(text);
     };
+
+    const handlePagePaste = useEffectEvent((e: ClipboardEvent) => {
+        if (isBusy || (e.target as Element).closest?.("input, textarea, [contenteditable], [role=dialog]")) return;
+        const files = Array.from(e.clipboardData?.files ?? []).filter((file) => file.name.endsWith(".torrent"));
+        const text = e.clipboardData?.getData("text").trim() ?? "";
+        if (files.length) uploadFiles(files);
+        else if (/^(magnet:|https?:\/\/)/i.test(text)) {
+            // Or the browser pastes it a second time, into the field that now has focus
+            e.preventDefault();
+            appendLinks(text);
+            inputRef.current?.focus();
+        }
+    });
+    useEffect(() => {
+        const listener = (e: ClipboardEvent) => handlePagePaste(e);
+        document.addEventListener("paste", listener);
+        return () => document.removeEventListener("paste", listener);
+    }, []);
 
     const onDrop = (accepted: File[], rejections: FileRejection[]) => {
         if (rejections.length) {
@@ -123,69 +144,74 @@ export function AddContent() {
     });
 
     return (
-        <section
-            aria-label="Add content"
-            {...getRootProps({ role: "region" })}
-            className="relative rounded-md border border-transparent bg-input transition-[color,box-shadow] focus-within:border-ring">
-            <input {...getInputProps()} />
+        <div {...getRootProps()} className="flex-1">
+            <div className="flex flex-col gap-3 pb-24 max-md:-mx-1 md:mx-auto md:w-full md:max-w-4xl md:gap-4">
+                {header}
+                <section
+                    aria-label="Add content"
+                    className="rounded-md border border-transparent bg-input transition-[color,box-shadow] focus-within:border-ring">
+                    <input {...getInputProps()} />
 
-            <Textarea
-                aria-label="Links to add"
-                placeholder="Paste magnet or .torrent links, one per line"
-                value={links}
-                onChange={(e) => setLinks(e.target.value)}
-                disabled={isAddingLinks}
-                rows={2}
-                className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 wrap-anywhere focus-visible:ring-0"
-            />
-
-            <div className="flex items-center gap-1 p-1.5">
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={openFilePicker}
-                    disabled={isBusy}
-                    className="text-muted-foreground">
-                    {isUploadingFiles ? <Spinner /> : <Paperclip />}
-                    {isUploadingFiles ? "Uploading…" : "Upload .torrent"}
-                </Button>
-                {links.trim() ? (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setLinks("")}
+                    <Textarea
+                        ref={inputRef}
+                        aria-label="Links to add"
+                        placeholder="Paste magnet or .torrent links, one per line"
+                        value={links}
+                        onChange={(e) => setLinks(e.target.value)}
                         disabled={isAddingLinks}
-                        className="text-muted-foreground">
-                        <X />
-                        Clear
-                    </Button>
-                ) : (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={handlePaste}
-                        disabled={isBusy}
-                        className="text-muted-foreground">
-                        <ClipboardPaste />
-                        Paste
-                    </Button>
-                )}
-                <Button
-                    size="sm"
-                    onClick={handleAddLinks}
-                    disabled={isAddingLinks || linkCount === 0}
-                    className="ml-auto bg-brand text-brand-foreground hover:bg-brand/85">
-                    {isAddingLinks && <Spinner />}
-                    {isAddingLinks ? "Adding…" : linkCount > 1 ? `Add ${linkCount}` : "Add"}
-                </Button>
-            </div>
+                        rows={2}
+                        className="max-h-48 min-h-16 resize-none border-0 bg-transparent px-3 pt-2.5 pb-1 wrap-anywhere focus-visible:ring-0"
+                    />
 
+                    <div className="flex items-center gap-1 p-1.5">
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={openFilePicker}
+                            disabled={isBusy}
+                            className="text-muted-foreground">
+                            {isUploadingFiles ? <Spinner /> : <Paperclip />}
+                            {isUploadingFiles ? "Uploading…" : "Upload .torrent"}
+                        </Button>
+                        {links.trim() ? (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setLinks("")}
+                                disabled={isAddingLinks}
+                                className="text-muted-foreground">
+                                <X />
+                                Clear
+                            </Button>
+                        ) : (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={handlePaste}
+                                disabled={isBusy}
+                                className="text-muted-foreground">
+                                <ClipboardPaste />
+                                Paste
+                            </Button>
+                        )}
+                        <Button
+                            size="sm"
+                            onClick={handleAddLinks}
+                            disabled={isAddingLinks || linkCount === 0}
+                            className="ml-auto bg-brand text-brand-foreground hover:bg-brand/85">
+                            {isAddingLinks && <Spinner />}
+                            {isAddingLinks ? "Adding…" : linkCount > 1 ? `Add ${linkCount}` : "Add"}
+                        </Button>
+                    </div>
+                </section>
+                {children}
+            </div>
             {isDragActive && (
-                <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 rounded-md border-2 border-dashed border-brand bg-popover text-sm font-medium">
+                <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brand bg-background/90 text-sm font-medium md:left-21">
                     <FileUp className="size-5 text-brand-text" />
-                    Drop to upload
+                    Drop .torrent files to upload
                 </div>
             )}
-        </section>
+        </div>
     );
 }

@@ -30,7 +30,7 @@ import { useAddonSources } from "@/features/addons/hooks/use-addons";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
 import { selectBestSource } from "@/features/media/utils/source-selector";
-import { getSourceQualityIndex } from "@/lib/addons/parser";
+import { detectFormats, getSourceQualityIndex } from "@/lib/addons/parser";
 import type { AddonSource } from "@/lib/addons/types";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
@@ -192,6 +192,8 @@ function parseSize(size?: string): number {
     return Number(match[1]) * (SIZE_UNITS[match[2].replace("i", "").toUpperCase()] ?? 0);
 }
 
+const getFormats = (source: AddonSource) => detectFormats(`${source.title} ${source.description ?? ""}`).join(", ");
+
 const sourceKey = (source: AddonSource) => `${source.addonId}-${source.url}`;
 
 /** Releases that agree on these are the same choice, whichever addon served them */
@@ -279,6 +281,8 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
 
     if (!tier || !active) return null;
 
+    const formats = getFormats(active);
+
     return (
         <QuickPlayFrame
             controls={
@@ -355,6 +359,7 @@ export function SimpleSources({ sources, request }: { sources: AddonSource[]; re
             detail={
                 <>
                     <p className="text-sm font-medium leading-snug wrap-break-word">{active.title}</p>
+                    {formats && <p className="text-xs">{formats}</p>}
                     <p className="text-xs text-muted-foreground">{active.addonName}</p>
                     {active.description && (
                         <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap wrap-break-word">
@@ -375,6 +380,7 @@ export const SourceRow = memo(function SourceRow({
     request: StreamingRequest;
 }) {
     const tier = resolutionTier(source.resolution);
+    const formats = getFormats(source);
     const resolutionLabel = source.resolution || TIERS.find((t) => t.key === tier)?.label;
 
     return (
@@ -384,6 +390,7 @@ export const SourceRow = memo(function SourceRow({
                     <span className="font-semibold">{resolutionLabel}</span>
                     {source.quality && <span>{source.quality}</span>}
                     {source.size && <span>{source.size}</span>}
+                    {formats && <span className="text-muted-foreground">{formats}</span>}
                     {source.isCached && (
                         <span className="inline-flex items-center gap-1 text-green-600 dark:text-green-500">
                             <Zap className="size-3.5 fill-current" aria-hidden />

@@ -108,10 +108,17 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
         if (accepted.length) setDraft("");
     };
 
-    const { getInputProps, open: openFilePicker } = useDropzone({
+    const {
+        getRootProps,
+        getInputProps,
+        open: openFilePicker,
+    } = useDropzone({
         accept: TORRENT_ACCEPT,
         maxFiles: 100,
-        noDrag: true, // a picker, not a drop target — the add panel owns dropping, where it commits
+        noClick: true,
+        noKeyboard: true,
+        // The page behind adds what is dropped on it; here it is only checked
+        noDragEventsBubbling: true,
         onDrop: async (files) => {
             let hashed: { file: File; hash: string | null }[];
             try {
@@ -292,7 +299,8 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
     );
 
     return (
-        <>
+        // React passes drops on the panel up to here, though it is drawn elsewhere on the page
+        <div {...getRootProps()} className="contents">
             <ConfirmDialog
                 open={confirming}
                 onOpenChange={setConfirming}
@@ -323,7 +331,7 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
                     </SheetContent>
                 </Sheet>
             )}
-        </>
+        </div>
     );
 }
 
