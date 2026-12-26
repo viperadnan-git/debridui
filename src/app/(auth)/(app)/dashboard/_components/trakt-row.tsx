@@ -3,7 +3,7 @@ import { useTraktList } from "@/features/media/hooks/use-trakt";
 import { getReleaseDate, getTraktList, releaseDate, type TraktListId } from "@/features/media/utils/lists";
 import { useInView } from "@/hooks/use-in-view";
 import type { TraktMediaItem } from "@/lib/trakt";
-import { HomeRow } from "./home-row";
+import { CatalogRow } from "./catalog-row";
 import { TopTen } from "./top-ten";
 
 const soonestFirst = (items?: TraktMediaItem[]) =>
@@ -24,7 +24,7 @@ export function TraktRow({ list, title, ranked }: TraktRowProps) {
     const row = { title, href: `/discover/${list}`, isLoading: !data && !error, error };
 
     return (
-        <HomeRow id={list} ref={ref}>
+        <CatalogRow id={list} ref={ref}>
             {ranked ? (
                 <TopTen items={data} {...row} />
             ) : (
@@ -35,6 +35,6 @@ export function TraktRow({ list, title, ranked }: TraktRowProps) {
                     {...row}
                 />
             )}
-        </HomeRow>
+        </CatalogRow>
     );
 }

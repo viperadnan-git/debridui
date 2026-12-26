@@ -11,6 +11,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { haptic } from "@/lib/haptics";
 import { detectPlatform, isSupportedPlayer, PLAYER_PLATFORM_SUPPORT } from "@/lib/media/player";
 import type { MediaPlayer } from "@/lib/schemas";
 import { type StreamingSettings, useSettingsStore } from "@/stores/settings";
@@ -37,14 +38,19 @@ export default function PlaybackPage() {
     const updateStreaming = (updates: Partial<StreamingSettings>) => set("streaming", { ...streaming, ...updates });
 
     return (
-        <SettingsPage title="Playback" description="Choose your player and what happens when you press Play">
+        <SettingsPage title="Playback" info="Choose your player and what happens when you press Play.">
             <SettingsSection title="Player">
                 <SettingsRow
                     className="max-sm:flex-col max-sm:items-stretch"
                     htmlFor="media-player"
                     label="Open videos in"
                     description="Other players must be installed on this device">
-                    <Select value={mediaPlayer} onValueChange={(value) => set("mediaPlayer", value as MediaPlayer)}>
+                    <Select
+                        value={mediaPlayer}
+                        onValueChange={(value) => {
+                            haptic("tick");
+                            set("mediaPlayer", value as MediaPlayer);
+                        }}>
                         <SelectTrigger id="media-player" className="max-sm:w-full">
                             <SelectValue>
                                 <PlayerIcon player={mediaPlayer} />
@@ -89,7 +95,13 @@ export default function PlaybackPage() {
             <SettingsSection
                 title="Quality"
                 description="Play picks the best source within these limits. The bars run from 360p to 4K.">
-                <QualityPicker streaming={streaming} onChange={updateStreaming} />
+                <QualityPicker
+                    streaming={streaming}
+                    onChange={(updates) => {
+                        haptic("tick");
+                        updateStreaming(updates);
+                    }}
+                />
             </SettingsSection>
 
             <SettingsSection title="When you press Play">

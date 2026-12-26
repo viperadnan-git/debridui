@@ -15,7 +15,7 @@ export const backupSections = {
         settings: z.unknown().transform((value) => pickValid(preferenceSettingsSchema, value)),
     }),
     addons: z.array(addonSchema).max(500, "Too many addons"),
-    accounts: z.array(createAccountSchema).max(100, "Too many accounts"),
+    accounts: z.array(createAccountSchema).max(100, "Too many debrids"),
     integrations: serverSettingsSchema,
 };
 

@@ -89,7 +89,7 @@ export async function removeUserAccount(accountId: string) {
         redirect("/login");
     }
 
-    const validatedId = z.string().min(1, "Account ID is required").parse(accountId);
+    const validatedId = z.string().min(1, "Debrid ID is required").parse(accountId);
 
     const result = await db
         .delete(userAccounts)
@@ -97,7 +97,7 @@ export async function removeUserAccount(accountId: string) {
         .returning({ id: userAccounts.id });
 
     if (result.length === 0) {
-        throw new Error("Account not found or unauthorized");
+        throw new Error("Debrid not found or unauthorized");
     }
 
     revalidatePath("/", "layout");

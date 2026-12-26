@@ -4,7 +4,7 @@ const capabilities = [
     {
         num: "01",
         title: "Manage",
-        desc: "Multi-account file management with tree view, batch operations, and drag & drop uploads.",
+        desc: "Multi-debrid file management with tree view, batch operations, and drag & drop uploads.",
     },
     { num: "02", title: "Discover", desc: "Stremio addons, cross-source search with ratings and trailers." },
     { num: "03", title: "Stream", desc: "Play to VLC, Kodi, MPV, and 6 more players. Track progress across devices." },

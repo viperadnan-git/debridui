@@ -4,13 +4,13 @@ import {
     CaretRightIcon,
     CircleHalfIcon,
     DatabaseIcon,
+    HardDrivesIcon,
     type Icon as PhosphorIcon,
     PlayIcon,
     PuzzlePieceIcon,
     QuestionIcon,
     SignOutIcon,
     TagIcon,
-    UsersIcon,
 } from "@phosphor-icons/react";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
@@ -19,14 +19,13 @@ import { useTheme } from "next-themes";
 import { type ReactNode, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ServiceIcon } from "@/features/accounts/components/service-icon";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { useUserAddons } from "@/features/addons/hooks/use-addons";
 import { useAuth } from "@/features/auth/components/auth-provider";
-import type { AccountType } from "@/lib/schemas";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { cn, formatAccountType, getInitials } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
+import { AccountPicker } from "./account-picker";
 
 // Injected at build time via next.config.ts; falls back to now in dev
 const BUILD_DATE = new Date(process.env.NEXT_PUBLIC_BUILD_TIME || Date.now());
@@ -39,8 +38,9 @@ const ROW =
 
 export function SettingsMenu() {
     const pathname = usePathname();
+    const isMobile = useIsMobile();
     const { theme } = useTheme();
-    const { session, userAccounts, currentAccount, switchAccount, logout, isLoggingOut } = useAuth();
+    const { session, currentAccount, logout, isLoggingOut } = useAuth();
     const { data: addons } = useUserAddons();
     const mediaPlayer = useSettingsStore((s) => s.settings.mediaPlayer);
     const players = useSettingsStore((s) => s.getPresets)("mediaPlayer");
@@ -52,40 +52,6 @@ export function SettingsMenu() {
     return (
         <nav aria-label="Settings" className="space-y-5 md:space-y-4">
             <h1 className="text-2xl font-bold md:px-3 md:text-lg">Settings</h1>
-
-            {/* The sidebar switches accounts on wider screens */}
-            <section className="space-y-2 md:hidden">
-                <h2 id="debrid-accounts" className="text-sm text-muted-foreground">
-                    Debrid account
-                </h2>
-                <div className={GROUP}>
-                    <RadioGroup
-                        aria-labelledby="debrid-accounts"
-                        value={currentAccount?.id}
-                        onValueChange={switchAccount}
-                        className="gap-0">
-                        {userAccounts.map((account) => (
-                            <Item
-                                key={account.id}
-                                className={cn(ROW, "cursor-pointer")}
-                                render={
-                                    <label htmlFor={`account-${account.id}`}>
-                                        <ItemMedia className="translate-y-0! self-center! size-5">
-                                            <ServiceIcon type={account.type as AccountType} className="size-5" />
-                                        </ItemMedia>
-                                        <ItemContent className="min-w-0 gap-0">
-                                            <ItemTitle>{account.name}</ItemTitle>
-                                            <ItemDescription>{formatAccountType(account.type)}</ItemDescription>
-                                        </ItemContent>
-                                        <RadioGroupItem id={`account-${account.id}`} value={account.id} />
-                                    </label>
-                                }
-                            />
-                        ))}
-                    </RadioGroup>
-                    <MenuLink href="/accounts" icon={UsersIcon} label="Manage debrid accounts" />
-                </div>
-            </section>
 
             <div className={GROUP}>
                 <Item
@@ -100,7 +66,7 @@ export function SettingsMenu() {
                             </Avatar>
                             <ItemContent className="min-w-0 gap-0">
                                 <ItemTitle>{name}</ItemTitle>
-                                <ItemDescription>Profile and security</ItemDescription>
+                                <ItemDescription>Profile & security</ItemDescription>
                             </ItemContent>
                             <CaretRightIcon weight="bold" className="size-4 shrink-0 text-muted-foreground md:hidden" />
                         </Link>
@@ -108,14 +74,16 @@ export function SettingsMenu() {
                 />
             </div>
 
+            <AccountPicker />
+
             <div className={GROUP}>
                 <MenuLink
                     href="/settings/playback"
                     icon={PlayIcon}
                     label="Playback"
                     value={players?.find((player) => player.value === mediaPlayer)?.label}
-                    // Playback is what wider screens open first
-                    active={pathname === "/settings" || undefined}
+                    // Wider screens open Playback here; phones show only this menu
+                    active={!isMobile && pathname === "/settings"}
                 />
                 <MenuLink
                     href="/settings/appearance"
@@ -123,9 +91,14 @@ export function SettingsMenu() {
                     label="Appearance"
                     value={<span className="capitalize">{theme}</span>}
                 />
-                <MenuLink href="/accounts" icon={UsersIcon} label="Debrid accounts" className="max-md:hidden" />
                 <MenuLink
-                    href="/addons"
+                    href="/settings/debrid"
+                    icon={HardDrivesIcon}
+                    label="Debrid"
+                    value={currentAccount && formatAccountType(currentAccount.type)}
+                />
+                <MenuLink
+                    href="/settings/addons"
                     icon={PuzzlePieceIcon}
                     label="Addons"
                     value={addons?.filter((addon) => addon.enabled).length}
@@ -136,7 +109,7 @@ export function SettingsMenu() {
                     label="TMDB"
                     value={hasTmdbKey ? "Key added" : "Not set up"}
                 />
-                <MenuLink href="/settings/data" icon={DatabaseIcon} label="Data and backup" />
+                <MenuLink href="/settings/data" icon={DatabaseIcon} label="Data & backup" />
             </div>
 
             <div className={GROUP}>
@@ -152,7 +125,7 @@ export function SettingsMenu() {
                 />
             </div>
 
-            <p className="text-xs text-muted-foreground md:px-3" title={BUILD_DATE.toLocaleString()}>
+            <p className="text-xs text-muted-foreground max-md:text-center md:px-3" title={BUILD_DATE.toLocaleString()}>
                 App updated {formatDistanceToNow(BUILD_DATE, { addSuffix: true })}
             </p>
 
@@ -175,20 +148,19 @@ function MenuLink({
     label,
     value,
     active,
-    className,
 }: {
     href: string;
     icon: PhosphorIcon;
     label: string;
     value?: ReactNode;
     active?: boolean;
-    className?: string;
 }) {
-    const isCurrent = usePathname() === href || active;
+    const pathname = usePathname();
+    const isCurrent = pathname === href || pathname.startsWith(`${href}/`) || active;
 
     return (
         <Item
-            className={cn(ROW, className)}
+            className={ROW}
             render={
                 <Link href={href} aria-current={isCurrent ? "page" : undefined}>
                     <Icon className="size-5 shrink-0 text-muted-foreground md:size-4" />

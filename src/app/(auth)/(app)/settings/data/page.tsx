@@ -11,6 +11,7 @@ import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useClearPlaybackHistory } from "@/features/media/hooks/use-playback-history";
 import { useClearSearchHistory } from "@/features/search/hooks/use-search-history";
 import { useBackup } from "@/features/settings/hooks/use-backup";
+import { haptic } from "@/lib/haptics";
 import { queryClient } from "@/lib/query-client";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
@@ -43,11 +44,9 @@ export default function DataPage() {
     const linkMaxAgePresets = useSettingsStore((s) => s.getPresets)("downloadLinkMaxAge") ?? [];
 
     return (
-        <SettingsPage title="Data and backup" description="Back up your setup, or clear what DebridUI has saved">
+        <SettingsPage title="Data & backup" info="Back up your setup, or clear what DebridUI has saved.">
             <SettingsSection title="Backup">
-                <SettingsRow
-                    label="Export a backup"
-                    description="Your preferences, addons and debrid accounts in one file">
+                <SettingsRow label="Export a backup" description="Your preferences, addons and debrids in one file">
                     <Button size="sm" onClick={exportBackup} disabled={isExporting}>
                         {isExporting && <Spinner />}
                         Export
@@ -89,7 +88,7 @@ export default function DataPage() {
 
             <SettingsSection
                 title="Cache"
-                description="Saved on this device to make pages open faster. Clearing it deletes nothing from your accounts.">
+                description="Saved on this device to make pages open faster. Clearing it deletes nothing from your debrids.">
                 <SettingsRow
                     htmlFor="download-link-max-age"
                     label="Keep download links for"
@@ -97,7 +96,10 @@ export default function DataPage() {
                     <Select
                         items={linkMaxAgePresets.map(({ value, label }) => ({ value: String(value), label }))}
                         value={String(linkMaxAge)}
-                        onValueChange={(value) => set("downloadLinkMaxAge", Number(value))}>
+                        onValueChange={(value) => {
+                            haptic("tick");
+                            set("downloadLinkMaxAge", Number(value));
+                        }}>
                         <SelectTrigger id="download-link-max-age">
                             <SelectValue />
                         </SelectTrigger>
@@ -112,7 +114,7 @@ export default function DataPage() {
                         </SelectContent>
                     </Select>
                 </SettingsRow>
-                <SettingsRow label="Download links" description="For the debrid account in use">
+                <SettingsRow label="Download links" description="For the debrid in use">
                     <Button size="sm" onClick={() => clearCache([currentAccount.id, "getDownloadLink"])}>
                         Clear
                     </Button>

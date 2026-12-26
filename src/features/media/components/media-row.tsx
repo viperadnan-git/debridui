@@ -6,10 +6,10 @@ import { Alert, AlertTitle } from "@/components/ui/alert";
 
 interface MediaRowProps {
     title: string;
-    /** Quiet context at the end of the heading, such as the addon a catalog comes from */
+    /** Quiet context at the end of the heading, in place of the `type` */
     note?: string;
-    /** Adds the film or series icon before the note */
-    noteType?: "movie" | "show";
+    /** Marked with an icon at the end of the heading, as rows of films and series often share a title */
+    type?: "movie" | "show";
     href?: string;
     action?: ReactNode;
     isLoading?: boolean;
@@ -20,9 +20,9 @@ interface MediaRowProps {
     children: ReactNode;
 }
 
-export function MediaRow({ title, note, noteType, href, action, isLoading, error, skeleton, children }: MediaRowProps) {
-    const NoteIcon = noteType === "movie" ? FilmSlateIcon : TelevisionSimpleIcon;
-    const kind = noteType && (noteType === "movie" ? "films" : "series");
+export function MediaRow({ title, note, type, href, action, isLoading, error, skeleton, children }: MediaRowProps) {
+    const TypeIcon = type === "movie" ? FilmSlateIcon : TelevisionSimpleIcon;
+    const kind = type && (type === "movie" ? "Films" : "Series");
     const heading = (
         <h2 className="text-lg leading-tight font-semibold sm:text-xl">
             {title}
@@ -47,11 +47,11 @@ export function MediaRow({ title, note, noteType, href, action, isLoading, error
                 ) : (
                     heading
                 )}
-                {note && (
-                    <p className="flex max-w-1/2 shrink-0 items-center gap-1 text-xs text-muted-foreground">
-                        {noteType && <NoteIcon className="size-3.5 shrink-0" aria-hidden />}
-                        <span className="truncate">{note}</span>
-                    </p>
+                {note ? (
+                    <p className="shrink-0 text-xs text-muted-foreground">{note}</p>
+                ) : (
+                    // The heading already reads it out
+                    type && <TypeIcon weight="fill" aria-hidden className="size-4 shrink-0 text-muted-foreground/60" />
                 )}
                 {action}
             </div>

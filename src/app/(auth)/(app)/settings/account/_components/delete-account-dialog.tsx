@@ -60,7 +60,7 @@ export function DeleteAccountDialog({ disabled }: { disabled: boolean }) {
                 <DialogHeader>
                     <DialogTitle>Delete account</DialogTitle>
                     <DialogDescription>
-                        Your profile, addons, debrid accounts and history are deleted for good. This can't be undone.
+                        Your profile, addons, debrids and history are deleted for good. This can't be undone.
                     </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleDelete} className="space-y-4">

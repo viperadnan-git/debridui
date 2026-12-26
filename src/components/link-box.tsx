@@ -13,7 +13,7 @@ interface LinkBoxProps extends Omit<ComponentProps<typeof InputGroupTextarea>, "
     submitLabel: string;
     canSubmit: boolean;
     isSubmitting: boolean;
-    /** More actions, before Paste */
+    /** More actions, before the submit button */
     children?: ReactNode;
 }
 
@@ -41,7 +41,6 @@ export function LinkBox({
                 {...props}
             />
             <InputGroupAddon align="block-end" className="gap-1 px-2 pb-2">
-                {children}
                 {value.trim() ? (
                     <InputGroupButton size="sm" onClick={() => onChange("")} disabled={disabled}>
                         <XIcon weight="bold" />
@@ -53,15 +52,18 @@ export function LinkBox({
                         Paste
                     </InputGroupButton>
                 )}
-                <InputGroupButton
-                    size="sm"
-                    variant="default"
-                    onClick={onSubmit}
-                    disabled={disabled || !canSubmit}
-                    className="ml-auto px-4">
-                    {isSubmitting && <Spinner />}
-                    {submitLabel}
-                </InputGroupButton>
+                <div className="ml-auto flex items-center gap-1">
+                    {children}
+                    <InputGroupButton
+                        size="sm"
+                        variant="default"
+                        onClick={onSubmit}
+                        disabled={disabled || !canSubmit}
+                        className="px-4">
+                        {isSubmitting && <Spinner />}
+                        {submitLabel}
+                    </InputGroupButton>
+                </div>
             </InputGroupAddon>
         </InputGroup>
     );

@@ -25,7 +25,7 @@ export function ServicePicker({ value, onChange, disabled, name }: ServicePicker
             value={value ?? ""}
             onValueChange={(type) => onChange(type as AccountType)}
             disabled={disabled}
-            className="grid-cols-2 gap-2">
+            className="gap-2 sm:grid-cols-2">
             {SERVICES.map((type) => (
                 <FieldLabel key={type} htmlFor={`${name}-${type}`} className="cursor-pointer *:data-[slot=field]:p-3">
                     <Field orientation="horizontal">

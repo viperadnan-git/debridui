@@ -38,7 +38,7 @@ export const TABS: Tab[] = [
     { label: "Files", href: "/files", icon: FolderIcon, solid: "fill" },
     { label: "Search", href: "/search", icon: MagnifyingGlassIcon, solid: "bold" },
     { label: "Links", href: "/links", icon: LinkIcon, solid: "bold" },
-    { label: "Settings", href: "/settings", icon: null, owns: ["/accounts", "/addons", "/help"] },
+    { label: "Settings", href: "/settings", icon: null, owns: ["/help"] },
 ];
 
 export const isTabActive = ({ href, owns = [] }: Tab, pathname: string) =>
@@ -157,25 +157,26 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
         // Focus is what highlights an item; the menu itself takes it when the finger leaves
         (item ?? itemUnderFinger.current?.closest<HTMLElement>("[role=menu]"))?.focus({ preventScroll: true });
         itemUnderFinger.current = item;
+        if (item) haptic("tick");
     };
 
     const chooseItem = (event: TouchEvent) => {
-        if (!itemUnderFinger.current) return;
+        if (!isOpen.current) return;
+        // Lifting the finger after a hold would still click: closing the menu and opening the page
         event.preventDefault();
-        itemUnderFinger.current.click();
+        itemUnderFinger.current?.click();
         itemUnderFinger.current = null;
     };
 
     return (
         <ContextMenu
             onOpenChange={(open) => {
+                // Android opens it twice, from the hold timer and from its own contextmenu event
+                if (open && !isOpen.current) haptic("hold");
                 isOpen.current = open;
-                if (open) haptic("hold");
             }}>
-            {/* Lifting the finger after a hold still clicks the link */}
             <ContextMenuTrigger
                 ref={tab}
-                onClickCapture={(event) => isOpen.current && event.preventDefault()}
                 onTouchMove={trackFinger}
                 onTouchEnd={chooseItem}
                 onTouchCancel={() => {
@@ -198,8 +199,14 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
                 collisionAvoidance={{ side: "flip" }}
                 className="max-w-(--available-width) min-w-56">
                 <ContextMenuGroup>
-                    <ContextMenuLabel>Debrid account</ContextMenuLabel>
-                    <ContextMenuRadioGroup value={currentAccount?.id} onValueChange={switchAccount}>
+                    <ContextMenuLabel>Debrid</ContextMenuLabel>
+                    <ContextMenuRadioGroup
+                        value={currentAccount?.id}
+                        onValueChange={(id, { event }) => {
+                            // Sliding already ticked on the way to the item; its click is made by chooseItem
+                            if (event.isTrusted && id !== currentAccount?.id) haptic("tick");
+                            switchAccount(id);
+                        }}>
                         {userAccounts.map((account) => (
                             <ContextMenuRadioItem
                                 closeOnClick

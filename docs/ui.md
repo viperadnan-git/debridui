@@ -80,8 +80,8 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 ## Pages and navigation
 
 - `src/app/(auth)/(app)/layout.tsx` gives every page its padding (`p-4`). Add only desktop padding (`lg:px-6`); `px-4` on a page doubles it.
-- One `h1` per page, usually through `PageHeader`; `SettingsPage` includes it. Section headings are `SectionDivider`.
-- Phones: `bottom-tab-bar.tsx`. Holding the Settings tab switches debrid account: slide to one and let go, or let go and tap. Tapping Search again focuses the field.
+- One `h1` per page, usually through `PageHeader`; `SettingsPage` includes it. It has no subtitle: `info` puts a sentence on what the page is for behind a button beside the title. Anything needed to use the page goes on the page. Content starts 12px under it, 16px from `md`. Section headings are `SectionDivider`.
+- Phones: `bottom-tab-bar.tsx`. Holding the Settings tab switches debrid: slide to one and let go, or let go and tap. Tapping Search again focuses the field.
 - From `md`: `app-sidebar.tsx` is shadcn's `Sidebar`, with the same destinations (`TABS`).
 - Phones have no header; Home shows the logo over its hero. `mobile-chrome.tsx` puts a back button on every page that isn't a tab, so pages must not add their own. It shares the first line of the `PageHeader` title, which makes room with `--title-inset`, and stays on screen while scrolling.
 - From `md` the app header is transparent over artwork and solid on scroll. Artwork pulls itself up by `--page-top` and `--header-h`, set in the app layout.
@@ -91,7 +91,7 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 ## Artwork, rows and lists
 
 - Rows of titles use `MediaSection`, or `MediaRow` for custom cards. Other rows use `ScrollCarousel` with `ScrollCarouselItem`. It scrolls natively and builds 20 items at a time, so rows of 100 stay smooth. Don't put a carousel library back.
-- Home shows every addon catalog first, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them. A row's source sits at the end of its heading, after a film or series icon (`note`, `noteType`).
+- Home shows every addon catalog first, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them. A heading ends with a faint film or series icon (`type`), without the addon's name.
 - A Trakt row's heading links to the whole list at `/discover/<id>`. Lists are defined once in `src/features/media/utils/lists.ts`, and drawn by `MediaGrid`, which asks for more as the end comes near.
 - `Rating` shows the IMDb score where the data has one, and the star score otherwise. Don't fetch ratings per title for lists.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
@@ -137,8 +137,11 @@ Outfit for headings (`h1` to `h3` and component titles, `font-heading`), Instrum
 
 - Each group is a route under `src/app/(auth)/(app)/settings/`, listed in `settings-menu.tsx`. Phones show the menu, then the page; from `md` they sit side by side.
 - Build pages from `SettingsPage`, `SettingsSection` and `SettingsRow`, saved as soon as they change.
+- Pages are 48rem wide, so controls stay near their labels. Lists with a lot to show pass `wide`.
 - Say what a setting does, and show its current value in the menu.
 - Anything that cannot be undone asks first with `ConfirmDialog`.
+- A connected debrid account is called a debrid everywhere people can read it; "account" means the DebridUI login, and "debrid service" the company, such as TorBox. So `debrid/` is not `account/` (profile and security). Code, the database and backup files keep the name `accounts`. Each debrid is an `AccountCard`, the one in use first and full width. Its paid plan is the large text, in `brand-text`, with the expiry date and time left on one line under it. Where a debrid is switched, in the sidebar and the settings menu, `PremiumMark` puts a crown beside a paid one.
+- Each addon is a card, dragged by its handle to reorder (`@dnd-kit/react`); sources and catalogs follow that order. What an addon adds to Home is called a catalog.
 
 ## Loading
 
@@ -157,18 +160,19 @@ Content replaces its skeleton without moving anything.
 
 `haptic()` in `src/lib/haptics.ts`, never `navigator.vibrate`: it follows the Haptic feedback setting. It works on Android; iPhones have no vibration API for websites.
 
-| Kind     | When                       | Played by                                              |
-| -------- | -------------------------- | ------------------------------------------------------ |
-| `toggle` | A switch flips             | `src/components/haptics.tsx`, for every `Switch`       |
-| `hold`   | Press and hold took effect | `useTouchSelect`, the account menu on the Settings tab |
+| Kind   | When                       | Played by                                                                                      |
+| ------ | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `tick` | A switch flips             | `src/components/haptics.tsx`, for every `Switch`                                               |
+| `tick` | A choice changes           | Pickers in settings; the debrid menu on the Settings tab, for each account slid onto or tapped |
+| `hold` | Press and hold took effect | `useTouchSelect`, the debrid menu on the Settings tab, grabbing an addon                       |
 
-- Only these two, where phones themselves vibrate. Never for tabs, buttons, links, checkboxes, menus, toasts or scrolling.
+- Only these two, where phones themselves vibrate. Never for tabs, buttons, links, checkboxes, other menus, toasts or scrolling.
 - Background: [Apple](https://developer.apple.com/design/human-interface-guidelines/playing-haptics), [Android](https://developer.android.com/develop/ui/views/haptics/haptics-principles).
 
 ## Performance
 
 - No new `backdrop-blur` or `filter: blur` on anything that scrolls.
 - [`content-visibility: auto`](https://web.dev/articles/content-visibility) on long lists, with a fixed shape or `contain-intrinsic-size` so heights stay right.
-- Rows on Home sit in `HomeRow` and wait for `useInView` before asking for data.
+- Rows on Home sit in `CatalogRow` and wait for `useInView` before asking for data.
 - Images load lazily, except the first ones on screen. Trakt and TMDB images are `unoptimized`.
 - Load heavy, rarely opened parts with `next/dynamic`.

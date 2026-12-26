@@ -10,7 +10,7 @@ export default function AccountPage() {
     const { data: session } = authClient.useSession();
 
     return (
-        <SettingsPage title="Profile and security" description="Manage your profile, sign-in and active sessions">
+        <SettingsPage title="Profile & security" info="Manage your profile, sign-in and active sessions.">
             <ProfileSection session={session} />
             <SecuritySection />
             <SessionsSection currentToken={session?.session.token} />

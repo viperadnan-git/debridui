@@ -3,7 +3,7 @@ import { type ReactNode, type RefCallback, useCallback } from "react";
 /** Real row heights by row, so Back returns to the same spot instead of adding up estimates */
 const heights = new Map<string, number>();
 
-interface HomeRowProps {
+interface CatalogRowProps {
     id: string;
     ref: RefCallback<HTMLDivElement>;
     children: ReactNode;
@@ -13,7 +13,7 @@ interface HomeRowProps {
  * Skips drawing a row until it is near the screen; pair it with `useInView` so its data waits too.
  * The padding covers the row's bleed, which `content-visibility` would cut off.
  */
-export function HomeRow({ id, ref, children }: HomeRowProps) {
+export function CatalogRow({ id, ref, children }: CatalogRowProps) {
     const measuredRef = useCallback(
         (el: HTMLDivElement | null) => {
             if (!el) return;

@@ -10,17 +10,47 @@ export const ROW_DIVIDER = "rounded-none border-0 border-t border-border/40 firs
 
 export function SettingsPage({
     title,
-    description,
+    info,
+    actions,
+    wide,
     children,
 }: {
     title: string;
-    description: string;
+    info: string;
+    actions?: ReactNode;
+    /** For content that fills the width; plain settings stay narrow, so controls sit near their labels */
+    wide?: boolean;
     children: ReactNode;
 }) {
     return (
-        <div className="space-y-8 max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-6 max-md:duration-200">
-            <PageHeader title={title} description={description} />
-            {children}
+        <div
+            className={cn(
+                "space-y-3 max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-6 max-md:duration-200 md:space-y-4",
+                !wide && "max-w-3xl"
+            )}>
+            <PageHeader title={title} info={info} actions={actions} />
+            <div className="space-y-8">{children}</div>
+        </div>
+    );
+}
+
+/** For sections whose items are cards of their own; `SettingsSection` includes it */
+export function SettingsHeading({
+    title,
+    description,
+    action,
+}: {
+    title: string;
+    description?: ReactNode;
+    action?: ReactNode;
+}) {
+    return (
+        <div className="flex min-h-8 items-end justify-between gap-4">
+            <div className="space-y-1">
+                <h2 className="font-semibold">{title}</h2>
+                {description && <p className="text-sm text-pretty text-muted-foreground">{description}</p>}
+            </div>
+            {action}
         </div>
     );
 }
@@ -38,15 +68,7 @@ export function SettingsSection({
 }) {
     return (
         <section className="space-y-3">
-            {title && (
-                <div className="flex min-h-8 items-end justify-between gap-4">
-                    <div className="space-y-1">
-                        <h2 className="font-semibold">{title}</h2>
-                        {description && <p className="text-sm text-pretty text-muted-foreground">{description}</p>}
-                    </div>
-                    {action}
-                </div>
-            )}
+            {title && <SettingsHeading title={title} description={description} action={action} />}
             <Card className="gap-0 py-0">{children}</Card>
         </section>
     );

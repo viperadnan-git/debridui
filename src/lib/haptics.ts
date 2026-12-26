@@ -2,8 +2,8 @@ import { useSettingsStore } from "@/stores/settings";
 
 /** Milliseconds. Only what phones themselves vibrate for; below about 10 many motors do not move. */
 const PATTERNS = {
-    /** A switch flipped */
-    toggle: 10,
+    /** A switch flipped or a choice changed */
+    tick: 10,
     /** Press and hold took effect */
     hold: 20,
 };

@@ -40,6 +40,9 @@
     "dependencies": {
         "@base-ui/react": "^1.10.0",
         "@bprogress/next": "^3.2.12",
+        "@dnd-kit/abstract": "^0.5.4",
+        "@dnd-kit/dom": "^0.5.4",
+        "@dnd-kit/react": "^0.5.4",
         "@hookform/resolvers": "^7.0.29",
         "@phosphor-icons/react": "^2.1.10",
         "@tanstack/react-query": "^5.108.10",

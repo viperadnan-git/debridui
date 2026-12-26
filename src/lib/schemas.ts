@@ -24,12 +24,12 @@ export enum MediaPlayer {
 
 // Account schemas (base → inherited)
 export const accountSchema = z.object({
-    type: z.enum(AccountType, { error: "Invalid account type" }),
+    type: z.enum(AccountType, { error: "Invalid debrid service" }),
     apiKey: z.string().trim().min(1, "API key is required"),
 });
 
 export const createAccountSchema = accountSchema.extend({
-    name: z.string().trim().min(1, "Account name is required"),
+    name: z.string().trim().min(1, "Debrid name is required"),
 });
 
 export const fullAccountSchema = accountSchema.extend({

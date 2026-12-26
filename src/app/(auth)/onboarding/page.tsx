@@ -26,8 +26,8 @@ export default function OnboardingPage() {
                         </div>
                         <span className="sr-only">DebridUI</span>
                     </Link>
-                    <h1 className="text-xl font-bold">Setup Your Account</h1>
-                    <p className="text-sm text-muted-foreground text-center">Pick your debrid service to get started</p>
+                    <h1 className="text-xl font-bold">Connect your debrid</h1>
+                    <p className="text-sm text-muted-foreground text-center">Pick your service to get started</p>
                 </div>
                 <AddAccountForm />
 

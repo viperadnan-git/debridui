@@ -23,7 +23,7 @@
 
 ## Overview
 
-DebridUI puts everything you do with a debrid account in one place. Connect one or more accounts, browse and manage your files, find something to watch through Trakt and Stremio-compatible addons, and hand the stream to your media player.
+DebridUI puts everything you do with your debrid in one place. Connect one or more debrids, browse and manage your files, find something to watch through Trakt and Stremio-compatible addons, and hand the stream to your media player.
 
 You can use the [hosted instance](https://debridui.viperadnan.com) or [run your own](#quick-start).
 
@@ -35,20 +35,20 @@ You can use the [hosted instance](https://debridui.viperadnan.com) or [run your 
 
 ## Features
 
-- **One explorer for every account.** Browse, search, sort, and preview files across all your debrid accounts, with batch download, delete, and copy-links.
+- **One explorer for every debrid.** Browse, search, sort, and preview files across all your debrids, with batch download, delete, and copy-links.
 - **Add anything.** Magnets, hashes, `.torrent` files, and hoster links, with a cache check before you commit.
 - **A catalogue to browse.** Trending movies and shows from Trakt, with cast, ratings, trailers, seasons, and episodes.
 - **Stremio addons.** Install Stremio-compatible addons for extra catalogues and stream sources.
 - **Search from anywhere.** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd> searches your files, the catalogue, and addon sources at once.
 - **Plays in your player.** Streams open in the media player you choose, or in the browser. Auto playback picks the best cached source for your quality profile.
 - **Resume on any device.** Watch progress is saved to your account.
-- **Portable setup.** Back up preferences, addons, and accounts to a file and restore them on another instance.
+- **Portable setup.** Back up preferences, addons, and debrids to a file and restore them on another instance.
 
 Works on phone, tablet, and desktop, in light and dark themes.
 
 ## Quick start
 
-You need [Bun](https://bun.sh), Node.js 20.9 or later, a PostgreSQL database, and an account with a supported debrid provider.
+You need [Bun](https://bun.sh), Node.js 20.9 or later, a PostgreSQL database, and an account with a supported debrid service.
 
 ```bash
 git clone https://github.com/viperadnan-git/debridui

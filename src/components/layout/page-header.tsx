@@ -1,18 +1,21 @@
-import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
+import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
     /** Phones have their own (`mobile-chrome.tsx`) */
     back?: { label?: string; onClick: () => void };
     /** A string, or a `Skeleton` 40px high while it loads */
     title: ReactNode;
-    description?: ReactNode;
+    /** What the page is for, in a sentence or two, behind an info button beside the title */
+    info?: string;
     /** Buttons of size `lg` or `icon-lg`, level with the first line of the title */
     actions?: ReactNode;
 }
 
-export function PageHeader({ back, title, description, actions }: PageHeaderProps) {
+export function PageHeader({ back, title, info, actions }: PageHeaderProps) {
     return (
         <header>
             {back && (
@@ -27,20 +30,31 @@ export function PageHeader({ back, title, description, actions }: PageHeaderProp
             )}
 
             <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0 space-y-1 sm:space-y-2">
-                    {/* Clears the phone back button, set in the app layout */}
-                    <div className="pl-(--title-inset)">
-                        {typeof title === "string" ? (
-                            // Padding makes the first line 40px at every size, the height of the actions
-                            <h1 className="py-1 text-2xl font-semibold tracking-tight text-balance wrap-anywhere sm:py-0.5 sm:text-3xl lg:py-0 lg:text-4xl">
-                                {title}
-                            </h1>
-                        ) : (
-                            title
-                        )}
-                    </div>
-                    {description && (
-                        <div className="max-w-prose text-sm text-pretty text-muted-foreground">{description}</div>
+                {/* Clears the phone back button, set in the app layout */}
+                <div className="flex min-w-0 items-start gap-1 pl-(--title-inset)">
+                    {typeof title === "string" ? (
+                        // Padding makes the first line 40px at every size, the height of the actions
+                        <h1 className="py-1 text-2xl font-semibold tracking-tight text-balance wrap-anywhere sm:py-0.5 sm:text-3xl lg:py-0 lg:text-4xl">
+                            {title}
+                        </h1>
+                    ) : (
+                        title
+                    )}
+                    {info && (
+                        <Popover>
+                            <PopoverTrigger
+                                openOnHover
+                                aria-label="About this page"
+                                className={cn(
+                                    buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                                    "relative my-1 text-muted-foreground after:absolute after:-inset-1.5"
+                                )}>
+                                <InfoIcon weight="fill" className="size-5" />
+                            </PopoverTrigger>
+                            <PopoverContent align="start" aria-label="About this page">
+                                <PopoverDescription className="text-pretty">{info}</PopoverDescription>
+                            </PopoverContent>
+                        </Popover>
                     )}
                 </div>
                 {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

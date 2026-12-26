@@ -10,8 +10,10 @@ const nextConfig: NextConfig = {
         NEXT_PUBLIC_BUILD_TIME: new Date().toISOString(),
     },
     async redirects() {
-        // Friendly aliases for the canonical /movies and /shows slug routes (307, temporary).
+        // /accounts (now debrid) and /addons moved into settings; the rest are friendly aliases for the canonical /movies and /shows slug routes (307, temporary).
         return [
+            { source: "/accounts/:path*", destination: "/settings/debrid/:path*", permanent: false },
+            { source: "/addons", destination: "/settings/addons", permanent: false },
             { source: "/movie/:slug", destination: "/movies/:slug", permanent: false },
             { source: "/film/:slug", destination: "/movies/:slug", permanent: false },
             { source: "/show/:slug", destination: "/shows/:slug", permanent: false },

@@ -32,9 +32,9 @@ export function useAddUserAccount() {
             return { account, user };
         },
         {
-            loading: "Adding account...",
-            success: ({ user }) => `Added account: ${user.name} (${user.type})`,
-            error: "Failed to add account",
+            loading: "Adding debrid...",
+            success: ({ user }) => `Added debrid: ${user.name} (${user.type})`,
+            error: "Failed to add debrid",
         },
         {
             onSuccess: async ({ account, user }) => {
@@ -58,9 +58,9 @@ export function useRemoveUserAccount() {
     return useToastMutation(
         (accountId: string) => removeUserAccount(accountId),
         {
-            loading: "Removing account...",
-            success: "Account removed",
-            error: "Failed to remove account",
+            loading: "Removing debrid...",
+            success: "Debrid removed",
+            error: "Failed to remove debrid",
         },
         {
             onSuccess: async (_, accountId) => {
@@ -89,7 +89,7 @@ export function useDebridUserInfo(account: UserAccount | null) {
     return useQuery({
         queryKey: [accountId, "getUser"],
         queryFn: () => {
-            if (!account) throw new Error("No account provided");
+            if (!account) throw new Error("No debrid provided");
             return getDebridUserInfo(account);
         },
         enabled: !!accountId && !!accountType && !!accountApiKey,

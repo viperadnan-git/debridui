@@ -22,7 +22,7 @@ function TraktListPage({ list }: { list: TraktListId }) {
     const { data, isError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = useTraktListPages(list);
 
     return (
-        <div className="space-y-4 pb-12 sm:space-y-6 lg:space-y-8 lg:px-6">
+        <div className="space-y-3 pb-12 md:space-y-4 lg:px-6">
             <PageHeader back={{ onClick: () => router.back() }} title={title} />
             {(data || !isError) && <MediaGrid items={data} caption={caption} />}
             {isError ? (

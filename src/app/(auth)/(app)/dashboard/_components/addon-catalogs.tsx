@@ -8,25 +8,24 @@ import {
 } from "@/features/addons/hooks/use-addons";
 import { MediaSection } from "@/features/media/components/media-section";
 import { useInView } from "@/hooks/use-in-view";
-import { HomeRow } from "./home-row";
+import { CatalogRow } from "./catalog-row";
 
 function AddonCatalogRow({ catalog }: { catalog: AddonCatalogDef }) {
     const { ref, inView } = useInView<HTMLDivElement>();
     const { data, error } = useAddonCatalog(catalog, inView);
 
     return (
-        <HomeRow id={catalogSlug(catalog)} ref={ref}>
+        <CatalogRow id={catalogSlug(catalog)} ref={ref}>
             <MediaSection
                 title={catalog.name}
-                note={catalog.addonName}
-                noteType={catalog.type === "movie" ? "movie" : "show"}
+                type={catalog.type === "movie" ? "movie" : "show"}
                 href={`/discover/addon/${catalogSlug(catalog)}`}
                 items={data?.items}
                 // Also while off screen: the placeholder's height keeps later rows from loading early
                 isLoading={!data && !error}
                 error={error}
             />
-        </HomeRow>
+        </CatalogRow>
     );
 }
 

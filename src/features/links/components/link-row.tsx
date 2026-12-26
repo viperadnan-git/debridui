@@ -221,10 +221,14 @@ export function LinkRowSkeleton() {
     return (
         <Item size="xs" className={ROW}>
             <Skeleton className="size-4 rounded-sm mt-0.5 mobile-touch:hidden" />
-            <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5">
-                <Skeleton className="col-span-2 sm:col-span-1 h-4 w-3/4" />
-                <Skeleton className="col-start-1 h-3 w-40" />
-                <div className="row-start-2 col-start-2 sm:row-start-1 sm:row-span-2 flex gap-0.5">
+            <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                <div className="col-span-2 flex h-[1lh] items-center text-sm leading-snug sm:col-span-1">
+                    <Skeleton className="h-4 w-3/4" />
+                </div>
+                <div className="col-start-1 flex h-4.5 items-center">
+                    <Skeleton className="h-3 w-40" />
+                </div>
+                <div className="row-start-2 col-start-2 sm:row-start-1 sm:row-span-2 flex items-center gap-0.5 -my-1 -mr-1.5">
                     <Skeleton className="size-8 rounded-md" />
                     <Skeleton className="size-8 rounded-md" />
                     <Skeleton className="size-8 rounded-md" />

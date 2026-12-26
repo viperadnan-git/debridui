@@ -16,7 +16,7 @@ export function FeaturesSection() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-px bg-border/50">
                     {[
-                        { title: "Multi-account", desc: "Manage multiple debrid accounts from a single dashboard" },
+                        { title: "Multi-debrid", desc: "Manage multiple debrids from a single dashboard" },
                         { title: "Real-time tracking", desc: "Monitor downloads and transfers as they happen" },
                         { title: "Stremio addons", desc: "Browse and install Stremio-compatible content addons" },
                         {
@@ -41,7 +41,7 @@ export function FeaturesSection() {
                         },
                         {
                             title: "Cross-source search",
-                            desc: "Search across all connected accounts and addon sources at once",
+                            desc: "Search across all connected debrids and addon sources at once",
                         },
                     ].map((feature, i, arr) => (
                         <div

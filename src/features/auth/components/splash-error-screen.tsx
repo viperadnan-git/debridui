@@ -28,7 +28,7 @@ export function SplashErrorScreen({ title, description, error, onRetry, onDelete
                             variant="outline"
                             onClick={onDelete}
                             className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive">
-                            Remove account
+                            Remove debrid
                         </Button>
                     )}
                 </>

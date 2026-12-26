@@ -10,7 +10,7 @@ export default function LinksPage() {
         <Suspense fallback={null}>
             <LinksProvider>
                 <ExplorerPage>
-                    <PageHeader title="Links" description="Unlock and download files from supported hosters" />
+                    <PageHeader title="Links" info="Unlock and download files from supported hosters." />
                     <AddLinksForm />
                     <LinkList />
                 </ExplorerPage>

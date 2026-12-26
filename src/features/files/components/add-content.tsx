@@ -1,6 +1,6 @@
 "use client";
 
-import { FileArrowUpIcon, PaperclipIcon } from "@phosphor-icons/react";
+import { FileArrowUpIcon } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { type FileRejection, useDropzone } from "react-dropzone";
 import { toast } from "sonner";
@@ -162,9 +162,14 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
                         canSubmit={linkCount > 0}
                         isSubmitting={isAddingLinks}
                         disabled={isAddingLinks}>
-                        <InputGroupButton size="sm" onClick={openFilePicker} disabled={isBusy}>
-                            {isUploadingFiles ? <Spinner /> : <PaperclipIcon weight="bold" />}
-                            {isUploadingFiles ? "Uploading…" : "Upload .torrent"}
+                        <InputGroupButton
+                            size="sm"
+                            variant="outline"
+                            onClick={openFilePicker}
+                            disabled={isBusy}
+                            aria-label="Upload torrent files">
+                            {isUploadingFiles ? <Spinner /> : <FileArrowUpIcon />}
+                            Torrent
                         </InputGroupButton>
                     </LinkBox>
                 </section>

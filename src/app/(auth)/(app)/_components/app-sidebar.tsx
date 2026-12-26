@@ -27,6 +27,7 @@ import {
     SidebarMenuItem,
     SidebarProvider,
 } from "@/components/ui/sidebar";
+import { PremiumMark } from "@/features/accounts/components/premium-mark";
 import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import type { AccountType } from "@/lib/schemas";
@@ -48,7 +49,7 @@ export function AppSidebar() {
                 collapsible="none"
                 role="navigation"
                 aria-label="Main"
-                className="fixed inset-y-0 left-0 z-40 w-18 border-r border-border/50 px-3 py-4 max-md:hidden">
+                className="fixed inset-y-0 left-0 z-40 box-content h-auto w-12 border-r border-border/50 px-3 py-4 max-md:hidden">
                 <SidebarHeader className="p-0 pb-5">
                     <SidebarMenu>
                         <RailLink href="/dashboard" label="DebridUI">
@@ -120,7 +121,7 @@ function AccountMenu() {
     const { userAccounts, currentAccount, switchAccount } = useAuth();
     if (!currentAccount) return null;
 
-    const label = `${formatAccountType(currentAccount.type)}, switch account`;
+    const label = `${formatAccountType(currentAccount.type)}, switch debrid`;
 
     return (
         <SidebarMenuItem>
@@ -137,7 +138,7 @@ function AccountMenu() {
                 />
                 <DropdownMenuContent side="right" align="end" sideOffset={8} className="min-w-56">
                     <DropdownMenuGroup>
-                        <DropdownMenuLabel>Debrid accounts</DropdownMenuLabel>
+                        <DropdownMenuLabel>Debrid</DropdownMenuLabel>
                         <DropdownMenuRadioGroup value={currentAccount.id} onValueChange={switchAccount}>
                             {userAccounts.map((account) => (
                                 <DropdownMenuRadioItem
@@ -147,7 +148,10 @@ function AccountMenu() {
                                     className="gap-3">
                                     <ServiceIcon type={account.type as AccountType} className="size-5" />
                                     <span className="grid min-w-0">
-                                        <span className="truncate">{formatAccountType(account.type)}</span>
+                                        <span className="flex items-center gap-1.5">
+                                            <span className="truncate">{formatAccountType(account.type)}</span>
+                                            <PremiumMark account={account} />
+                                        </span>
                                         <span className="truncate text-xs text-muted-foreground">{account.name}</span>
                                     </span>
                                 </DropdownMenuRadioItem>
@@ -157,17 +161,17 @@ function AccountMenu() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                         render={
-                            <Link href="/accounts/add">
+                            <Link href="/settings/debrid/add">
                                 <PlusIcon weight="bold" />
-                                Add account
+                                Add debrid
                             </Link>
                         }
                     />
                     <DropdownMenuItem
                         render={
-                            <Link href="/accounts">
+                            <Link href="/settings/debrid">
                                 <GearSixIcon />
-                                Manage accounts
+                                Manage debrids
                             </Link>
                         }
                     />

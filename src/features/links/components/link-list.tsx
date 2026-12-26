@@ -87,7 +87,8 @@ export function LinkList() {
                 isRefreshing={isRefetching}>
                 {isLoading ? (
                     <div className="bg-card">
-                        {[1, 2, 3].map((i) => (
+                        {Array.from({ length: 10 }, (_, i) => (
+                            // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
                             <LinkRowSkeleton key={i} />
                         ))}
                     </div>

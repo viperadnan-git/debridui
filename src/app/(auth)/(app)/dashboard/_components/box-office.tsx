@@ -8,7 +8,7 @@ import { MediaRow } from "@/features/media/components/media-row";
 import { useTraktBoxOfficeMovies } from "@/features/media/hooks/use-trakt";
 import { useInView } from "@/hooks/use-in-view";
 import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
-import { HomeRow } from "./home-row";
+import { CatalogRow } from "./catalog-row";
 
 const dollars = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -23,11 +23,11 @@ export function BoxOffice() {
     const top = data?.[0]?.revenue ?? 0;
 
     return (
-        <HomeRow id="box-office" ref={ref}>
+        <CatalogRow id="box-office" ref={ref}>
             <MediaRow
                 title="Weekend box office"
                 note="US"
-                noteType="movie"
+                type="movie"
                 isLoading={!data && !error}
                 error={error}
                 skeleton={
@@ -73,6 +73,6 @@ export function BoxOffice() {
                     );
                 })}
             </MediaRow>
-        </HomeRow>
+        </CatalogRow>
     );
 }

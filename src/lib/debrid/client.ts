@@ -26,7 +26,7 @@ export function getClient({ type }: { type: AccountType | string }) {
         case AccountType.DEBRIDLINK:
             return DebridLinkClient;
         default:
-            throw new Error(`Unsupported account type: ${type}`);
+            throw new Error(`Unsupported debrid service: ${type}`);
     }
 }
 

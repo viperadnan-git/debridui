@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { useMediaQuery } from "@/hooks/use-mobile";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
 import { SettingsPage, SettingsRow, SettingsSection } from "../_components/settings-list";
@@ -41,11 +42,14 @@ export default function AppearancePage() {
     const canVibrate = useMediaQuery("(pointer: coarse)") && "vibrate" in navigator;
 
     return (
-        <SettingsPage title="Appearance" description="Choose how DebridUI looks on this device">
+        <SettingsPage title="Appearance" info="Choose how DebridUI looks on this device.">
             <RadioGroup
                 aria-label="Theme"
                 value={theme}
-                onValueChange={setTheme}
+                onValueChange={(value) => {
+                    haptic("tick");
+                    setTheme(value);
+                }}
                 className="grid-cols-3 gap-3 sm:gap-4">
                 {THEMES.map(({ value, label }) => (
                     <Label
@@ -68,7 +72,7 @@ export default function AppearancePage() {
                     <SettingsRow
                         htmlFor="haptics"
                         label="Haptic feedback"
-                        description="A short tick when you flip a switch, or press and hold">
+                        description="A short tick when you flip a switch, change a choice, or press and hold">
                         <Switch id="haptics" checked={haptics} onCheckedChange={(checked) => set("haptics", checked)} />
                     </SettingsRow>
                 </SettingsSection>

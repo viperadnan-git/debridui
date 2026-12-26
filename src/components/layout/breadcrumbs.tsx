@@ -33,13 +33,13 @@ const ROUTE_LABELS: Record<string, string> = {
     dashboard: "Dashboard",
     files: "Files",
     settings: "Settings",
-    accounts: "Accounts",
+    debrid: "Debrid",
     addons: "Addons",
     search: "Search",
     help: "Help",
     links: "Links",
     tmdb: "TMDB",
-    data: "Data and backup",
+    data: "Data & backup",
 };
 
 const formatSegment = (segment: string): string => {

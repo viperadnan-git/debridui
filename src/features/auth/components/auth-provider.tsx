@@ -193,8 +193,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     if (isUserError && currentAccount) {
         return (
             <SplashErrorScreen
-                title="Couldn't load your debrid account"
-                description="The provider didn't respond or rejected the request. Try again, or remove the account and add it back with a fresh API key."
+                title="Couldn't load your debrid"
+                description="The service didn't respond or rejected the request. Try again, or remove the debrid and add it back with a fresh API key."
                 error={userError}
                 onRetry={refetchUser}
                 onDelete={() => removeAccount(currentAccount.id)}

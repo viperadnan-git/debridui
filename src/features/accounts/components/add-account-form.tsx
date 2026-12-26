@@ -21,7 +21,7 @@ import { ServicePicker } from "./service-picker";
 /** AllDebrid is the only service that hands back a key without the user copying one. */
 const AUTHORIZES_IN_PLACE = AccountType.ALLDEBRID;
 
-export function AddAccountForm() {
+export function AddAccountForm({ onAdded }: { onAdded?: () => void }) {
     const addAccount = useAddUserAccount();
     const [isAuthorizing, setIsAuthorizing] = useState(false);
 
@@ -35,9 +35,14 @@ export function AddAccountForm() {
     const name = selected ? formatAccountType(selected) : "";
     const isBusy = addAccount.isPending || isAuthorizing;
 
-    // AuthProvider handles the redirect to /dashboard once an account exists
-    function onSubmit(values: z.infer<typeof accountSchema>) {
-        addAccount.mutate(values, { onSuccess: () => form.reset() });
+    // During onboarding, AuthProvider redirects to /dashboard once an account exists
+    function connect(values: z.infer<typeof accountSchema>) {
+        addAccount.mutate(values, {
+            onSuccess: () => {
+                form.reset();
+                onAdded?.();
+            },
+        });
     }
 
     async function authorize() {
@@ -52,7 +57,7 @@ export function AddAccountForm() {
                 return;
             }
 
-            addAccount.mutate({ type: AccountType.ALLDEBRID, apiKey }, { onSuccess: () => form.reset() });
+            connect({ type: AccountType.ALLDEBRID, apiKey });
         } catch (error) {
             handleError(error);
         } finally {
@@ -62,7 +67,7 @@ export function AddAccountForm() {
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
+            <form onSubmit={form.handleSubmit(connect)} className="flex flex-col gap-6">
                 <FormField
                     control={form.control}
                     name="type"

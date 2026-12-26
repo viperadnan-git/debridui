@@ -4,13 +4,13 @@ import {
     ClockCounterClockwiseIcon,
     DownloadSimpleIcon,
     FileIcon,
+    HardDrivesIcon,
     KeyIcon,
     LockIcon,
     PuzzlePieceIcon,
     ShieldCheckIcon,
     ShieldWarningIcon,
     SlidersHorizontalIcon,
-    UsersIcon,
 } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -74,10 +74,10 @@ const SECTIONS: Record<
         summary: ({ addons }) => (addons?.length ? plural(addons.length, "addon") : null),
     },
     accounts: {
-        label: "Debrid accounts",
-        icon: <UsersIcon />,
+        label: "Debrid",
+        icon: <HardDrivesIcon />,
         sensitive: true,
-        summary: ({ accounts }) => (accounts?.length ? plural(accounts.length, "account") : null),
+        summary: ({ accounts }) => (accounts?.length ? plural(accounts.length, "debrid") : null),
     },
     integrations: {
         label: "API keys",
@@ -214,7 +214,7 @@ export function useBackup() {
                 if (data.integrations) queryClient.invalidateQueries({ queryKey: USER_SETTINGS_KEY });
                 const added = [
                     addedAddons && plural(addedAddons, "addon"),
-                    addedAccounts && plural(addedAccounts, "account"),
+                    addedAccounts && plural(addedAccounts, "debrid"),
                 ].filter(Boolean);
                 toast.success("Backup restored", {
                     description: added.length ? `Added ${added.join(" and ")}` : undefined,
@@ -403,8 +403,8 @@ export function useBackup() {
 
                     {dialog?.mode === "restore" && (
                         <p className="text-xs text-muted-foreground">
-                            Preferences replace your current ones. Addons and accounts are added alongside existing
-                            ones; duplicates are skipped.
+                            Preferences replace your current ones. Addons and debrids are added alongside existing ones;
+                            duplicates are skipped.
                         </p>
                     )}
 
