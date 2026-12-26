@@ -211,10 +211,7 @@ export function AddonCard({ addon, index, canReorder }: AddonCardProps) {
                 description="You need its link to add it again. Copy it first if you don't have it saved."
                 confirmText="Remove"
                 variant="destructive"
-                onConfirm={() => {
-                    setConfirming(false);
-                    removeAddon(addon.id);
-                }}
+                onConfirm={() => removeAddon(addon.id)}
             />
         </>
     );

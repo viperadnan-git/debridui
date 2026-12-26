@@ -2,12 +2,15 @@
 
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { cn } from "cn";
-import type * as React from "react";
+import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { Drawer, DrawerBody, DrawerPopup } from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 
-function AlertDialog({ ...props }: AlertDialogPrimitive.Root.Props) {
-    return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+// Same root as Dialog, with the alert dialog's rules: always modal, not closed by a press outside
+function AlertDialog(props: Omit<React.ComponentProps<typeof Drawer>, "modal" | "disablePointerDismissal">) {
+    return <Drawer showSwipeHandle {...props} modal disablePointerDismissal />;
 }
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
@@ -31,25 +34,53 @@ function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdr
     );
 }
 
-function AlertDialogContent({
+function AlertDialogPopup({
     className,
     size = "default",
+    children,
     ...props
-}: AlertDialogPrimitive.Popup.Props & {
-    size?: "default" | "sm";
-}) {
+}: React.ComponentProps<"div"> &
+    Pick<AlertDialogPrimitive.Popup.Props, "initialFocus" | "finalFocus"> & {
+        size?: "default" | "sm";
+    }) {
+    // Kept while open, as in Dialog
+    const [isDrawer] = React.useState(useIsMobile());
+
+    if (isDrawer) {
+        return (
+            <DrawerPopup role="alertdialog" {...props}>
+                <DrawerBody
+                    data-slot="alert-dialog-content"
+                    data-size={size}
+                    className={cn("group/alert-dialog-content", className)}>
+                    {children}
+                </DrawerBody>
+            </DrawerPopup>
+        );
+    }
+
     return (
-        <AlertDialogPortal>
+        <>
             <AlertDialogOverlay />
             <AlertDialogPrimitive.Popup
+                role="alertdialog"
                 data-slot="alert-dialog-content"
                 data-size={size}
                 className={cn(
                     "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-6 rounded-4xl bg-popover p-6 text-popover-foreground shadow-xl ring-1 ring-foreground/5 duration-100 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-md dark:ring-foreground/10 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
                     className
                 )}
-                {...props}
-            />
+                {...props}>
+                {children}
+            </AlertDialogPrimitive.Popup>
+        </>
+    );
+}
+
+function AlertDialogContent(props: React.ComponentProps<typeof AlertDialogPopup>) {
+    return (
+        <AlertDialogPortal>
+            <AlertDialogPopup {...props} />
         </AlertDialogPortal>
     );
 }
@@ -72,7 +103,7 @@ function AlertDialogFooter({ className, ...props }: React.ComponentProps<"div">)
         <div
             data-slot="alert-dialog-footer"
             className={cn(
-                "flex flex-col-reverse gap-2 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
+                "flex flex-col-reverse gap-2 in-data-[slot=drawer-popup]:*:h-11 group-data-[size=sm]/alert-dialog-content:grid group-data-[size=sm]/alert-dialog-content:grid-cols-2 sm:flex-row sm:justify-end",
                 className
             )}
             {...props}

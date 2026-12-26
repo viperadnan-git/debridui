@@ -3,11 +3,14 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
-import type * as React from "react";
+import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { Drawer, DrawerBody, DrawerPopup } from "@/components/ui/drawer";
+import { useIsMobile } from "@/hooks/use-mobile";
 
-function Dialog({ ...props }: DialogPrimitive.Root.Props) {
-    return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+// The drawer's root is a dialog root that can also be swiped, so it serves both looks
+function Dialog(props: React.ComponentProps<typeof Drawer>) {
+    return <Drawer showSwipeHandle {...props} />;
 }
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
@@ -35,16 +38,44 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
     );
 }
 
-function DialogContent({
+function DialogPopup({
     className,
     children,
     showCloseButton = true,
     ...props
-}: DialogPrimitive.Popup.Props & {
-    showCloseButton?: boolean;
-}) {
+}: React.ComponentProps<"div"> &
+    Pick<DialogPrimitive.Popup.Props, "initialFocus" | "finalFocus"> & {
+        showCloseButton?: boolean;
+    }) {
+    // Kept while open: switching when a phone is rotated would restart a playing video
+    const [isDrawer] = React.useState(useIsMobile());
+
+    if (isDrawer) {
+        return (
+            <DrawerPopup {...props}>
+                <DrawerBody data-slot="dialog-content" className={className}>
+                    {children}
+                </DrawerBody>
+                {showCloseButton && (
+                    <DialogPrimitive.Close
+                        data-slot="dialog-close"
+                        render={
+                            <Button
+                                variant="secondary"
+                                className="absolute top-4 right-4 not-focus-visible:sr-only"
+                                size="icon-sm"
+                            />
+                        }>
+                        <XIcon weight="bold" />
+                        <span className="sr-only">Close</span>
+                    </DialogPrimitive.Close>
+                )}
+            </DrawerPopup>
+        );
+    }
+
     return (
-        <DialogPortal>
+        <>
             <DialogOverlay />
             <DialogPrimitive.Popup
                 data-slot="dialog-content"
@@ -65,6 +96,14 @@ function DialogContent({
                     </DialogPrimitive.Close>
                 )}
             </DialogPrimitive.Popup>
+        </>
+    );
+}
+
+function DialogContent(props: React.ComponentProps<typeof DialogPopup>) {
+    return (
+        <DialogPortal>
+            <DialogPopup {...props} />
         </DialogPortal>
     );
 }
@@ -84,7 +123,10 @@ function DialogFooter({
     return (
         <div
             data-slot="dialog-footer"
-            className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
+            className={cn(
+                "flex flex-col-reverse gap-2 in-data-[slot=drawer-popup]:*:h-11 sm:flex-row sm:justify-end",
+                className
+            )}
             {...props}>
             {children}
             {showCloseButton && (

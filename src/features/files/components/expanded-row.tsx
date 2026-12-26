@@ -80,7 +80,7 @@ export function ExpandedRow({ file }: ExpandedRowProps) {
             ) : (
                 <div className="text-center py-4 text-xs text-muted-foreground px-3">
                     {hideTrash && nodes && nodes.length > 0
-                        ? "All files hidden (enable 'Hide Trash' to show them)"
+                        ? "Only small files here. Turn off Hide small files in Quick settings to see them."
                         : "No files found"}
                 </div>
             )}

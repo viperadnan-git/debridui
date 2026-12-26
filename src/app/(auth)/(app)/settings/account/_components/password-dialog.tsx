@@ -21,8 +21,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { PasswordInput } from "@/components/ui/password-input";
 import { setPassword } from "@/features/auth/actions/user";
 import { authClient } from "@/lib/auth-client";
-
-export const AUTH_ACCOUNTS_KEY = ["auth-accounts"];
+import { AUTH_ACCOUNTS_KEY } from "./use-has-password";
 
 const passwordSchema = (hasPassword: boolean) =>
     z

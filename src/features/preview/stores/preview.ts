@@ -80,7 +80,8 @@ export const usePreviewStore = create<PreviewState>()((set, get) => ({
         });
     },
 
-    closePreview: () => set(initialState),
+    // The file stays, as it is still on screen while the dialog closes
+    closePreview: () => set({ isOpen: false }),
 
     navigateNext: () => {
         const { currentIndex, previewableFiles } = get();

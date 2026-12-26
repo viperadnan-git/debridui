@@ -154,6 +154,7 @@ export function useBackup() {
     const queryClient = useQueryClient();
     const { theme, setTheme } = useTheme();
     const setMultiple = useSettingsStore((s) => s.setMultiple);
+    const [isOpen, setIsOpen] = useState(false);
     const [dialog, setDialog] = useState<DialogState | null>(null);
     const [selected, setSelected] = useState<Set<BackupSectionKey>>(new Set());
     const [password, setPassword] = useState("");
@@ -167,6 +168,7 @@ export function useBackup() {
         setPassword("");
         setPasswordError(undefined);
         setDialog(state);
+        setIsOpen(true);
     };
 
     const prepareExport = useToastMutation(
@@ -219,7 +221,7 @@ export function useBackup() {
                 toast.success("Backup restored", {
                     description: added.length ? `Added ${added.join(" and ")}` : undefined,
                 });
-                setDialog(null);
+                setIsOpen(false);
             },
         }
     );
@@ -256,7 +258,7 @@ export function useBackup() {
             onError: (error) => {
                 if (error instanceof BackupPasswordError) return setPasswordError(error.message);
                 toast.error("Can't read backup", { description: error.message });
-                setDialog(null);
+                setIsOpen(false);
             },
         }
     );
@@ -270,7 +272,7 @@ export function useBackup() {
             );
         },
         { success: "Backup downloaded", error: "Failed to create backup" },
-        { onSuccess: () => setDialog(null) }
+        { onSuccess: () => setIsOpen(false) }
     );
 
     const busy = restore.isPending || unlock.isPending || download.isPending;
@@ -294,7 +296,11 @@ export function useBackup() {
         isExporting: prepareExport.isPending,
         dropzone: { getRootProps, getInputProps, isDragActive, open },
         dialog: (
-            <Dialog open={!!dialog} onOpenChange={(isOpen) => !isOpen && !busy && setDialog(null)}>
+            <Dialog
+                open={isOpen}
+                onOpenChange={(next) => !next && !busy && setIsOpen(false)}
+                // Cleared only now, so the dialog keeps its size while it closes
+                onOpenChangeComplete={(open) => !open && setDialog(null)}>
                 <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-md">
                     <DialogHeader>
                         <DialogTitle>{mode?.title}</DialogTitle>

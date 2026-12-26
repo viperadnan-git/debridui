@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -10,7 +11,6 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useIsMobile } from "@/hooks/use-mobile";
 
 interface ConfirmDialogProps {
     open: boolean;
@@ -19,6 +19,7 @@ interface ConfirmDialogProps {
     description: string;
     confirmText?: string;
     cancelText?: string;
+    /** Runs once the dialog has closed, as it may remove what holds the dialog */
     onConfirm: () => void;
     variant?: "destructive" | "default";
 }
@@ -33,11 +34,23 @@ export function ConfirmDialog({
     onConfirm,
     variant = "default",
 }: ConfirmDialogProps) {
-    const isMobile = useIsMobile();
+    const confirmed = useRef(false);
+
+    const close = (confirm: boolean) => {
+        confirmed.current = confirm;
+        onOpenChange(false);
+    };
 
     return (
-        <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent size={isMobile ? "sm" : "default"}>
+        <AlertDialog
+            open={open}
+            onOpenChange={(next) => (next ? onOpenChange(true) : close(false))}
+            onOpenChangeComplete={(isOpen) => {
+                if (isOpen || !confirmed.current) return;
+                confirmed.current = false;
+                onConfirm();
+            }}>
+            <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
                     <AlertDialogDescription>{description}</AlertDialogDescription>
@@ -45,7 +58,7 @@ export function ConfirmDialog({
                 <AlertDialogFooter>
                     <AlertDialogCancel>{cancelText}</AlertDialogCancel>
                     <AlertDialogAction
-                        onClick={onConfirm}
+                        onClick={() => close(true)}
                         variant={variant === "destructive" ? "destructive" : "default"}>
                         {confirmText}
                     </AlertDialogAction>

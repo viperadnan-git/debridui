@@ -31,10 +31,7 @@ export function RemoveAccount({ account }: { account: UserAccount }) {
                 description={`DebridUI will forget the API key for ${account.name}. Your files stay on ${service}.`}
                 confirmText="Remove"
                 variant="destructive"
-                onConfirm={() => {
-                    setConfirming(false);
-                    removeAccount(account.id);
-                }}
+                onConfirm={() => removeAccount(account.id)}
             />
         </>
     );

@@ -79,10 +79,7 @@ export function UserMenu({ className }: { className?: string }) {
                 description="Are you sure you want to log out? You will need to sign in again to access your account."
                 confirmText="Log out"
                 cancelText="Cancel"
-                onConfirm={() => {
-                    setConfirming(false);
-                    logout();
-                }}
+                onConfirm={logout}
                 variant="destructive"
             />
         </>

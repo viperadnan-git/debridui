@@ -90,12 +90,13 @@ function DrawerSwipeHandle({ className, ...props }: React.ComponentProps<"div">)
     );
 }
 
-function DrawerContent({ className, children, ...props }: DrawerPrimitive.Popup.Props) {
+// Without its portal, for dialogs that open as a drawer on phones
+function DrawerPopup({ className, children, ...props }: DrawerPrimitive.Popup.Props) {
     const { hasSnapPoints, modal, showSwipeHandle, swipeDirection } = useDrawer();
     const swipeAxis = swipeDirection === "down" || swipeDirection === "up" ? "y" : "x";
 
     return (
-        <DrawerPortal data-slot="drawer-portal">
+        <DrawerPrimitive.VirtualKeyboardProvider>
             {modal === true && <DrawerOverlay data-snap-points={hasSnapPoints ? "" : undefined} />}
             <DrawerPrimitive.Viewport
                 data-slot="drawer-viewport"
@@ -143,7 +144,25 @@ function DrawerContent({ className, children, ...props }: DrawerPrimitive.Popup.
                     </DrawerPrimitive.Content>
                 </DrawerPrimitive.Popup>
             </DrawerPrimitive.Viewport>
+        </DrawerPrimitive.VirtualKeyboardProvider>
+    );
+}
+
+function DrawerContent(props: DrawerPrimitive.Popup.Props) {
+    return (
+        <DrawerPortal>
+            <DrawerPopup {...props} />
         </DrawerPortal>
+    );
+}
+
+function DrawerBody({ className, ...props }: React.ComponentProps<"div">) {
+    return (
+        <div
+            data-slot="drawer-body"
+            className={cn("mx-auto grid min-h-0 w-full gap-6 overflow-y-auto overscroll-contain p-6", className)}
+            {...props}
+        />
     );
 }
 
@@ -192,12 +211,14 @@ function DrawerDescription({ className, ...props }: DrawerPrimitive.Description.
 
 export {
     Drawer,
+    DrawerBody,
     DrawerClose,
     DrawerContent,
     DrawerDescription,
     DrawerFooter,
     DrawerHeader,
     DrawerOverlay,
+    DrawerPopup,
     DrawerPortal,
     DrawerSwipeHandle,
     DrawerTitle,

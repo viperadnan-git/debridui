@@ -1,17 +1,64 @@
 "use client";
 
-import { DesktopIcon, DeviceMobileIcon, DeviceTabletIcon } from "@phosphor-icons/react";
+import { GlobeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
-import { useMemo } from "react";
+import { differenceInDays, format } from "date-fns";
+import Image from "next/image";
+import { type ReactNode, useMemo } from "react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Item, ItemMedia } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth-client";
 import { parseUserAgent } from "@/lib/media/player";
-import { SettingsRow, SettingsSection } from "../../_components/settings-list";
+import { cn, formatRelativeTime, formatSessionIp } from "@/lib/utils";
+import { ROW_DIVIDER, SettingsNote, SettingsRow, SettingsSection } from "../../_components/settings-list";
 
 const USER_SESSIONS_KEY = ["user-sessions"];
+
+// Single-colour logos on Iconify, by the system from parseUserAgent
+const OS_LOGOS: Record<string, string> = {
+    macOS: "simple-icons/apple",
+    iOS: "simple-icons/ios",
+    Android: "simple-icons/android",
+    Windows: "mdi/microsoft-windows",
+    "Chrome OS": "simple-icons/googlechrome",
+    Linux: "simple-icons/linux",
+};
+
+// The details span a narrow row, and sit under the name in a wide one
+const ROW = cn(ROW_DIVIDER, "@container grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 py-3");
+const DETAILS = "space-y-1 text-xs leading-5 @max-lg:col-span-full @lg:col-start-2";
+
+/** One colour and no browser logo, so a long list stays calm; the title names both */
+function DeviceLogo({ os }: { os: string }) {
+    const logo = OS_LOGOS[os];
+    return (
+        <div className="flex size-10 items-center justify-center rounded-xl bg-foreground/5">
+            {logo ? (
+                <Image
+                    src={`https://api.iconify.design/${logo}.svg`}
+                    alt=""
+                    width={20}
+                    height={20}
+                    className="size-5 opacity-70 dark:invert"
+                    unoptimized
+                />
+            ) : (
+                <GlobeIcon className="size-5 opacity-70" />
+            )}
+        </div>
+    );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <li className="min-w-0 rounded-lg bg-foreground/5 px-2 py-0.5 wrap-anywhere">
+            <span className="text-muted-foreground">{label}</span> {children}
+        </li>
+    );
+}
 
 // Sessions Section
 export function SessionsSection({ currentToken }: { currentToken?: string }) {
@@ -19,10 +66,12 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
 
     const {
         data: sessions = [],
-        isLoading,
+        isPending,
         error: sessionsError,
     } = useQuery({
-        queryKey: USER_SESSIONS_KEY,
+        // Changing the password replaces this session, so the list is fetched again with it
+        queryKey: [...USER_SESSIONS_KEY, currentToken],
+        enabled: !!currentToken,
         queryFn: async () => {
             const response = await authClient.listSessions();
             if (response.error) throw new Error(response.error.message || "Failed to fetch sessions");
@@ -36,7 +85,7 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
             [...sessions].sort(
                 (a, b) =>
                     Number(b.token === currentToken) - Number(a.token === currentToken) ||
-                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                    new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
             ),
         [sessions, currentToken]
     );
@@ -81,53 +130,84 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                     </Button>
                 )
             }>
-            {isLoading &&
+            {isPending &&
                 [1, 2].map((i) => (
-                    <SettingsRow
-                        key={i}
-                        media={<Skeleton className="size-5" />}
-                        label={
-                            <div className="space-y-2">
-                                <Skeleton className="h-4 w-36" />
-                                <Skeleton className="h-3 w-48" />
-                            </div>
-                        }
-                    />
+                    <Item key={i} className={ROW}>
+                        <Skeleton className="size-10 rounded-xl" />
+                        <div>
+                            <Skeleton className="my-0.5 h-4 w-36" />
+                            <Skeleton className="my-1 h-3 w-24" />
+                        </div>
+                        <div className={DETAILS}>
+                            <Skeleton className="my-0.5 h-4 w-full" />
+                            <Skeleton className="h-6 w-2/3" />
+                        </div>
+                    </Item>
                 ))}
             {sessionsError && <SettingsRow label="Could not load your devices" description={sessionsError.message} />}
             {sortedSessions.map((sessionItem) => {
-                const { device, summary } = parseUserAgent(sessionItem.userAgent);
-                const DeviceIcon =
-                    device === "Phone" ? DeviceMobileIcon : device === "Tablet" ? DeviceTabletIcon : DesktopIcon;
+                const { os, summary } = parseUserAgent(sessionItem.userAgent);
                 const isCurrent = sessionItem.token === currentToken;
                 const signedIn = new Date(sessionItem.createdAt);
+                const updatedAt = new Date(sessionItem.updatedAt);
+                // Moves at most once every 7 days (session.updateAge in lib/auth.ts), so nothing finer is known
+                const usedThisWeek = differenceInDays(new Date(), updatedAt) < 7;
+                const ip = formatSessionIp(sessionItem.ipAddress);
+                const signedInAt = format(signedIn, "PPpp");
 
                 return (
-                    <SettingsRow
-                        key={sessionItem.id}
-                        media={<DeviceIcon className="size-5 text-muted-foreground" />}
-                        label={summary}
-                        description={
-                            <>
-                                <span title={signedIn.toLocaleString()}>
-                                    Signed in {formatDistanceToNow(signedIn, { addSuffix: true })}
-                                </span>
-                                {sessionItem.ipAddress && ` from ${sessionItem.ipAddress}`}
-                            </>
-                        }>
+                    <Item key={sessionItem.id} className={ROW}>
+                        <ItemMedia>
+                            <DeviceLogo os={os} />
+                        </ItemMedia>
+                        <div className="min-w-0">
+                            <div className="leading-5 font-medium">{summary}</div>
+                            <p
+                                className={cn(
+                                    "text-xs leading-5",
+                                    isCurrent ? "text-emerald-800 dark:text-emerald-400" : "text-muted-foreground"
+                                )}>
+                                Active {isCurrent ? "now" : usedThisWeek ? "this week" : formatRelativeTime(updatedAt)}
+                            </p>
+                        </div>
                         {isCurrent ? (
-                            <span className="text-xs font-medium">This device</span>
+                            <Badge variant="outline" className="@lg:row-span-2">
+                                This device
+                            </Badge>
                         ) : (
                             <Button
                                 size="sm"
+                                variant="secondary"
+                                // 32px to look at, 44px to tap
+                                className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 @lg:row-span-2"
+                                aria-label={`Sign out ${summary}, signed in ${signedInAt}`}
                                 onClick={() => revokeMutation.mutate(sessionItem.token)}
                                 disabled={revokeMutation.isPending}>
                                 Sign out
                             </Button>
                         )}
-                    </SettingsRow>
+                        <div className={DETAILS}>
+                            {/* One line until opened, so touch can read all of it too */}
+                            <details className="group text-muted-foreground">
+                                <summary className="focus-ring cursor-pointer list-none truncate rounded-sm wrap-anywhere group-open:whitespace-normal [&::-webkit-details-marker]:hidden">
+                                    {sessionItem.userAgent || "Unknown user agent"}
+                                </summary>
+                            </details>
+                            <ul className="flex flex-wrap gap-1.5 tabular-nums">
+                                {ip && <Fact label="IP">{ip}</Fact>}
+                                <Fact label="Expires">{format(new Date(sessionItem.expiresAt), "PP")}</Fact>
+                                <Fact label="Signed in">{signedInAt}</Fact>
+                            </ul>
+                        </div>
+                    </Item>
                 );
             })}
+            {sortedSessions.length > 1 && (
+                <SettingsNote>
+                    The IP is from when the device signed in. Activity updates about once a week, and each update moves
+                    the expiry date. A device you sign out may keep access for up to an hour.
+                </SettingsNote>
+            )}
         </SettingsSection>
     );
 }

@@ -46,6 +46,16 @@ export const formatRelativeTime = (date: Date) => {
     return formatDistanceToNow(new Date(date), { addSuffix: true });
 };
 
+/** Better Auth keeps only the /64 network of an IPv6 address, so say so; a local one is all zeros */
+export const formatSessionIp = (ip?: string | null): string | null => {
+    if (!ip) return null;
+    const url = `http://[${ip}]`;
+    if (!URL.canParse(url)) return ip;
+    const short = new URL(url).hostname.slice(1, -1);
+    if (short === "::") return null;
+    return short.endsWith("::") ? `${short}/64` : short;
+};
+
 export const formatYear = (dateString?: string): number | null => {
     return dateString ? parseISO(dateString).getFullYear() : null;
 };
