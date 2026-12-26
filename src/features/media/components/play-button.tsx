@@ -36,21 +36,21 @@ function PlayFace({ label, detail, ...props }: { label: string; detail: ReactNod
 export function MoviePlayButton({ media, imdbId }: Omit<PlayButtonProps, "mediaId">) {
     const { data: sources, isLoading } = useAddonSources({ imdbId, mediaType: "movie" });
     const streaming = useSettingsStore((s) => s.settings.streaming);
-    const { source, isCached } = selectBestSource(sources, streaming);
+    const request = { imdbId, type: "movie", media, runtime: media.runtime } as const;
+    const source = selectBestSource(sources, streaming, request);
     const file = source && [source.resolution, source.quality, source.size].filter(Boolean).join(" ");
 
     let detail = file || "Best available file";
     if (isLoading) detail = "Finding the best file";
-    else if (!sources.length) detail = "No files found";
-    else if (!source) detail = "No file fits your quality settings";
+    else if (!source) detail = "No files found";
 
     return (
-        <WatchButton request={{ imdbId, type: "movie", media }}>
+        <WatchButton request={request}>
             <PlayFace
                 label="Watch now"
                 detail={
                     <>
-                        {!isLoading && isCached && (
+                        {!isLoading && source?.isCached && (
                             <LightningIcon className="size-3.5 text-green-500" role="img" aria-label="Cached" />
                         )}
                         <span className="truncate">{detail}</span>
@@ -69,14 +69,15 @@ export function ShowPlayButton({ media, mediaId, imdbId }: PlayButtonProps) {
     const season = (resumes && last?.season) || 1;
     const episode = (resumes && last?.episode) || 1;
     const { data: episodes } = useTraktShowEpisodes(mediaId, season);
-    const title = episodes?.find((e) => e.number === episode)?.title;
+    const details = episodes?.find((e) => e.number === episode);
 
     return (
-        <WatchButton request={{ imdbId, type: "show", media, tvParams: { season, episode } }}>
+        <WatchButton
+            request={{ imdbId, type: "show", media, tvParams: { season, episode }, runtime: details?.runtime }}>
             <PlayFace
                 disabled={isPending}
                 label={`${resumes ? "Resume" : "Watch"} S${season} E${episode}`}
-                detail={!isPending && <span className="truncate">{title}</span>}
+                detail={!isPending && <span className="truncate">{details?.title}</span>}
             />
         </WatchButton>
     );

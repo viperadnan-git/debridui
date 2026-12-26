@@ -83,6 +83,7 @@ export interface AddonStream {
     title?: string;
     description?: string;
     url?: string;
+    externalUrl?: string;
     infoHash?: string;
     fileIdx?: number;
     behaviorHints?: {
@@ -102,11 +103,14 @@ export interface AddonSource {
     title: string;
     description?: string;
     size?: string;
-    resolution?: Resolution;
+    /** As the addon sent it, so it can be one that `Resolution` does not have */
+    resolution?: string;
     quality?: SourceQuality;
     peers?: string;
     magnet?: string;
     url?: string;
+    /** A page to open instead of a file to play */
+    externalUrl?: string;
     isCached?: boolean;
     addonId: string;
     addonName: string;

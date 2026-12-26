@@ -7,7 +7,7 @@ import { getResolutionIndex, RESOLUTIONS, SOURCE_QUALITIES } from "@/lib/addons/
 import { Resolution } from "@/lib/addons/types";
 import { cn } from "@/lib/utils";
 import {
-    getActiveRange,
+    getActiveProfile,
     QUALITY_PROFILES,
     type QualityProfileId,
     type QualityRange,
@@ -65,7 +65,9 @@ export function QualityPicker({
 
     const selectProfile = (profileId: QualityProfileId) => {
         // Custom starts from the profile being left
-        onChange(profileId === "custom" ? { profileId, customRange: getActiveRange(streaming) } : { profileId });
+        onChange(
+            profileId === "custom" ? { profileId, customRange: getActiveProfile(streaming).range } : { profileId }
+        );
     };
 
     const options = [

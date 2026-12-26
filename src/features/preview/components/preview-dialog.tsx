@@ -98,7 +98,8 @@ export function PreviewDialog() {
         <Dialog open={isOpen} onOpenChange={closePreview}>
             {activeFile && (
                 <DialogContent
-                    className="sm:max-w-[95vw] h-[95vh] p-0 gap-0 flex flex-col overflow-hidden outline-none!"
+                    className="sm:max-w-[95vw] h-[95dvh] p-0 gap-0 flex flex-col overflow-hidden outline-none!"
+                    drawerOnMobile={false}
                     showCloseButton={false}>
                     <DialogTitle className="sr-only">{activeTitle}</DialogTitle>
                     <DialogDescription className="sr-only">Preview of {activeTitle}</DialogDescription>

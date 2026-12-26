@@ -5,7 +5,7 @@ import { type AddonSource, type AddonStream, type CatalogMeta, Resolution, Sourc
 
 const HASH_REGEX = /[a-f0-9]{40}/;
 const FILE_SIZE_REGEX = /\b\d+(?:\.\d+)?\s*(?:[KMGT]i?)?B\b/gi;
-const RESOLUTION_REGEX = /\b(\d{3,4}p|4k)\b/i;
+const RESOLUTION_REGEX = /\b(\d{3,4}p|[48]k)\b/i;
 const CACHED_NAME_REGEX = /instant|\+|✅|⚡/i;
 const CACHED_DESC_REGEX = /✅|⚡/;
 
@@ -19,11 +19,12 @@ export const RESOLUTIONS = [
     Resolution.SD_360P,
 ];
 
-/** Get priority index for a resolution (lower = better) */
-export function getResolutionIndex(resolution: Resolution | undefined): number {
+/** Get priority index for a resolution (lower = better). One that is not listed falls between its neighbours */
+export function getResolutionIndex(resolution: string | undefined): number {
     if (!resolution) return RESOLUTIONS.length;
-    const index = RESOLUTIONS.indexOf(resolution);
-    return index === -1 ? RESOLUTIONS.length : index;
+    const index = RESOLUTIONS.findIndex((listed) => parseInt(listed, 10) <= parseInt(resolution, 10));
+    if (index === -1) return RESOLUTIONS.length - 0.5;
+    return RESOLUTIONS[index] === resolution ? index : index - 0.5;
 }
 
 const QUALITY_REGEXES: [SourceQuality, RegExp][] = [
@@ -95,6 +96,19 @@ const FORMAT_REGEXES: [string, RegExp][] = [
 export const detectFormats = (text: string): string[] =>
     FORMAT_REGEXES.filter(([, regex]) => regex.test(text)).map(([format]) => format);
 
+export const getFormats = ({ title, description }: Pick<AddonSource, "title" | "description">) =>
+    detectFormats(`${title} ${description ?? ""}`);
+
+const DISC_REGEX = /\bcomplete[ ._-]+(?:uhd[ ._-]+)?blu[ ._-]?ray\b|\bbdmv\b|\bbd(?:25|50|66|100)\b|\.iso\b/i;
+/** Season packs call themselves complete too, and an encode is an ordinary video file */
+const NOT_DISC_REGEX = /\bs\d{1,2}(?:\b|e\d)|\bseason\b|\bx26[45]\b|\bremux\b/i;
+
+/** A copy of the whole Blu-ray disc, menus and all, which most players cannot open */
+export function isFullDisc({ title, description = "" }: Pick<AddonSource, "title" | "description">): boolean {
+    const text = `${title} ${description}`;
+    return DISC_REGEX.test(text) && !NOT_DISC_REGEX.test(text);
+}
+
 /**
  * Detect if a source is cached based on name/description
  * Looks for "Instant", "+" in name, or "✅", "⚡️" in name/description
@@ -146,24 +160,17 @@ export function extractSize(stream: AddonStream): string | undefined {
     return undefined;
 }
 
-const RESOLUTION_MAP: Record<string, Resolution> = {
-    "2160p": Resolution.UHD_4K,
-    "4k": Resolution.UHD_4K,
-    "1440p": Resolution.QHD_1440P,
-    "1080p": Resolution.FHD_1080P,
-    "720p": Resolution.HD_720P,
-    "480p": Resolution.SD_480P,
-    "360p": Resolution.SD_360P,
-};
+const RESOLUTION_ALIASES: Record<string, string> = { "4k": Resolution.UHD_4K, "8k": "4320p" };
 
-export function extractResolution(stream: AddonStream): Resolution | undefined {
-    if (!stream.name) return undefined;
-
-    const resolutionMatch = stream.name.match(RESOLUTION_REGEX);
-    if (!resolutionMatch) return undefined;
-
-    return RESOLUTION_MAP[resolutionMatch[0].toLowerCase()];
+/** Any resolution an addon names, not only the ones in `Resolution` */
+export function extractResolution({ name, title, description, behaviorHints }: AddonStream): string | undefined {
+    for (const text of [name, title, description, behaviorHints?.filename]) {
+        const resolution = text?.match(RESOLUTION_REGEX)?.[0].toLowerCase();
+        if (resolution) return RESOLUTION_ALIASES[resolution] ?? resolution;
+    }
+    return undefined;
 }
+
 /**
  * Construct magnet link from hash
  */
@@ -198,6 +205,8 @@ export function parseStream(stream: AddonStream, addonId: string, addonName: str
         quality,
         magnet,
         url: stream.url,
+        // It becomes a link, so nothing that could run as code, such as `javascript:`
+        externalUrl: /^https?:\/\//i.test(stream.externalUrl ?? "") ? stream.externalUrl : undefined,
         isCached,
         addonId,
         addonName,

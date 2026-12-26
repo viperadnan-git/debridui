@@ -6,6 +6,7 @@ import { cn } from "cn";
 function Switch({
     className,
     size = "default",
+    children = <SwitchThumb />,
     ...props
 }: SwitchPrimitive.Root.Props & {
     size?: "sm" | "default";
@@ -19,12 +20,23 @@ function Switch({
                 className
             )}
             {...props}>
-            <SwitchPrimitive.Thumb
-                data-slot="switch-thumb"
-                className="pointer-events-none block rounded-full bg-background shadow-sm ring-0 transition-transform not-dark:bg-clip-padding group-data-[size=default]/switch:h-4 group-data-[size=default]/switch:w-6 group-data-[size=sm]/switch:h-3 group-data-[size=sm]/switch:w-4 data-checked:translate-x-[calc(100%-8px)] dark:data-checked:bg-primary-foreground data-unchecked:translate-x-0 dark:data-unchecked:bg-foreground"
-            />
+            {children}
         </SwitchPrimitive.Root>
     );
 }
 
-export { Switch };
+/** Only for a switch with more in it than a thumb, which then needs its own */
+function SwitchThumb({ className, ...props }: SwitchPrimitive.Thumb.Props) {
+    return (
+        <SwitchPrimitive.Thumb
+            data-slot="switch-thumb"
+            className={cn(
+                "pointer-events-none block rounded-full bg-background shadow-sm ring-0 transition-transform not-dark:bg-clip-padding group-data-[size=default]/switch:h-4 group-data-[size=default]/switch:w-6 group-data-[size=sm]/switch:h-3 group-data-[size=sm]/switch:w-4 data-checked:translate-x-[calc(100%-8px)] dark:data-checked:bg-primary-foreground data-unchecked:translate-x-0 dark:data-unchecked:bg-foreground",
+                className
+            )}
+            {...props}
+        />
+    );
+}
+
+export { Switch, SwitchThumb };

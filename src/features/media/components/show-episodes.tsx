@@ -17,8 +17,8 @@ import type { TMDBEpisodeGroupEpisode } from "@/lib/tmdb";
 import { type TraktEpisode, type TraktImages, type TraktMedia, type TraktSeason, traktClient } from "@/lib/trakt";
 import { formatYear } from "@/lib/utils";
 import { EpisodeCard, EpisodeSkeleton } from "./episode-card";
+import { PillPicker, PillPickerSkeleton } from "./pill-picker";
 import { Rating } from "./rating";
-import { SeasonPicker } from "./season-picker";
 
 const PARAMS = {
     /** A number, or `latest` */
@@ -87,17 +87,6 @@ function EpisodeListSkeleton({ count = 10 }: { count?: number }) {
             {Array.from({ length: count }, (_, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
                 <EpisodeSkeleton key={i} />
-            ))}
-        </div>
-    );
-}
-
-function PickerSkeleton() {
-    return (
-        <div className="flex gap-2 overflow-hidden py-1">
-            {Array.from({ length: 4 }, (_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                <Skeleton key={i} className="h-9 w-24 shrink-0 rounded-full" />
             ))}
         </div>
     );
@@ -200,11 +189,12 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
             {selectedGroup === "default" ? (
                 <>
                     {seasonsLoading || isPicking ? (
-                        <PickerSkeleton />
+                        <PillPickerSkeleton />
                     ) : (
                         !!seasons?.length && (
-                            <SeasonPicker
-                                seasons={seasons.map(({ number }) => ({
+                            <PillPicker
+                                label="Season"
+                                items={seasons.map(({ number }) => ({
                                     value: String(number),
                                     label: seasonName(number),
                                 }))}
@@ -230,15 +220,16 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
                 </>
             ) : !filteredGroups ? (
                 <>
-                    <PickerSkeleton />
+                    <PillPickerSkeleton />
                     <EpisodesHeading isLoading />
                     <EpisodeListSkeleton />
                 </>
             ) : (
                 <>
                     {filteredGroups.length > 1 && (
-                        <SeasonPicker
-                            seasons={filteredGroups.map((group, index) => ({
+                        <PillPicker
+                            label="Season"
+                            items={filteredGroups.map((group, index) => ({
                                 value: String(index),
                                 label: group.name,
                             }))}

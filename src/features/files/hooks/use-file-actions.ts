@@ -12,6 +12,7 @@ import type { DebridFile } from "@/lib/debrid/types";
 import { queryClient } from "@/lib/query-client";
 import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
 import { getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
+import { forgetAddedFile } from "@/stores/added-sources";
 
 export function invalidateTorrentQueries(accountId: string) {
     for (const key of ["getTorrentList", "findTorrents", "findTorrentById"]) {
@@ -26,6 +27,7 @@ export async function removeTorrentWithCleanup(
 ): Promise<string> {
     const message = await client.removeTorrent(fileId);
     useSelectionStore.getState().removeFileSelection(fileId);
+    forgetAddedFile(accountId, fileId);
     queryClient.removeQueries({ queryKey: getTorrentFilesCacheKey(accountId, fileId) });
     invalidateTorrentQueries(accountId);
     return message;

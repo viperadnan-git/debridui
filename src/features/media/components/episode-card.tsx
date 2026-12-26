@@ -3,6 +3,7 @@
 import { CaretDownIcon, PlayIcon } from "@phosphor-icons/react";
 import { memo, useRef, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
+import { ExpandableText } from "@/components/expandable-text";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Item, ItemDescription, ItemMedia } from "@/components/ui/item";
@@ -28,7 +29,7 @@ interface EpisodeCardProps {
 
 export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedia, isLastPlayed }: EpisodeCardProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const overviewRef = useRef<HTMLParagraphElement>(null);
+    const overviewRef = useRef<HTMLDivElement>(null);
     const [imgError, setImgError] = useState(false);
     const title = episode.title || `Episode ${episode.number}`;
     const isUpcoming = !!episode.first_aired && Date.parse(episode.first_aired) > Date.now();
@@ -118,23 +119,29 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                 </CollapsibleTrigger>
 
                 {episode.overview && (
-                    <ItemDescription
-                        ref={overviewRef}
-                        className={cn(
-                            "overflow-hidden text-sm leading-relaxed whitespace-normal max-sm:col-span-full",
-                            isOpen && "line-clamp-none"
-                        )}>
-                        {episode.overview}
-                    </ItemDescription>
+                    <div ref={overviewRef} className="max-sm:col-span-full">
+                        {isOpen ? (
+                            // Text that fits lets taps through to the row
+                            <div className="pointer-events-none *:max-w-none has-[button]:pointer-events-auto has-[button]:pb-6">
+                                <ExpandableText
+                                    text={episode.overview}
+                                    clamp="line-clamp-2"
+                                    className="text-muted-foreground sm:text-sm"
+                                />
+                            </div>
+                        ) : (
+                            <ItemDescription className="leading-relaxed">{episode.overview}</ItemDescription>
+                        )}
+                    </div>
                 )}
             </Item>
 
             <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-250 ease-out data-ending-style:h-0 data-starting-style:h-0">
                 {imdbId && (
                     <Sources
-                        request={{ imdbId, type: "show", tvParams, media: showMedia }}
+                        request={{ imdbId, type: "show", tvParams, media: showMedia, runtime: episode.runtime }}
+                        nested
                         className="px-4 pb-4"
-                        panelClassName="bg-background/50"
                     />
                 )}
             </CollapsibleContent>

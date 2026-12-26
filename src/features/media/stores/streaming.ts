@@ -19,6 +19,8 @@ export interface StreamingRequest {
     type: "movie" | "show";
     media: Media;
     tvParams?: TvSearchParams;
+    /** Minutes, to tell how good a file of some size can be */
+    runtime?: number;
 }
 
 interface StreamingState {
@@ -117,6 +119,15 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
     playSource: (source, request) => {
         if (!source.url) return;
 
+        const { imdbId, type, media, tvParams } = request;
+        recordPlayback({ imdbId, type, media, tvParams })
+            .then(() =>
+                queryClient.invalidateQueries({
+                    queryKey: ["playback-history"],
+                })
+            )
+            .catch((error) => console.error("Failed to record playback:", error));
+
         const mediaPlayer = useSettingsStore.getState().get("mediaPlayer");
 
         const title = formatTitle(request);
@@ -139,14 +150,6 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
     play: async (request) => {
         const { imdbId, type, tvParams, media } = request;
         const title = formatTitle(request);
-
-        recordPlayback({ imdbId, type, media, tvParams })
-            .then(() =>
-                queryClient.invalidateQueries({
-                    queryKey: ["playback-history"],
-                })
-            )
-            .catch((error) => console.error("Failed to record playback:", error));
 
         // Cancel previous request: dismiss old toast and increment request ID
         dismissToast();
@@ -203,31 +206,26 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
             const allSources = results.flat();
 
             const streamingSettings = useSettingsStore.getState().get("streaming");
-            const result = selectBestSource(allSources, streamingSettings);
+            const source = selectBestSource(allSources, streamingSettings, request);
 
-            if (!result.hasMatches) {
+            if (!source) {
                 set({ activeRequest: null });
                 toast.error("No sources found", {
                     id: toastId ?? undefined,
                     cancel: undefined, // left over from the loading toast
                     position: TOAST_POSITION,
-                    description:
-                        allSources.length > 0
-                            ? "No sources match your quality preferences"
-                            : "No sources available from enabled addons",
+                    description: "Your addons have nothing to play yet",
                 });
                 return;
             }
 
             const { playSource } = get();
-            const source = result.source!;
-
             set({ activeRequest: null, selectedSource: source });
 
             showSourceToast({
                 source,
                 title,
-                isCached: result.isCached,
+                isCached: !!source.isCached,
                 autoPlay: streamingSettings.autoPlay,
                 allowUncached: streamingSettings.allowUncached,
                 onPlay: () => playSource(source, { imdbId, type, tvParams, media }),

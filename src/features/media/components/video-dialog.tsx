@@ -14,6 +14,7 @@ export function VideoDialog({ videoId, title, children }: { videoId: string; tit
             <DialogTrigger render={children} />
             <DialogContent
                 ref={contentRef}
+                drawerOnMobile={false}
                 // Focus inside the frame would swallow Escape
                 initialFocus={contentRef}
                 className="gap-4 p-4 sm:max-w-[min(64rem,calc((100svh-8rem)*16/9))]">

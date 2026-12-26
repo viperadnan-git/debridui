@@ -41,16 +41,18 @@ function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) 
 function DialogPopup({
     className,
     children,
+    drawerOnMobile = true,
     showCloseButton = true,
     ...props
 }: React.ComponentProps<"div"> &
     Pick<DialogPrimitive.Popup.Props, "initialFocus" | "finalFocus"> & {
+        drawerOnMobile?: boolean;
         showCloseButton?: boolean;
     }) {
-    // Kept while open: switching when a phone is rotated would restart a playing video
-    const [isDrawer] = React.useState(useIsMobile());
+    // Kept while open: switching when a phone is rotated would clear a form
+    const [isMobile] = React.useState(useIsMobile());
 
-    if (isDrawer) {
+    if (drawerOnMobile && isMobile) {
         return (
             <DrawerPopup {...props}>
                 <DrawerBody data-slot="dialog-content" className={className}>

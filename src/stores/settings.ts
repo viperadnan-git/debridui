@@ -17,76 +17,73 @@ export type StreamingSettings = z.infer<typeof streamingSettingsSchema>;
 export type QualityProfileId = StreamingSettings["profileId"];
 
 export interface QualityProfile {
+    range: QualityRange;
+    /** Average data rate, sound included */
+    maxMbps?: number;
+    /** Between files that look equally good, take the smaller one */
+    prefersSmall?: boolean;
+    /** Share of the usual data that still counts as looking good */
+    enough?: number;
+}
+
+interface QualityPreset extends QualityProfile {
     id: QualityProfileId;
     name: string;
     description: string;
-    range: QualityRange;
 }
 
-export const QUALITY_PROFILES: QualityProfile[] = [
+const resolutions = (minResolution: StreamingResolution, maxResolution: StreamingResolution): QualityRange => ({
+    minResolution,
+    maxResolution,
+    minSourceQuality: "any",
+    maxSourceQuality: "any",
+});
+
+export const QUALITY_PROFILES: QualityPreset[] = [
     {
         id: "max-quality",
         name: "Maximum",
         description: "No limits",
-        range: {
-            minResolution: "any",
-            maxResolution: "any",
-            minSourceQuality: "any",
-            maxSourceQuality: "any",
-        },
+        range: resolutions("any", "any"),
     },
     {
         id: "high-quality",
         name: "High",
-        description: "4K BluRay, skip REMUX",
-        range: {
-            minResolution: Resolution.FHD_1080P,
-            maxResolution: "any",
-            minSourceQuality: SourceQuality.WEBRIP,
-            maxSourceQuality: SourceQuality.BLURAY,
-        },
+        description: "Up to 4K and 13 GB an hour",
+        range: resolutions(Resolution.FHD_1080P, "any"),
+        maxMbps: 30,
     },
     {
         id: "balanced",
         name: "Balanced",
-        description: "Up to 1080p WEB-DL",
-        range: {
-            minResolution: Resolution.SD_480P,
-            maxResolution: Resolution.FHD_1080P,
-            minSourceQuality: SourceQuality.HDRIP,
-            maxSourceQuality: SourceQuality.WEB_DL,
-        },
+        description: "Up to 1080p and 6 GB an hour",
+        range: resolutions(Resolution.SD_480P, Resolution.FHD_1080P),
+        maxMbps: 14,
+        prefersSmall: true,
     },
     {
         id: "data-saver",
         name: "Data Saver",
-        description: "Up to 720p WEB-DL",
-        range: {
-            minResolution: Resolution.SD_480P,
-            maxResolution: Resolution.HD_720P,
-            minSourceQuality: SourceQuality.HDRIP,
-            maxSourceQuality: SourceQuality.WEB_DL,
-        },
+        description: "Up to 720p and 2 GB an hour",
+        range: resolutions(Resolution.SD_480P, Resolution.HD_720P),
+        maxMbps: 5,
+        prefersSmall: true,
+        enough: 0.5,
     },
     {
         id: "low-bandwidth",
         name: "Low Bandwidth",
-        description: "Up to 720p, any source",
-        range: {
-            minResolution: "any",
-            maxResolution: Resolution.HD_720P,
-            minSourceQuality: "any",
-            maxSourceQuality: SourceQuality.WEB_DL,
-        },
+        description: "Up to 720p and 1 GB an hour",
+        range: resolutions("any", Resolution.HD_720P),
+        maxMbps: 3,
+        prefersSmall: true,
+        enough: 0.5,
     },
 ];
 
-export function getActiveRange(settings: StreamingSettings): QualityRange {
-    if (settings.profileId === "custom") {
-        return settings.customRange;
-    }
-    const profile = QUALITY_PROFILES.find((p) => p.id === settings.profileId);
-    return profile?.range ?? QUALITY_PROFILES[2].range; // fallback to balanced
+export function getActiveProfile({ profileId, customRange }: StreamingSettings): QualityProfile {
+    if (profileId === "custom") return { range: customRange };
+    return QUALITY_PROFILES.find(({ id }) => id === profileId) ?? QUALITY_PROFILES[2]; // fallback to balanced
 }
 
 type SettingPreset<T> = {

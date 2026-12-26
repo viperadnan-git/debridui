@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { detectFormats, detectQuality } from "./parser";
+import { detectFormats, detectQuality, extractResolution, getResolutionIndex, isFullDisc, parseStream } from "./parser";
 import { SourceQuality } from "./types";
 
 test("source quality is read the same with spaces, dots or nothing between the words", () => {
@@ -26,4 +26,46 @@ test("picture and sound formats are read from a release name", () => {
         ["Advent.1080p.DVDRip", []],
     ];
     for (const [name, formats] of cases) expect([name, detectFormats(name)]).toEqual([name, formats]);
+});
+
+test("any resolution an addon names is read, wherever it is written, and has its place in the order", () => {
+    expect(extractResolution({ name: "Addon 4K" })).toBe("2160p");
+    expect(extractResolution({ name: "576p Sintel" })).toBe("576p");
+    expect(extractResolution({ name: "Addon", description: "Movie.2024.1080p.WEB-DL.mkv" })).toBe("1080p");
+    expect(extractResolution({ name: "Addon", behaviorHints: { filename: "Movie.720P.mkv" } })).toBe("720p");
+    expect(extractResolution({ name: "Addon" })).toBeUndefined();
+
+    const order = ["4320p", "2160p", "1440p", "1080p", "720p", "576p", "480p", "360p", "240p", undefined];
+    const byIndex = (a?: string, b?: string) => getResolutionIndex(a) - getResolutionIndex(b);
+    // Sorting puts undefined last by itself, so it is checked on its own
+    expect(order.slice(0, -1).reverse().sort(byIndex)).toEqual(order.slice(0, -1));
+    expect(byIndex("240p", undefined)).toBeLessThan(0);
+});
+
+test("a full disc is told apart from a season pack or an encode", () => {
+    const cases: [string, boolean][] = [
+        ["DUNE.PART.TWO.2024.4K.UHD.COMPLETE.BLURAY-MassModz", true],
+        ["Movie.2020.COMPLETE.UHD.BLURAY.HEVC-GRP", true],
+        ["Movie 2020 1080p Blu-ray AVC DTS-HD MA 5.1 BD50", true],
+        ["Movie.2020.iso", true],
+        ["Show.S01.COMPLETE.BluRay.1080p-GRP", false],
+        ["Show Season 1 Complete BluRay 1080p", false],
+        ["Movie.2020.COMPLETE.BluRay.1080p.x265-GRP", false],
+        ["Movie.2020.2160p.UHD.BluRay.REMUX.HEVC-GRP", false],
+        ["Gundam Wing COMPLETE (TV series + OVA)(BD AV1 1080p)", false],
+    ];
+    for (const [title, disc] of cases) expect([title, isFullDisc({ title })]).toEqual([title, disc]);
+});
+
+test("only web pages are kept as links to open", () => {
+    const link = (externalUrl?: string) => parseStream({ name: "Netflix", externalUrl }, "a", "A").externalUrl;
+    expect(link("https://www.netflix.com/title/1")).toBe("https://www.netflix.com/title/1");
+    for (const other of [
+        "javascript:alert(1)",
+        " javascript:https://a.example",
+        "stremio:///detail",
+        "/files",
+        undefined,
+    ])
+        expect(link(other)).toBeUndefined();
 });

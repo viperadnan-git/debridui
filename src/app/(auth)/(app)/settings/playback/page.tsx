@@ -94,7 +94,7 @@ export default function PlaybackPage() {
 
             <SettingsSection
                 title="Quality"
-                description="Play picks the best source within these limits. The bars run from 360p to 4K.">
+                description="Play picks the best source within these limits, or the closest one. The bars run from 360p to 4K.">
                 <QualityPicker
                     streaming={streaming}
                     onChange={(updates) => {

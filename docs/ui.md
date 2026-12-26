@@ -54,11 +54,16 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 ### Controls
 
 - One main button per view. Never give a destructive action the main style.
-- Write one `Dialog`; it opens as a bottom drawer on phones by itself. Never branch on `useIsMobile` for it.
+- Write one `Dialog`; below 768px it opens as a bottom drawer by itself. Never branch on `useIsMobile` for it.
+    - Drawer on phones (the default): anything the person acts on, such as forms, choices, lists and confirmations. It keeps controls near the thumb and closes with a swipe.
+    - Dialog on phones (`drawerOnMobile={false}`): media the person watches or looks at, such as trailers and file previews. Swiping to close would clash with seeking, panning and scrolling.
 - Settings whose effect shows on the page behind them go in a `Popover`, so the change is seen at once.
 - Ask with `ConfirmDialog` before anything that cannot be undone, with the number of items in the title.
 - Everything in a context menu is also reachable elsewhere.
 - Never nest a button in a row that is itself a button; lay it beside the row.
+- What people open a page for is on the page, never behind a dialog. When experts need more of it, a switch swaps the view in place and the app remembers it, as `Sources` does.
+- When one choice suits most people and others want to pick, use one control with two parts, as `SourceChip` does: the large part acts, and the small part names the choice and changes it.
+- A bare `Switch` needs a settings row to name it. Anywhere else, draw the two views it goes between in its track, as `DetailsSwitch` does.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
 - Links that wrap artwork or rows use the `focus-ring` utility.
 
@@ -81,6 +86,8 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - People are squarish cards (4:5) and titles are posters (2:3).
 - Trakt's `fanart` of a person is often one film's poster, title and all. Use the headshot.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
+- Nobody controls what an addon sends. Build buttons, tabs and filters from what arrived, never from a fixed list, and leave out what is not there.
+- The full list shows entries as the addon wrote them, in its order, with its name once above them. All we add is a row of quiet badges.
 - Home shows every addon catalog, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them.
 - Only movie and show pages may request ratings. Lists use the score they came with.
 - Trakt gives every search result the same score, so keep its order.
@@ -109,7 +116,7 @@ Content replaces its skeleton without moving anything.
 
 - Build the skeleton from the same wrapper, padding, gaps and number of lines. Size text lines by line height (`h-5` for `text-sm`).
 - Don't return `null` while loading. Text that arrives late reserves its lines with `min-h-[2lh]`.
-- Never re-sort a list while people reach for it. Add late results below.
+- Never re-sort a list while people reach for it. Add late results below or, where the order matters, hold them back until the ones before them are in.
 - Check on a cold cache with slow responses that [layout shift](https://web.dev/articles/cls) is zero on phone and desktop.
 
 ### Motion
@@ -138,6 +145,7 @@ Why the rules are what they are, from December 2026. Speed was measured in Chrom
 | Contrast      | 4.5:1 for text, 3:1 for large or bold text                                                                            | [Apple](https://developer.apple.com/design/human-interface-guidelines/accessibility)                                                                            |
 | Tab bar       | Few tabs, always visible, for moving around and not for actions                                                       | [Apple](https://developer.apple.com/design/human-interface-guidelines/tab-bars)                                                                                 |
 | Surfaces      | No glass in the content layer                                                                                         | [Apple](https://developer.apple.com/design/human-interface-guidelines/materials)                                                                                |
+| Toggles       | A switch belongs in a list row, which says what it does. That is why ours shows both views when it has no row         | [Apple](https://developer.apple.com/design/human-interface-guidelines/toggles)                                                                                  |
 | Haptics       | Too much makes people turn all of it off. Safari has no vibration API                                                 | [Android](https://developer.android.com/develop/ui/views/haptics/haptics-principles), [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate) |
 | Light status  | On its own 10% tint, `green-700` is 4.1:1 and `green-800` 5.9:1; `blue-600` is 4.3:1 and `blue-700` 5.6:1             | Measured                                                                                                                                                        |
 | Faded text    | `#a0a0a0` on black is 8.0:1, but 3.3:1 at 60% opacity. Fade the artwork, not the card                                 | Measured                                                                                                                                                        |
