@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useAddonSources } from "@/features/addons/hooks/use-addons";
 import { usePlaybackHistory } from "@/features/media/hooks/use-playback-history";
 import { useTraktShowEpisodes } from "@/features/media/hooks/use-trakt";
+import type { StreamingRequest } from "@/features/media/stores/streaming";
+import { getResolutionLabel } from "@/features/media/utils/source-groups";
 import { selectBestSource } from "@/features/media/utils/source-selector";
 import type { TraktMedia } from "@/lib/trakt";
 import { useSettingsStore } from "@/stores/settings";
@@ -20,10 +22,13 @@ interface PlayButtonProps {
 /** Fixed width: the second line arrives late and must not push its neighbours */
 function PlayFace({ label, detail, ...props }: { label: string; detail: ReactNode; disabled?: boolean }) {
     return (
-        <Button size="lg" className="h-16 min-w-0 justify-start gap-4 max-md:flex-1 md:w-80" {...props}>
+        <Button
+            size="lg"
+            className="h-16 min-w-0 justify-start gap-4 max-sm:flex-1 max-[22rem]:gap-2 max-[22rem]:px-3 sm:w-80"
+            {...props}>
             <PlayIcon className="size-7" aria-hidden />
-            <span className="grid min-w-0 text-left leading-snug">
-                <span>{label}</span>
+            <span className="grid min-w-0 grid-cols-1 text-left leading-snug">
+                <span className="truncate">{label}</span>
                 <span className="flex h-[1lh] items-center gap-1.5 text-sm font-normal text-primary-foreground/80">
                     {detail}
                 </span>
@@ -33,35 +38,40 @@ function PlayFace({ label, detail, ...props }: { label: string; detail: ReactNod
 }
 
 /** Names the file that Play would pick */
-export function MoviePlayButton({ media, imdbId }: Omit<PlayButtonProps, "mediaId">) {
-    const { data: sources, isLoading } = useAddonSources({ imdbId, mediaType: "movie" });
+function FileDetail({ request }: { request: StreamingRequest }) {
+    const { imdbId, type, tvParams } = request;
+    const { data: sources, isLoading } = useAddonSources({ imdbId, mediaType: type, tvParams });
     const streaming = useSettingsStore((s) => s.settings.streaming);
-    const request = { imdbId, type: "movie", media, runtime: media.runtime } as const;
     const source = selectBestSource(sources, streaming, request);
-    const file = source && [source.resolution, source.quality, source.size].filter(Boolean).join(" ");
+    const file =
+        source &&
+        [source.resolution && getResolutionLabel(source), source.quality, source.size].filter(Boolean).join(" ");
 
     let detail = file || "Best available file";
     if (isLoading) detail = "Finding the best file";
     else if (!source) detail = "No files found";
 
     return (
+        <>
+            {!isLoading && source?.isCached && (
+                <LightningIcon className="size-3.5 text-green-500" role="img" aria-label="Cached" />
+            )}
+            <span className="truncate">{detail}</span>
+        </>
+    );
+}
+
+export function MoviePlayButton({ media, imdbId }: Omit<PlayButtonProps, "mediaId">) {
+    const request = { imdbId, type: "movie", media, runtime: media.runtime } as const;
+
+    return (
         <WatchButton request={request}>
-            <PlayFace
-                label="Watch now"
-                detail={
-                    <>
-                        {!isLoading && source?.isCached && (
-                            <LightningIcon className="size-3.5 text-green-500" role="img" aria-label="Cached" />
-                        )}
-                        <span className="truncate">{detail}</span>
-                    </>
-                }
-            />
+            <PlayFace label="Watch now" detail={<FileDetail request={request} />} />
         </WatchButton>
     );
 }
 
-/** Names the episode that Play would start */
+/** Starts the episode they were watching, or the first */
 export function ShowPlayButton({ media, mediaId, imdbId }: PlayButtonProps) {
     const { data: history, isPending } = usePlaybackHistory();
     const last = history?.find((entry) => entry.imdbId === imdbId);
@@ -69,15 +79,15 @@ export function ShowPlayButton({ media, mediaId, imdbId }: PlayButtonProps) {
     const season = (resumes && last?.season) || 1;
     const episode = (resumes && last?.episode) || 1;
     const { data: episodes } = useTraktShowEpisodes(mediaId, season);
-    const details = episodes?.find((e) => e.number === episode);
+    const runtime = episodes?.find((e) => e.number === episode)?.runtime;
+    const request = { imdbId, type: "show", media, tvParams: { season, episode }, runtime } as const;
 
     return (
-        <WatchButton
-            request={{ imdbId, type: "show", media, tvParams: { season, episode }, runtime: details?.runtime }}>
+        <WatchButton request={request}>
             <PlayFace
                 disabled={isPending}
                 label={`${resumes ? "Resume" : "Watch"} S${season} E${episode}`}
-                detail={!isPending && <span className="truncate">{details?.title}</span>}
+                detail={!isPending && <FileDetail request={request} />}
             />
         </WatchButton>
     );

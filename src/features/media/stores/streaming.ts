@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import { create } from "zustand";
-import { getStreamCapableAddons, userAddonsQueryOptions } from "@/features/addons/hooks/use-addons";
+import { getStreamCapableAddons, sourcesQueryKey, userAddonsQueryOptions } from "@/features/addons/hooks/use-addons";
 import { recordPlayback } from "@/features/media/actions/playback-history";
 import { selectBestSource } from "@/features/media/utils/source-selector";
 import { usePreviewStore } from "@/features/preview/stores/preview";
@@ -182,7 +182,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
             }
 
             const sourcePromises = enabledAddons.map(async (addon) => {
-                const queryKey = ["addon", addon.id, "sources", imdbId, type, tvParams] as const;
+                const queryKey = sourcesQueryKey(addon.id, imdbId, type, tvParams);
 
                 const cached = queryClient.getQueryData<AddonSource[]>(queryKey);
                 if (cached) return cached;

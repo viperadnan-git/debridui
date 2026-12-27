@@ -267,6 +267,14 @@ async function fetchAddonSources(
     return parseStreams(response.streams, addon.id, addon.name);
 }
 
+/** Leaves out the title of an episode, as not everyone who asks knows it */
+export const sourcesQueryKey = (
+    addonId: string,
+    imdbId: string,
+    mediaType: "movie" | "show",
+    tvParams?: TvSearchParams
+) => ["addon", addonId, "sources", imdbId, mediaType, tvParams?.season, tvParams?.episode] as const;
+
 /** What the addons sent, up to the first one still searching */
 export function upToFirstLoading<T>(results: Pick<UseQueryResult<T[]>, "data" | "isLoading">[]): T[] {
     const loading = results.findIndex((result) => result.isLoading);
@@ -299,7 +307,7 @@ export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSources
     // Individual query per addon for progressive loading
     const { data, inOrder, isLoading, failedAddons } = useQueries({
         queries: enabledAddons.map((addon) => ({
-            queryKey: ["addon", addon.id, "sources", imdbId, mediaType, tvParams] as const,
+            queryKey: sourcesQueryKey(addon.id, imdbId, mediaType, tvParams),
             queryFn: () => fetchAddonSources(addon, imdbId, mediaType, tvParams),
             staleTime: 5 * 60 * 1000, // 5 minutes
             gcTime: 24 * 60 * 60 * 1000, // 24 hours

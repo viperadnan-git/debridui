@@ -139,7 +139,7 @@ export const streamingSettingsSchema = z.object({
 export const settingsSchema = z.object({
     smartOrder: z.boolean(),
     hideTrash: z.boolean(),
-    /** Off lists every source with what its addon says, instead of one chip per resolution */
+    /** One smart chip per resolution. Off is normal mode, with every entry */
     quickPlay: z.boolean(),
     haptics: z.boolean(),
     mediaPlayer: z.enum(MediaPlayer),

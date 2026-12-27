@@ -61,9 +61,9 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - Ask with `ConfirmDialog` before anything that cannot be undone, with the number of items in the title.
 - Everything in a context menu is also reachable elsewhere.
 - Never nest a button in a row that is itself a button; lay it beside the row.
-- What people open a page for is on the page, never behind a dialog. When experts need more of it, a switch swaps the view in place and the app remembers it, as `Sources` does.
-- When one choice suits most people and others want to pick, use one control with two parts, as `SourceChip` does: the large part acts, and the small part names the choice and changes it.
-- A bare `Switch` needs a settings row to name it. Anywhere else, draw the two views it goes between in its track, as `DetailsSwitch` does.
+- What people open a page for is on the page, never behind a dialog. When experts need more of it, a switch swaps the view in place and the app remembers it. `Sources` has quick play, on by default, with one `SmartChip` per resolution, and a normal mode with every entry.
+- When one choice suits most people and others want to pick, use one control with two parts, as `SmartChip` does: the large part acts, and the small part names the choice and changes it.
+- A bare `Switch` needs a settings row to name it. Anywhere else, draw the two views it goes between in its track, as `QuickPlaySwitch` does.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
 - Links that wrap artwork or rows use the `focus-ring` utility.
 
@@ -89,7 +89,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - A closed row in a list shows only what helps to choose. The rest shows once it opens, as `EpisodeCard` does with the date and rating.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
 - Nobody controls what an addon sends. Build buttons, tabs and filters from what arrived, never from a fixed list, and leave out what is not there.
-- The full list shows entries as the addon wrote them, in its order, with its name once above them. All we add is a row of quiet badges.
+- Normal mode in `Sources` shows entries as the addon wrote them, in its order, with its name once above them. All we add is a row of quiet badges.
 - Home shows every addon catalog, in the order of the addons and of each manifest, then the Trakt rows. Don't mix, sort or drop them.
 - Only movie and show pages may request ratings. Lists use the score they came with.
 - Trakt gives every search result the same score, so keep its order.

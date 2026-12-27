@@ -188,9 +188,9 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                                 <Button
                                     size="lg"
                                     variant="secondary"
-                                    className="h-16 backdrop-blur-sm max-md:w-16 max-md:px-0!">
-                                    <FilmSlateIcon />
-                                    <span className="max-md:sr-only">Trailer</span>
+                                    className="h-16 gap-2.5 px-6 backdrop-blur-sm max-sm:w-16 max-sm:px-0">
+                                    <FilmSlateIcon className="size-7 sm:size-6" />
+                                    <span className="max-sm:sr-only">Trailer</span>
                                 </Button>
                             </VideoDialog>
                         )}
@@ -217,8 +217,8 @@ export function MediaHeaderSkeleton({ type }: { type?: "movie" | "show" }) {
                     <Skeleton className="h-5 w-64" />
                     {type === "show" && <Skeleton className="h-5 w-52" />}
                     <div className="flex gap-3">
-                        <Skeleton className="rounded-sm h-16 max-md:flex-1 md:w-80" />
-                        <Skeleton className="rounded-sm h-16 w-16 md:w-32" />
+                        <Skeleton className="h-16 rounded-4xl max-sm:flex-1 sm:w-80" />
+                        <Skeleton className="size-16 rounded-4xl sm:w-32" />
                     </div>
                     <div className="flex h-[3lh] max-w-2xl flex-col justify-around text-sm leading-relaxed md:text-base">
                         <Skeleton className="h-4 w-full" />

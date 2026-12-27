@@ -14,8 +14,8 @@ import { getResolutionLabel, groupByResolution } from "@/features/media/utils/so
 import { rankSources } from "@/features/media/utils/source-selector";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
-import { DetailsSwitch } from "./details-switch";
-import { SOURCE_CHIP, SOURCE_CHIPS, SourceChip } from "./source-chip";
+import { QuickPlaySwitch } from "./quick-play-switch";
+import { SMART_CHIP, SMART_CHIPS, SmartChip } from "./smart-chip";
 import { SourceList, SourceListSkeleton } from "./source-list";
 
 interface SourcesProps {
@@ -25,7 +25,7 @@ interface SourcesProps {
     className?: string;
 }
 
-/** One chip per resolution or, with Details on, everything the addons sent */
+/** Quick play has one smart chip per resolution. Normal mode has everything the addons sent */
 export function Sources({ request, nested, className }: SourcesProps) {
     const {
         data: sources,
@@ -35,7 +35,7 @@ export function Sources({ request, nested, className }: SourcesProps) {
         hasAddons,
     } = useAddonSources({ imdbId: request.imdbId, mediaType: request.type, tvParams: request.tvParams });
     const streaming = useSettingsStore((s) => s.settings.streaming);
-    const details = useSettingsStore((s) => !s.settings.quickPlay);
+    const quickPlay = useSettingsStore((s) => s.settings.quickPlay);
 
     const ranked = rankSources(sources, streaming, request);
     const groups = groupByResolution(ranked, streaming);
@@ -46,7 +46,7 @@ export function Sources({ request, nested, className }: SourcesProps) {
 
     // Without a file to play, the list is all there is: files to add first, and what the addons say
     const canChoose = isLoading || groups.length > 0;
-    const showsList = details || !canChoose;
+    const showsList = !quickPlay || !canChoose;
     // The list follows the order of the addons, so a later one waits for those before it
     const listed = hasSettled ? sources : inOrder;
 
@@ -64,7 +64,7 @@ export function Sources({ request, nested, className }: SourcesProps) {
                     )}
                     {isLoading && <Spinner className="size-3.5 text-muted-foreground" aria-label="Searching" />}
                 </div>
-                {hasAddons && canChoose && <DetailsSwitch />}
+                {hasAddons && canChoose && <QuickPlaySwitch />}
             </div>
 
             {showsList && listed.length ? (
@@ -74,12 +74,12 @@ export function Sources({ request, nested, className }: SourcesProps) {
                     best={ranked.find(({ url }) => url)}
                     isLoading={isLoading}
                 />
-            ) : isLoading && (details || !hasSettled || !groups.length) ? (
-                <ViewSkeleton details={details} />
+            ) : isLoading && (!quickPlay || !hasSettled || !groups.length) ? (
+                <ViewSkeleton quickPlay={quickPlay} />
             ) : groups.length ? (
-                <div className={SOURCE_CHIPS}>
+                <div className={SMART_CHIPS}>
                     {groups.map((files) => (
-                        <SourceChip key={getResolutionLabel(files[0])} files={files} request={request} />
+                        <SmartChip key={getResolutionLabel(files[0])} files={files} request={request} />
                     ))}
                 </div>
             ) : (
@@ -129,13 +129,13 @@ function FailedAddons({ names, className }: { names: string[]; className?: strin
     );
 }
 
-function ViewSkeleton({ details }: { details: boolean }) {
-    if (details) return <SourceListSkeleton />;
+function ViewSkeleton({ quickPlay }: { quickPlay: boolean }) {
+    if (!quickPlay) return <SourceListSkeleton />;
     return (
-        <div className={SOURCE_CHIPS}>
+        <div className={SMART_CHIPS}>
             {Array.from({ length: 3 }, (_, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: placeholders never move
-                <Skeleton key={index} className={SOURCE_CHIP} />
+                <Skeleton key={index} className={SMART_CHIP} />
             ))}
         </div>
     );
@@ -143,13 +143,13 @@ function ViewSkeleton({ details }: { details: boolean }) {
 
 /** For a page still waiting for the title that its sources depend on */
 export function SourcesSkeleton() {
-    const details = useSettingsStore((s) => !s.settings.quickPlay);
+    const quickPlay = useSettingsStore((s) => s.settings.quickPlay);
     return (
         <div className="space-y-2">
             <div className="flex min-h-11 items-center sm:min-h-9">
                 <SectionDivider label="Sources" />
             </div>
-            <ViewSkeleton details={details} />
+            <ViewSkeleton quickPlay={quickPlay} />
         </div>
     );
 }

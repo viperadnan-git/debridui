@@ -20,7 +20,7 @@ const FIRST_ROWS = 40;
 
 const ROW = "relative border-t border-border/60";
 /** The name, then the rest under it, or beside it where there is room */
-const ROW_TEXT = "grid gap-x-8 gap-y-1.5 lg:grid-cols-[2fr_3fr]";
+const ROW_TEXT = "grid grid-cols-1 gap-x-8 gap-y-1.5 lg:grid-cols-[2fr_3fr]";
 
 interface SourceListProps {
     request: StreamingRequest;
@@ -225,7 +225,10 @@ function SourceBadges({ source, isBest }: { source: AddonSource; isBest: boolean
         );
 
     return (
-        <span className="flex flex-wrap gap-1">
+        // One line on phones, swiped sideways and out to the edge of the screen. Browsers make what scrolls a Tab stop
+        <span
+            tabIndex={-1}
+            className="flex gap-1 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap scrollbar-none">
             {isBest && <Badge className={cn(BADGE, "text-foreground")}>Best match</Badge>}
             {isCached && (
                 <Badge className={cn(BADGE, "text-green-800 dark:text-green-500")}>

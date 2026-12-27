@@ -3,8 +3,6 @@ import { useState } from "react";
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
@@ -17,18 +15,18 @@ import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 
 /** Three fill a phone. More of them scroll sideways there, so the next one shows at the edge */
-export const SOURCE_CHIPS = "-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none sm:gap-3 pointer-fine:flex-wrap";
-export const SOURCE_CHIP = "h-27 min-w-26 flex-1 rounded-2xl max-[22rem]:min-w-22.5 sm:min-w-28 sm:max-w-48";
+export const SMART_CHIPS = "-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none sm:gap-3 pointer-fine:flex-wrap";
+export const SMART_CHIP = "h-27 min-w-26 flex-1 rounded-2xl max-[22rem]:min-w-22.5 sm:min-w-28 sm:max-w-48";
 const SLOT = "m-1 flex h-9 items-center gap-1 rounded-xl px-2 text-xs font-medium sm:px-3 sm:text-sm";
 
-interface SourceChipProps {
+interface SmartChipProps {
     /** All of one resolution, best first */
     files: AddonSource[];
     request: StreamingRequest;
 }
 
 /** The top plays a file; the slot below names that file and swaps it for another of the same resolution */
-export function SourceChip({ files, request }: SourceChipProps) {
+export function SmartChip({ files, request }: SmartChipProps) {
     const [chosenUrl, setChosenUrl] = useState<string>();
     const file = files.find(({ url }) => url === chosenUrl) ?? files[0];
     const resolution = getResolutionLabel(file);
@@ -38,7 +36,7 @@ export function SourceChip({ files, request }: SourceChipProps) {
     const play = (source: AddonSource) => useStreamingStore.getState().playSource(source, request);
 
     return (
-        <div className={cn(SOURCE_CHIP, "flex flex-col overflow-hidden bg-secondary")}>
+        <div className={cn(SMART_CHIP, "flex flex-col overflow-hidden bg-secondary")}>
             <button
                 type="button"
                 onClick={() => play(file)}
@@ -87,42 +85,39 @@ export function SourceChip({ files, request }: SourceChipProps) {
                         alignOffset={-4}
                         sideOffset={8}
                         className="max-h-[min(24rem,var(--available-height))] w-76">
-                        <DropdownMenuGroup>
-                            <DropdownMenuLabel>Play another {resolution} file</DropdownMenuLabel>
-                            <DropdownMenuRadioGroup value={file.url}>
-                                {files.map((source) => (
-                                    <DropdownMenuRadioItem
-                                        key={source.url}
-                                        value={source.url}
-                                        closeOnClick
-                                        className="min-h-13"
-                                        onClick={() => {
-                                            haptic("tick");
-                                            setChosenUrl(source.url);
-                                            play(source);
-                                        }}>
-                                        <span className="min-w-0 flex-1 space-y-0.5">
-                                            <span className="flex justify-between gap-3">
-                                                {source.quality ?? "Other"}
-                                                <span className="tabular-nums">{source.size}</span>
-                                            </span>
-                                            <span className="flex flex-wrap gap-x-2 text-xs font-normal text-muted-foreground empty:hidden">
-                                                {source.isCached && (
-                                                    <span className="inline-flex items-center gap-1 text-green-800 dark:text-green-500">
-                                                        <LightningIcon className="size-3" aria-hidden />
-                                                        Cached
-                                                    </span>
-                                                )}
-                                                {isFullDisc(source) && <span>Full disc, may not play</span>}
-                                                {getFormats(source).map((format) => (
-                                                    <span key={format}>{format}</span>
-                                                ))}
-                                            </span>
+                        <DropdownMenuRadioGroup value={file.url}>
+                            {files.map((source) => (
+                                <DropdownMenuRadioItem
+                                    key={source.url}
+                                    value={source.url}
+                                    closeOnClick
+                                    className="min-h-13"
+                                    onClick={() => {
+                                        haptic("tick");
+                                        setChosenUrl(source.url);
+                                        play(source);
+                                    }}>
+                                    <span className="min-w-0 flex-1 space-y-0.5">
+                                        <span className="flex justify-between gap-3">
+                                            {source.quality ?? "Other"}
+                                            <span className="tabular-nums">{source.size}</span>
                                         </span>
-                                    </DropdownMenuRadioItem>
-                                ))}
-                            </DropdownMenuRadioGroup>
-                        </DropdownMenuGroup>
+                                        <span className="flex flex-wrap gap-x-2 text-xs font-normal text-muted-foreground empty:hidden">
+                                            {source.isCached && (
+                                                <span className="inline-flex items-center gap-1 text-green-800 dark:text-green-500">
+                                                    <LightningIcon className="size-3" aria-hidden />
+                                                    Cached
+                                                </span>
+                                            )}
+                                            {isFullDisc(source) && <span>Full disc, may not play</span>}
+                                            {getFormats(source).map((format) => (
+                                                <span key={format}>{format}</span>
+                                            ))}
+                                        </span>
+                                    </span>
+                                </DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                 </DropdownMenu>
             )}
