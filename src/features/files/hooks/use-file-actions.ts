@@ -1,11 +1,7 @@
 import { toast } from "sonner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import { useSelectionStore } from "@/features/files/stores/selection";
-import {
-    downloadM3UPlaylist,
-    fetchSelectedDownloadLinks,
-    fetchTorrentDownloadLinks,
-} from "@/features/files/utils/file";
+import { type FileSelection, useSelectionStore } from "@/features/files/stores/selection";
+import { downloadM3UPlaylist, fetchDownloadLinks } from "@/features/files/utils/file";
 import { useToastMutation } from "@/hooks/use-toast-mutation";
 import type { DebridClient } from "@/lib/debrid/client";
 import type { DebridFile } from "@/lib/debrid/types";
@@ -20,16 +16,16 @@ export function invalidateTorrentQueries(accountId: string) {
     }
 }
 
+/** Call `invalidateTorrentQueries` once everything is removed */
 export async function removeTorrentWithCleanup(
     client: DebridClient,
     accountId: string,
     fileId: string
 ): Promise<string> {
     const message = await client.removeTorrent(fileId);
-    useSelectionStore.getState().removeFileSelection(fileId);
+    useSelectionStore.getState().selectFiles([fileId], false);
     forgetAddedFile(accountId, fileId);
     queryClient.removeQueries({ queryKey: getTorrentFilesCacheKey(accountId, fileId) });
-    invalidateTorrentQueries(accountId);
     return message;
 }
 
@@ -39,16 +35,9 @@ export async function retryTorrentsWithCleanup(client: DebridClient, accountId: 
     return results;
 }
 
-/** Takes a torrent id, or a function resolving the selected node ids */
-export function useFileLinkActions(target: string | (() => Promise<string[]>), options?: { fileName?: string }) {
+export function useFileLinkActions(targets: [DebridFile, FileSelection][], options?: { fileName?: string }) {
     const { client, currentAccount } = useAuthGuaranteed();
-
-    const fetchLinks = async () => {
-        if (typeof target === "function") {
-            return fetchSelectedDownloadLinks(await target(), client, currentAccount.id);
-        }
-        return fetchTorrentDownloadLinks(target, client, currentAccount.id);
-    };
+    const fetchLinks = () => fetchDownloadLinks(targets, client, currentAccount.id);
 
     const copyMutation = useToastMutation(
         async () => {
@@ -109,6 +98,7 @@ export function useFileMutationActions() {
                     result.error++;
                 }
             }
+            invalidateTorrentQueries(currentAccount.id);
             return result;
         },
         {
@@ -166,9 +156,4 @@ export function useFileMutationActions() {
     );
 
     return { deleteMutation, retryMutation, airlockMutation, supportsAirlock: !!client.setAirlocked };
-}
-
-/** Airlock requires the item to be cached on the provider */
-export function canAirlock(file: DebridFile): boolean {
-    return file.status === "completed" || file.status === "seeding";
 }

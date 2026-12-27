@@ -19,6 +19,7 @@ import { AccountType } from "@/lib/schemas";
 import { getProxyUrl } from "@/lib/utils";
 import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
+import { searchFiles } from "./search";
 import { buildTree } from "./tree";
 
 type TorrentStatus =
@@ -260,17 +261,17 @@ export default class RealDebridClient extends BaseClient {
             return (await this.getTorrentList({ limit: 100 })).files;
         }
 
-        const results: DebridFile[] = [];
+        const all: DebridFile[] = [];
+        let results: DebridFile[] = [];
         let offset = 0;
         const limit = 100;
         const maxResults = 100;
-        const query = searchQuery.toLowerCase();
         const maxPages = 10;
 
         for (let page = 0; page < maxPages && results.length < maxResults; page++) {
             const { files, hasMore } = await this.getTorrentList({ offset, limit });
-            const matches = files.filter((f) => f.name.toLowerCase().includes(query));
-            results.push(...matches);
+            all.push(...files);
+            results = searchFiles(all, searchQuery);
 
             if (!hasMore || results.length >= maxResults) break;
             offset += limit;

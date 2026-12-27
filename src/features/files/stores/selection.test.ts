@@ -1,20 +1,34 @@
-import { expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { useSelectionStore } from "./selection";
 
 const store = () => useSelectionStore.getState();
-const selected = () => Object.fromEntries([...store().selectedNodesByFile].map(([id, nodes]) => [id, [...nodes]]));
+const selected = () =>
+    Object.fromEntries([...store().selected].map(([id, nodes]) => [id, nodes === true ? true : [...nodes]]));
+const ALL = ["a1", "a2", "a3"];
 
-test("selecting a range takes whole torrents, and clearing it leaves none partly selected", () => {
-    store().registerFileNodes("a", ["a1", "a2"]);
-    store().updateNodeSelection("a", new Set(["a1"]));
+beforeEach(() => store().clearAll());
+
+test("selecting or clearing whole torrents leaves the others alone", () => {
+    store().selectFiles(["other"], true);
+    store().selectNodes("a", ["a1"], true, ALL);
 
     store().selectFiles(["a", "b"], true);
-    expect([...store().selectedFileIds]).toEqual(["a", "b"]);
-    // "b" has not loaded its files yet
-    expect(selected()).toEqual({ a: ["a1", "a2"] });
+    expect(selected()).toEqual({ other: true, a: true, b: true });
 
-    store().updateNodeSelection("a", new Set(["a1"]));
-    store().selectFiles(["a"], false);
-    expect([...store().selectedFileIds]).toEqual(["b"]);
+    store().selectFiles(["a", "b"], false);
+    expect(selected()).toEqual({ other: true });
+});
+
+test("a torrent is whole only while every item is selected", () => {
+    store().selectNodes("a", ["a1"], true, ALL);
+    expect(selected()).toEqual({ a: ["a1"] });
+
+    store().selectNodes("a", ["a2", "a3"], true, ALL);
+    expect(selected()).toEqual({ a: true });
+
+    store().selectNodes("a", ["a2"], false, ALL);
+    expect(selected()).toEqual({ a: ["a1", "a3"] });
+
+    store().selectNodes("a", ALL, false, ALL);
     expect(selected()).toEqual({});
 });

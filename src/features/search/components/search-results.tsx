@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { HighlightProvider } from "@/components/highlight";
 import { CommandGroup, CommandList } from "@/components/ui/command";
 import { FileContextMenu } from "@/features/files/components/file-context-menu";
 import type { SearchState } from "@/features/search/hooks/use-search-logic";
@@ -77,7 +78,8 @@ export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSe
     };
 
     return (
-        <>
+        // A pasted link is not text to look for
+        <HighlightProvider value={linkedSource ? "" : query}>
             {files.length > 0 && (
                 <div className="shrink-0 px-3 pt-2 pb-1">
                     <SearchFilters
@@ -127,6 +129,6 @@ export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSe
             </CommandList>
 
             {isSettled && !hasAnyResults && !isFileError && !isTraktError && <NothingFound query={query} />}
-        </>
+        </HighlightProvider>
     );
 }

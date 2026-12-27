@@ -1,4 +1,3 @@
-import Fuse from "fuse.js";
 import { USER_AGENT } from "@/lib/constants";
 import {
     type CacheCheckResult,
@@ -20,6 +19,7 @@ import { AccountType } from "@/lib/schemas";
 import { bareMagnet, toInfoHash } from "@/lib/utils/infohash";
 import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
+import { searchFiles } from "./search";
 import { buildTree } from "./tree";
 
 const API_URL = "https://debrid-link.com/api/v2";
@@ -208,8 +208,7 @@ export default class DebridLinkClient extends BaseClient {
             if (!pagination || pagination.next === -1) break;
         }
 
-        const fuse = new Fuse(all, { keys: ["name"], threshold: 0.3, minMatchCharLength: 2 });
-        return fuse.search(searchQuery).map((result) => DebridLinkClient.mapToDebridFile(result.item));
+        return searchFiles(all.map(DebridLinkClient.mapToDebridFile), searchQuery);
     }
 
     /** An `ids=` filter matching nothing is dropped and the full list returns, so match the id back. */

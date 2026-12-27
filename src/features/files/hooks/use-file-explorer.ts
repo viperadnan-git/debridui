@@ -3,69 +3,93 @@ import { parseAsString, useQueryState } from "nuqs";
 import { useEffect, useMemo } from "react";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useFileSort } from "@/features/files/hooks/use-file-sort";
-import { sortTorrentFiles } from "@/features/files/utils/file";
+import { isFinished, sortTorrentFiles } from "@/features/files/utils/file";
 import { usePageParam } from "@/hooks/use-page-param";
 import { ACTIVE_REFETCH_INTERVAL, IDLE_REFETCH_INTERVAL, PAGE_SIZE } from "@/lib/constants";
+import type { DebridFile } from "@/lib/debrid/types";
 import { debridRetry } from "@/lib/query-client";
 
+/** One page of Files, or of the results while `?q=` holds a search */
 export function useFileExplorer() {
     const { client, currentAccount } = useAuthGuaranteed();
-    const [query] = useQueryState("q", parseAsString.withDefault(""));
+    const [q] = useQueryState("q", parseAsString.withDefault(""));
+    const query = q.trim();
+    const torrentId = query.startsWith("id:") ? query.slice(3).trim() : null;
     const { currentPage: page, setPage } = usePageParam();
-    // During a search the page is that of its results
-    const currentPage = query ? 1 : page;
-
     const { sortBy, sortOrder } = useFileSort();
 
-    const offset = (currentPage - 1) * PAGE_SIZE;
-    const limit = PAGE_SIZE;
+    // During a search the page is that of its results
+    const listPage = query ? 1 : page;
+    const offset = (listPage - 1) * PAGE_SIZE;
 
-    const { data, isLoading, isError, refetch, isRefetching, isFetching } = useQuery({
-        queryKey: [currentAccount.id, "getTorrentList", currentPage, sortBy, sortOrder],
-        queryFn: () => client.getTorrentList({ offset, limit }),
+    const list = useQuery({
+        queryKey: [currentAccount.id, "getTorrentList", listPage],
+        queryFn: () => client.getTorrentList({ offset, limit: PAGE_SIZE }),
+        enabled: !query,
+        staleTime: IDLE_REFETCH_INTERVAL,
         retry: debridRetry(),
-        refetchInterval: (query) => {
-            const busy = query.state.data?.files.some((f) => f.status !== "completed" && f.status !== "seeding");
-            return busy ? ACTIVE_REFETCH_INTERVAL : IDLE_REFETCH_INTERVAL;
+        refetchInterval: ({ state }) =>
+            state.data?.files.every(isFinished) === false ? ACTIVE_REFETCH_INTERVAL : IDLE_REFETCH_INTERVAL,
+    });
+
+    const search = useQuery<DebridFile[]>({
+        queryKey: [currentAccount.id, torrentId === null ? "findTorrents" : "findTorrentById", query],
+        queryFn: async () => {
+            if (torrentId === null) return client.findTorrents(query);
+            const file = await client.findTorrentById(torrentId);
+            return file ? [file] : [];
+        },
+        enabled: !!query,
+        staleTime: 5_000,
+        retry: debridRetry(),
+        // While a search is typed or shortened, its last results stay until the new ones are in
+        placeholderData: (previous, previousQuery) => {
+            const [account, kind, last] = (previousQuery?.queryKey ?? []) as string[];
+            if (account !== currentAccount.id || kind !== "findTorrents" || torrentId !== null) return;
+            return previous?.length && (query.startsWith(last) || last.startsWith(query)) ? previous : undefined;
         },
     });
 
-    const totalPages = useMemo(() => {
-        if (!data) return currentPage;
-
-        if (data.total !== undefined) {
-            return Math.ceil(data.total / PAGE_SIZE);
-        }
-
-        if (!data.hasMore) {
-            return Math.ceil((offset + data.files.length) / PAGE_SIZE);
-        }
-
-        return currentPage + 1;
-    }, [data, offset, currentPage]);
-
-    const sortedFiles = useMemo(() => {
-        if (!data?.files) return [];
-        if (sortBy === "date" && sortOrder === "desc") return data.files;
-        return sortTorrentFiles(data.files, sortBy, sortOrder);
-    }, [data, sortBy, sortOrder]);
+    const { data, isFetching } = list;
+    const listTotalPages = !data
+        ? listPage
+        : data.total !== undefined
+          ? Math.ceil(data.total / PAGE_SIZE)
+          : data.hasMore
+            ? listPage + 1
+            : Math.ceil((offset + data.files.length) / PAGE_SIZE);
 
     // Deleting everything on the last page leaves it empty, so go back to one that exists
-    const isPastEnd = currentPage > 1 && !isFetching && data?.files.length === 0 && !data.hasMore;
+    const isPastEnd = !query && page > 1 && !isFetching && data?.files.length === 0 && !data.hasMore;
     useEffect(() => {
-        if (isPastEnd) setPage(Math.max(1, Math.min(totalPages, currentPage - 1)), "replace");
-    }, [isPastEnd, totalPages, currentPage, setPage]);
+        if (isPastEnd) setPage(Math.max(1, Math.min(listTotalPages, page - 1)), "replace");
+    }, [isPastEnd, listTotalPages, page, setPage]);
+
+    const active = query ? search : list;
+    const found = query ? search.data : data?.files;
+    // Services list the newest first, and searches the best match
+    const sorted = useMemo(() => {
+        if (!found || (sortBy === "date" && sortOrder === "desc")) return found ?? [];
+        return sortTorrentFiles(found, sortBy, sortOrder);
+    }, [found, sortBy, sortOrder]);
+
+    const totalPages = query ? Math.ceil(sorted.length / PAGE_SIZE) : listTotalPages;
+    const currentPage = query ? Math.max(1, Math.min(page, totalPages)) : page;
+    const files = useMemo(
+        () => (query ? sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : sorted),
+        [query, sorted, currentPage]
+    );
 
     return {
-        files: sortedFiles,
-        isLoading,
-        isError,
-        isRefetching,
-        refetch,
+        files,
+        query,
+        isIdSearch: torrentId !== null,
+        isLoading: active.isLoading,
+        isError: active.isError,
+        isRefetching: active.isRefetching || active.isPlaceholderData,
+        refetch: active.refetch,
         currentPage,
         totalPages,
         setPage,
-        sortBy,
-        sortOrder,
     };
 }

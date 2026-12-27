@@ -49,6 +49,7 @@ function useAddSource({ magnet, url }: AddonSource) {
         setAdded({ ...added, status: "removing" });
         try {
             await removeTorrentWithCleanup(client, currentAccount.id, added.fileId);
+            invalidateTorrentQueries(currentAccount.id);
         } catch (error) {
             toast.error("Could not remove the source", {
                 description: error instanceof Error ? error.message : undefined,

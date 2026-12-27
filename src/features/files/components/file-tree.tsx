@@ -1,27 +1,25 @@
 "use client";
 
 import { CaretRightIcon, CopyIcon, DownloadSimpleIcon, PlayCircleIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { memo, useCallback, useMemo, useState } from "react";
 import { List, type RowComponentProps } from "react-window";
 import { toast } from "sonner";
 import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
+import { Highlight } from "@/components/highlight";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import { useFileSelectedNodes, useSelectionStore } from "@/features/files/stores/selection";
-import { collectFileNodes, collectNodeIds } from "@/features/files/utils/file";
+import { useNodeSelectionState, useSelectionStore } from "@/features/files/stores/selection";
+import { collectFileNodes, fetchDownloadLink } from "@/features/files/utils/file";
 import { PreviewButton } from "@/features/preview/components/preview-button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTouchSelect } from "@/hooks/use-touch-select";
 import type { DebridFileNode, DebridLinkInfo, DebridNode } from "@/lib/debrid/types";
 import { openInPlayer } from "@/lib/media/player";
-import { debridRetry } from "@/lib/query-client";
 import { MediaPlayer } from "@/lib/schemas";
 import { cn, copyLinksToClipboard, downloadLinks, formatSize, getFileType } from "@/lib/utils";
-import { getDownloadLinkCacheKey } from "@/lib/utils/cache-keys";
 import { useSettingsStore } from "@/stores/settings";
 import { FileType } from "@/types";
 
@@ -33,44 +31,32 @@ interface FileTreeProps {
 interface FlatNode {
     node: DebridNode;
     depth: number;
-    hasChildren: boolean;
     path: string;
+    isExpanded: boolean;
 }
 
-function flattenNodes(nodes: DebridNode[], expandedPaths: Set<string>, depth = 0, parentPath = ""): FlatNode[] {
-    const flat: FlatNode[] = [];
+/** The rows on show, in order */
+function flattenNodes(
+    nodes: DebridNode[],
+    expandedPaths: Set<string>,
+    depth = 0,
+    parentPath = "",
+    flat: FlatNode[] = []
+): FlatNode[] {
+    const taken = new Set<string>();
 
-    // Keyed by parent path + index: folders have no id, so same-named siblings collided
-    nodes.forEach((node, index) => {
-        const path = `${parentPath}/${index}-${node.name}`;
-        flat.push({
-            node,
-            depth,
-            hasChildren: node.type === "folder" && node.children.length > 0,
-            path,
-        });
+    for (const node of nodes) {
+        // By name, not position, so folders stay open when the order changes. Same-named folders can be siblings.
+        let path = `${parentPath}/${node.name}`;
+        while (taken.has(path)) path += "'";
+        taken.add(path);
 
-        if (node.type === "folder" && node.children.length > 0 && expandedPaths.has(path)) {
-            flat.push(...flattenNodes(node.children, expandedPaths, depth + 1, path));
-        }
-    });
-
-    return flat;
-}
-
-function countTotalNodes(nodes: DebridNode[]): number {
-    let count = 0;
-    const stack = [...nodes];
-
-    while (stack.length > 0) {
-        const node = stack.pop()!;
-        count++;
-        if (node.children) {
-            stack.push(...node.children);
-        }
+        const isExpanded = node.children.length > 0 && expandedPaths.has(path);
+        flat.push({ node, depth, path, isExpanded });
+        if (isExpanded) flattenNodes(node.children, expandedPaths, depth + 1, path, flat);
     }
 
-    return count;
+    return flat;
 }
 
 const FileActionButton = memo(function FileActionButton({
@@ -81,50 +67,26 @@ const FileActionButton = memo(function FileActionButton({
     action: "copy" | "download" | "play";
 }) {
     const { client, currentAccount } = useAuthGuaranteed();
-    const [isButtonLoading, setIsButtonLoading] = useState(false);
-    const downloadLinkMaxAge = useSettingsStore((state) => state.get("downloadLinkMaxAge"));
+    const [isLoading, setIsLoading] = useState(false);
 
-    const { data: linkInfo, refetch } = useQuery({
-        queryKey: getDownloadLinkCacheKey(currentAccount.id, node.id, false),
-        queryFn: () => client.getDownloadLink({ fileNode: node }),
-        retry: debridRetry(),
-        enabled: false,
-        gcTime: downloadLinkMaxAge,
-    });
-
-    const handleAction = async (linkInfo: DebridLinkInfo) => {
-        if (!linkInfo) return;
-
-        switch (action) {
-            case "play":
-                openInPlayer({ url: linkInfo.link, fileName: linkInfo.name });
-                break;
-            case "download":
-                downloadLinks([linkInfo]);
-                break;
-            case "copy":
-                copyLinksToClipboard([linkInfo]);
-                toast.success("Links copied to clipboard");
-                break;
+    const runAction = (link: DebridLinkInfo) => {
+        if (action === "play") {
+            openInPlayer({ url: link.link, fileName: link.name });
+        } else if (action === "download") {
+            downloadLinks([link]);
+        } else {
+            copyLinksToClipboard([link]);
+            toast.success("Links copied to clipboard");
         }
     };
 
-    const handleClick = async (e: React.MouseEvent) => {
+    const handleClick = (e: React.MouseEvent) => {
         e.stopPropagation();
-
-        if (!linkInfo) {
-            setIsButtonLoading(true);
-            try {
-                const result = await refetch();
-                if (!result.data) return;
-                await handleAction(result.data);
-            } finally {
-                setIsButtonLoading(false);
-            }
-            return;
-        }
-
-        await handleAction(linkInfo);
+        setIsLoading(true);
+        fetchDownloadLink(node, client, currentAccount.id)
+            .then(runAction)
+            .catch((error: Error) => toast.error(`Couldn’t get the link: ${error.message}`))
+            .finally(() => setIsLoading(false));
     };
 
     return (
@@ -134,8 +96,8 @@ const FileActionButton = memo(function FileActionButton({
             aria-label={`${action === "copy" ? "Copy link to" : action === "download" ? "Download" : "Play"} ${node.name}`}
             className="h-9 w-7 text-muted-foreground md:size-7"
             onClick={handleClick}
-            disabled={isButtonLoading || !node.id}>
-            {isButtonLoading ? (
+            disabled={isLoading || !node.id}>
+            {isLoading ? (
                 <Spinner />
             ) : action === "copy" ? (
                 <CopyIcon />
@@ -148,50 +110,41 @@ const FileActionButton = memo(function FileActionButton({
     );
 });
 
-interface VirtualizedNodeProps {
-    flatNode: FlatNode;
+interface TreeNodeProps extends FlatNode {
     fileId: string;
-    expandedPaths: Set<string>;
+    isMobile: boolean;
     onToggleExpand: (path: string) => void;
     allFileNodes: DebridFileNode[];
-    allNodes: DebridNode[];
 }
 
-const VirtualizedNode = memo(function VirtualizedNode({
-    flatNode,
+const TreeNode = memo(function TreeNode({
+    node,
+    depth,
+    path,
+    isExpanded,
     fileId,
-    expandedPaths,
+    isMobile,
     onToggleExpand,
     allFileNodes,
-    allNodes,
-}: VirtualizedNodeProps) {
-    const { node, depth, hasChildren, path } = flatNode;
-    const isExpanded = expandedPaths.has(path);
-    const isMobile = useIsMobile();
+}: TreeNodeProps) {
+    const hasChildren = node.children.length > 0;
     const [tooltipOpen, setTooltipOpen] = useState(false);
     const mediaPlayer = useSettingsStore((state) => state.get("mediaPlayer"));
 
-    const selectedFiles = useFileSelectedNodes(fileId);
-    const updateNodeSelection = useSelectionStore((state) => state.updateNodeSelection);
+    const nodeIds = useMemo(() => collectFileNodes(node).map(({ id }) => id), [node]);
+    const selection = useNodeSelectionState(fileId, nodeIds);
+    const isSelected = selection === true;
+    const isIndeterminate = selection === "indeterminate";
 
-    const allFileIds = useMemo(() => collectNodeIds(node), [node]);
-    const isSelected = allFileIds.length > 0 && allFileIds.every((id) => selectedFiles.has(id));
-    const isIndeterminate = !isSelected && allFileIds.some((id) => selectedFiles.has(id));
+    const toggleSelected = () =>
+        useSelectionStore.getState().selectNodes(
+            fileId,
+            nodeIds,
+            !isSelected,
+            allFileNodes.map(({ id }) => id)
+        );
 
-    const handleCheckboxChange = useCallback(
-        (checked: boolean) => {
-            const newSelection = new Set<string>(selectedFiles);
-            if (checked) {
-                for (const id of allFileIds) newSelection.add(id);
-            } else {
-                for (const id of allFileIds) newSelection.delete(id);
-            }
-            updateNodeSelection(fileId, newSelection, allNodes);
-        },
-        [allFileIds, selectedFiles, updateNodeSelection, fileId, allNodes]
-    );
-
-    const touchSelect = useTouchSelect(() => handleCheckboxChange(!isSelected));
+    const touchSelect = useTouchSelect(toggleSelected);
 
     const isFile = node.type === "file";
     const fileType = isFile ? getFileType(node.name) : null;
@@ -237,7 +190,7 @@ const VirtualizedNode = memo(function VirtualizedNode({
             <Checkbox
                 checked={isSelected}
                 indeterminate={isIndeterminate}
-                onCheckedChange={handleCheckboxChange}
+                onCheckedChange={toggleSelected}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Select ${node.name}`}
                 className={cn(EXPLORER_CHECKBOX, "mobile-touch:not-focus:sr-only")}
@@ -259,11 +212,11 @@ const VirtualizedNode = memo(function VirtualizedNode({
                                         if (isMobile) {
                                             setTooltipOpen(!tooltipOpen);
                                         } else {
-                                            handleCheckboxChange(!isSelected);
+                                            toggleSelected();
                                         }
                                     }
                                 }}>
-                                {node.name}
+                                <Highlight>{node.name}</Highlight>
                             </span>
                         }
                     />
@@ -291,94 +244,57 @@ const VirtualizedNode = memo(function VirtualizedNode({
     );
 });
 
-type TreeRowProps = Omit<VirtualizedNodeProps, "flatNode"> & { flatNodes: FlatNode[] };
+type TreeRowProps = Omit<TreeNodeProps, keyof FlatNode> & { flatNodes: FlatNode[] };
 
 function TreeRow({ index, style, ariaAttributes, flatNodes, ...nodeProps }: RowComponentProps<TreeRowProps>) {
     return (
-        <div style={style} {...ariaAttributes} className="px-1.5">
-            <VirtualizedNode flatNode={flatNodes[index]} {...nodeProps} />
+        // Overlay scrollbars take no space of their own and would cover the buttons; touch devices show none
+        <div style={style} {...ariaAttributes} className="px-1.5 pointer-fine:pr-4.5">
+            <TreeNode {...flatNodes[index]} {...nodeProps} />
         </div>
     );
 }
 
-const VIRTUALIZATION_THRESHOLD = 200; // Use virtualization above this many nodes
+const VIRTUALIZATION_THRESHOLD = 100; // Use virtualization above this many files
 
 export function FileTree({ nodes, fileId }: FileTreeProps) {
     const isMobile = useIsMobile();
-    const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => {
-        // Auto-expand first folder if it's the only top-level item
-        if (nodes.length === 1 && nodes[0].type === "folder") {
-            return new Set([`/0-${nodes[0].name}`]);
-        }
-        return new Set();
-    });
+    // A folder that is the only top-level item starts open
+    const [expandedPaths, setExpandedPaths] = useState(() => new Set(nodes.length === 1 ? [`/${nodes[0].name}`] : []));
 
-    // Count total nodes to decide if virtualization is needed
-    const totalNodeCount = useMemo(() => countTotalNodes(nodes), [nodes]);
-    const useVirtualization = totalNodeCount > VIRTUALIZATION_THRESHOLD;
-
-    // Flatten nodes for virtualization
-    const flatNodes = useMemo(() => {
-        return flattenNodes(nodes, expandedPaths);
-    }, [nodes, expandedPaths]);
-
-    // Collect all file nodes for preview navigation
-    const allFileNodes = useMemo(() => {
-        return collectFileNodes(nodes);
-    }, [nodes]);
+    const flatNodes = useMemo(() => flattenNodes(nodes, expandedPaths), [nodes, expandedPaths]);
+    const allFileNodes = useMemo(() => collectFileNodes(nodes), [nodes]);
 
     const toggleExpanded = useCallback((path: string) => {
         setExpandedPaths((prev) => {
-            const newSet = new Set(prev);
-            if (newSet.has(path)) {
-                newSet.delete(path);
-            } else {
-                newSet.add(path);
-            }
-            return newSet;
+            const next = new Set(prev);
+            if (!next.delete(path)) next.add(path);
+            return next;
         });
     }, []);
 
-    // Regular rendering for small trees
-    if (!useVirtualization) {
+    const nodeProps = { fileId, isMobile, onToggleExpand: toggleExpanded, allFileNodes };
+
+    if (allFileNodes.length <= VIRTUALIZATION_THRESHOLD) {
         return (
             <div className="flex flex-col px-1.5 py-1">
-                {flatNodes.map((flatNode, index) => (
-                    <VirtualizedNode
-                        key={flatNode.node.id || `${flatNode.path}-${index}`}
-                        flatNode={flatNode}
-                        fileId={fileId}
-                        expandedPaths={expandedPaths}
-                        onToggleExpand={toggleExpanded}
-                        allFileNodes={allFileNodes}
-                        allNodes={nodes}
-                    />
+                {flatNodes.map((flatNode) => (
+                    <TreeNode key={flatNode.path} {...flatNode} {...nodeProps} />
                 ))}
             </div>
         );
     }
 
-    // Virtualized rendering with react-window for large trees
     const itemSize = isMobile ? 36 : 32; // the row's h-9 md:h-8
-    const maxHeight = 600;
-    const totalContentHeight = flatNodes.length * itemSize;
-    const listHeight = Math.min(totalContentHeight, maxHeight);
 
     return (
         <div className="py-1">
             <List
-                style={{ height: listHeight }}
+                style={{ height: Math.min(flatNodes.length * itemSize, 600) }}
                 rowCount={flatNodes.length}
                 rowHeight={itemSize}
                 rowComponent={TreeRow}
-                rowProps={{
-                    flatNodes,
-                    fileId,
-                    expandedPaths,
-                    onToggleExpand: toggleExpanded,
-                    allFileNodes,
-                    allNodes: nodes,
-                }}
+                rowProps={{ flatNodes, ...nodeProps }}
                 overscanCount={10}
                 className="outline-none!"
             />

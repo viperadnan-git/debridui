@@ -70,6 +70,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - The selection bar is dark in both themes, with no shadow or border. On a dark page a light line along its top edge lifts it. Only the delete icon is coloured.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
 - Links that wrap artwork or rows use the `focus-ring` utility.
+- Names in search results go in `Highlight`, which marks the searched words with a `brand` tint. The list sets the words with `HighlightProvider`.
 
 ### Touch and haptics
 

@@ -4,6 +4,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { HighlightProvider } from "@/components/highlight";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { ScrollCarousel, ScrollCarouselItem } from "@/components/scroll-carousel";
 import { Button } from "@/components/ui/button";
@@ -57,91 +58,98 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
     const personFirst = isPersonFirst(query, people[0], titles[0]?.movie ?? titles[0]?.show);
 
     return (
-        <div className={cn("space-y-6 pt-2", PAGE_COLUMN)}>
-            {isFailed && !isLoading && (
-                <SearchFailed
-                    parts={[isTraktError && "Titles", peopleSearch.isError && "People", isFileError && "Your files"]}
-                    onRetry={() => {
-                        search.retry();
-                        if (peopleSearch.isError) peopleSearch.refetch();
-                    }}
-                />
-            )}
+        // A pasted link is not text to look for
+        <HighlightProvider value={linkedSource ? "" : query}>
+            <div className={cn("space-y-6 pt-2", PAGE_COLUMN)}>
+                {isFailed && !isLoading && (
+                    <SearchFailed
+                        parts={[
+                            isTraktError && "Titles",
+                            peopleSearch.isError && "People",
+                            isFileError && "Your files",
+                        ]}
+                        onRetry={() => {
+                            search.retry();
+                            if (peopleSearch.isError) peopleSearch.refetch();
+                        }}
+                    />
+                )}
 
-            {filter === "all" && (
-                <div className="space-y-9 lg:space-y-12">
-                    {isTitlesLoading ? (
-                        <SearchSection title="Films and series">
-                            <TitlesSkeleton />
-                        </SearchSection>
-                    ) : (
-                        personFirst && peopleRow
-                    )}
-                    {!isTitlesLoading && linkedResult && (
-                        <SearchSection title={`From ${linkedSource}`}>
-                            <TitleList results={[linkedResult]} />
-                        </SearchSection>
-                    )}
-                    {!isTitlesLoading && (
-                        <>
-                            {otherTitles.length > 0 && (
-                                <SearchSection title="Films and series">
-                                    <TitleList results={otherTitles} />
-                                </SearchSection>
-                            )}
-                            {!personFirst && peopleRow}
-                            {files.length > 0 &&
-                                (titles.length > 0 ? (
-                                    <Button
-                                        variant="secondary"
-                                        size="lg"
-                                        className="w-full max-md:h-11"
-                                        onClick={() => {
-                                            setFilter("files");
-                                            window.scrollTo({ top: 0 });
-                                        }}>
-                                        Show {files.length} {files.length === 1 ? "match" : "matches"} in your files
-                                    </Button>
-                                ) : (
-                                    <SearchSection title="Your files">
-                                        <FileList files={files} />
+                {filter === "all" && (
+                    <div className="space-y-9 lg:space-y-12">
+                        {isTitlesLoading ? (
+                            <SearchSection title="Films and series">
+                                <TitlesSkeleton />
+                            </SearchSection>
+                        ) : (
+                            personFirst && peopleRow
+                        )}
+                        {!isTitlesLoading && linkedResult && (
+                            <SearchSection title={`From ${linkedSource}`}>
+                                <TitleList results={[linkedResult]} />
+                            </SearchSection>
+                        )}
+                        {!isTitlesLoading && (
+                            <>
+                                {otherTitles.length > 0 && (
+                                    <SearchSection title="Films and series">
+                                        <TitleList results={otherTitles} />
                                     </SearchSection>
-                                ))}
-                        </>
-                    )}
-                </div>
-            )}
+                                )}
+                                {!personFirst && peopleRow}
+                                {files.length > 0 &&
+                                    (titles.length > 0 ? (
+                                        <Button
+                                            variant="secondary"
+                                            size="lg"
+                                            className="w-full max-md:h-11"
+                                            onClick={() => {
+                                                setFilter("files");
+                                                window.scrollTo({ top: 0 });
+                                            }}>
+                                            Show {files.length} {files.length === 1 ? "match" : "matches"} in your files
+                                        </Button>
+                                    ) : (
+                                        <SearchSection title="Your files">
+                                            <FileList files={files} />
+                                        </SearchSection>
+                                    ))}
+                            </>
+                        )}
+                    </div>
+                )}
 
-            {filter !== "all" && isPending && <TitlesSkeleton />}
+                {filter !== "all" && isPending && <TitlesSkeleton />}
 
-            {(filter === "films" || filter === "series") && !isPending && (
-                <TitleList results={filter === "films" ? films : series} />
-            )}
+                {(filter === "films" || filter === "series") && !isPending && (
+                    <TitleList results={filter === "films" ? films : series} />
+                )}
 
-            {filter === "people" && (
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-                    {people.map((person) => (
-                        <PersonCard key={person.ids.trakt} person={person} caption={person.known_for_department} />
+                {filter === "people" && (
+                    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+                        {people.map((person) => (
+                            <PersonCard key={person.ids.trakt} person={person} caption={person.known_for_department} />
+                        ))}
+                    </div>
+                )}
+
+                {filter === "files" && files.length > 0 && <FileList files={files} />}
+
+                {isEmpty &&
+                    !isFailed &&
+                    (filter === "all" ? (
+                        <NothingFound query={query} />
+                    ) : (
+                        <EmptyState
+                            icon={<MagnifyingGlassIcon weight="bold" />}
+                            title={`No ${FILTERS[filter].toLowerCase()} found`}>
+                            <Button variant="secondary" size="sm" onClick={() => setFilter("all")}>
+                                Show all results
+                            </Button>
+                        </EmptyState>
                     ))}
-                </div>
-            )}
-
-            {filter === "files" && files.length > 0 && <FileList files={files} />}
-
-            {isEmpty &&
-                !isFailed &&
-                (filter === "all" ? (
-                    <NothingFound query={query} />
-                ) : (
-                    <EmptyState
-                        icon={<MagnifyingGlassIcon weight="bold" />}
-                        title={`No ${FILTERS[filter].toLowerCase()} found`}>
-                        <Button variant="secondary" size="sm" onClick={() => setFilter("all")}>
-                            Show all results
-                        </Button>
-                    </EmptyState>
-                ))}
-        </div>
+            </div>
+        </HighlightProvider>
     );
 }
 

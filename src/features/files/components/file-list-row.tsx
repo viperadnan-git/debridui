@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { useFileSelectionState } from "@/features/files/stores/selection";
+import { isFinished } from "@/features/files/utils/file";
 import type { DebridFile } from "@/lib/debrid/types";
 import { ExpandedRow } from "./expanded-row";
 import { FileListItem } from "./file-list-item";
@@ -10,14 +11,13 @@ import { FileListItem } from "./file-list-item";
 interface FileListRowProps {
     file: DebridFile;
     autoExpand?: boolean;
-    onToggleSelect: (file: DebridFile, selected: boolean, range: boolean) => void;
+    onToggleSelect: (id: string, selected: boolean, range: boolean) => void;
 }
 
 export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileListRowProps) {
     const isSelected = useFileSelectionState(file.id);
-    const [isExpanded, setIsExpanded] = useState(
-        autoExpand && (file.status === "completed" || file.status === "seeding")
-    );
+    const canExpand = isFinished(file);
+    const [isExpanded, setIsExpanded] = useState(autoExpand && canExpand);
 
     return (
         // The row's click toggles it, and the trigger's click reaches the row
@@ -25,8 +25,8 @@ export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileLi
             <FileListItem
                 file={file}
                 isSelected={isSelected}
-                canExpand={file.status === "completed" || file.status === "seeding"}
-                onToggleSelect={(range) => onToggleSelect(file, isSelected !== true, range)}
+                canExpand={canExpand}
+                onToggleSelect={(range) => onToggleSelect(file.id, isSelected !== true, range)}
                 onToggleExpand={() => setIsExpanded((expanded) => !expanded)}
                 className="[content-visibility:auto] [contain-intrinsic-size:auto_38px]"
             />

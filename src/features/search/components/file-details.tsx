@@ -1,4 +1,5 @@
 import { FileIcon } from "@phosphor-icons/react";
+import { Highlight } from "@/components/highlight";
 import type { DebridFile } from "@/lib/debrid/types";
 import { cn, formatRelativeTime, formatSize } from "@/lib/utils";
 import { Facts } from "./title-meta";
@@ -17,7 +18,7 @@ export function FileDetails({ file }: { file: DebridFile }) {
                 <h3
                     translate="no"
                     className="line-clamp-2 font-sans text-sm leading-snug font-medium wrap-anywhere sm:text-base sm:leading-snug">
-                    {name}
+                    <Highlight>{name}</Highlight>
                 </h3>
                 <Facts>
                     {status && status !== "completed" && (

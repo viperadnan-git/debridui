@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
+import { Highlight } from "@/components/highlight";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPosterUrl } from "@/lib/media/images";
@@ -45,7 +46,9 @@ export function TitleDetails({ media, type }: { media: TitleMedia; type: "movie"
                 )}
             </div>
             <div className="min-w-0 flex-1 space-y-2">
-                <h3 className="line-clamp-2 text-base leading-snug sm:text-lg">{media.title}</h3>
+                <h3 className="line-clamp-2 text-base leading-snug sm:text-lg">
+                    <Highlight>{media.title}</Highlight>
+                </h3>
                 <TitleMeta media={media} type={type} />
                 {media.overview && (
                     <p className="line-clamp-2 text-sm leading-snug font-normal text-muted-foreground">

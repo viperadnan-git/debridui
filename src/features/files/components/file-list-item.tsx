@@ -3,6 +3,7 @@
 import { CaretDownIcon, LockIcon } from "@phosphor-icons/react";
 import { memo, useContext } from "react";
 import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
+import { Highlight } from "@/components/highlight";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -196,11 +197,11 @@ export const FileListItem = memo(function FileListItem({
                                 <CollapsibleTrigger
                                     title={file.name}
                                     className="cursor-pointer truncate text-start text-sm/5 font-medium">
-                                    {file.name}
+                                    <Highlight>{file.name}</Highlight>
                                 </CollapsibleTrigger>
                             ) : (
                                 <div title={file.name} className="truncate text-sm/5 font-medium">
-                                    {file.name}
+                                    <Highlight>{file.name}</Highlight>
                                 </div>
                             )}
                             <div className="flex h-5 shrink-0 items-center gap-2">

@@ -127,6 +127,7 @@ export function PreviewDialog() {
                                 <Button
                                     variant="ghost"
                                     size="icon"
+                                    className="pointer-coarse:size-11"
                                     onClick={handleDownload}
                                     disabled={!linkInfo}
                                     title="Download"
@@ -137,6 +138,7 @@ export function PreviewDialog() {
                             <Button
                                 variant="ghost"
                                 size="icon"
+                                className="pointer-coarse:size-11"
                                 onClick={closePreview}
                                 title="Close (Esc)"
                                 aria-label="Close preview (Esc)">
@@ -145,44 +147,43 @@ export function PreviewDialog() {
                         </div>
                     </div>
 
-                    {/* Preview Content */}
-                    <div
-                        className="flex-1 relative overflow-hidden min-h-0"
-                        key={isSingleMode ? directUrl : currentFile?.id}>
-                        {!isSingleMode && isLoading ? (
-                            <div className="flex items-center justify-center h-full">
-                                <Spinner className="h-8 w-8" />
-                            </div>
-                        ) : activeUrl ? (
-                            <PreviewContent file={activeFile} downloadUrl={activeUrl} fileType={activeFileType} />
-                        ) : (
-                            <EmptyState title="Unable to load preview" className="h-full" />
-                        )}
+                    <div className="relative min-h-0 flex-1 overflow-hidden">
+                        <div className="h-full" key={isSingleMode ? directUrl : currentFile?.id}>
+                            {!isSingleMode && isLoading ? (
+                                <div className="flex items-center justify-center h-full">
+                                    <Spinner className="h-8 w-8" />
+                                </div>
+                            ) : activeUrl ? (
+                                <PreviewContent file={activeFile} downloadUrl={activeUrl} fileType={activeFileType} />
+                            ) : (
+                                <EmptyState title="Unable to load preview" className="h-full" />
+                            )}
+                        </div>
 
-                        {/* Navigation Arrows */}
+                        {/* Outside the keyed part, so they stay in place and keep focus from file to file */}
                         {hasMultipleFiles && (
-                            <>
+                            <div className="dark pointer-events-none absolute inset-0 z-30 flex items-center justify-between px-4">
                                 <Button
                                     ref={previousButtonRef}
-                                    variant="ghost"
-                                    size="icon"
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white h-10 w-10 z-30"
+                                    variant="secondary"
+                                    size="icon-lg"
+                                    className="pointer-events-auto pointer-coarse:size-11"
                                     onClick={navigatePrevious}
                                     title="Previous (←)"
                                     aria-label="Previous file (Left arrow)">
-                                    <CaretLeftIcon weight="bold" className="h-6 w-6" />
+                                    <CaretLeftIcon weight="bold" className="size-5" />
                                 </Button>
                                 <Button
                                     ref={nextButtonRef}
-                                    variant="ghost"
-                                    size="icon"
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white h-10 w-10 z-30"
+                                    variant="secondary"
+                                    size="icon-lg"
+                                    className="pointer-events-auto pointer-coarse:size-11"
                                     onClick={navigateNext}
                                     title="Next (→)"
                                     aria-label="Next file (Right arrow)">
-                                    <CaretRightIcon weight="bold" className="h-6 w-6" />
+                                    <CaretRightIcon weight="bold" className="size-5" />
                                 </Button>
-                            </>
+                            </div>
                         )}
                     </div>
                 </DialogContent>

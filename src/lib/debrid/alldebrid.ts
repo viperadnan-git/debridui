@@ -1,4 +1,3 @@
-import Fuse from "fuse.js";
 import { USER_AGENT } from "@/lib/constants";
 import {
     type CacheCheckResult,
@@ -20,6 +19,7 @@ import { AccountType } from "@/lib/schemas";
 import { bareMagnet } from "@/lib/utils/infohash";
 import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
+import { searchFiles } from "./search";
 
 interface FileNode {
     n: string;
@@ -244,15 +244,8 @@ export default class AllDebridClient extends BaseClient {
     async findTorrents(searchQuery: string): Promise<DebridFile[]> {
         await this.syncTorrentStatus();
 
-        const fuse = new Fuse(Array.from(this.torrentsCache.values()), {
-            keys: ["filename"],
-            threshold: 0.3,
-            includeScore: true,
-            minMatchCharLength: 2,
-        });
-        const results = fuse.search(searchQuery);
-
-        return results.map((result) => this.mapToDebridFile(result.item));
+        const files = Array.from(this.torrentsCache.values(), (torrent) => this.mapToDebridFile(torrent));
+        return searchFiles(files, searchQuery);
     }
 
     async findTorrentById(torrentId: string): Promise<DebridFile | null> {

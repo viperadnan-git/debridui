@@ -1,93 +1,48 @@
 "use client";
 
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
-import { memo, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import type { DebridFile } from "@/lib/debrid/types";
-import { debridRetry } from "@/lib/query-client";
 
 // A new search starts at page 1
 const PARAMS = { q: parseAsString.withDefault(""), page: parseAsInteger };
 
-interface FileSearchProps {
-    onSearchResults: (results: DebridFile[] | null, isSearching: boolean) => void;
-}
+export function FileSearch() {
+    const [{ q }, setParams] = useQueryStates(PARAMS);
+    // Text that is not searched for yet; without it the field shows the search in the URL
+    const [draft, setDraft] = useState<string | null>(null);
+    const value = draft ?? q;
 
-export const FileSearch = memo(function FileSearch({ onSearchResults }: FileSearchProps) {
-    const [{ q: queryParam }, setParams] = useQueryStates(PARAMS);
-    const [searchQuery, setSearchQuery] = useState<string>(queryParam);
-    const { client, currentAccount } = useAuthGuaranteed();
+    const search = (text: string) => {
+        setDraft(null);
+        if (text !== q) setParams({ q: text || null, page: null });
+    };
 
-    // Check if this is an ID search
-    const isIdSearch = queryParam.trim().startsWith("id:");
-    const torrentId = isIdSearch ? queryParam.trim().substring(3) : null;
-
-    // Search files query
-    const { data: searchResults, isLoading: isSearching } = useQuery<DebridFile[]>({
-        queryKey: [currentAccount.id, isIdSearch ? "findTorrentById" : "findTorrents", queryParam],
-        queryFn: async () => {
-            if (isIdSearch && torrentId) {
-                const result = await client.findTorrentById(torrentId);
-                return result ? [result] : [];
-            }
-            return client.findTorrents(queryParam);
-        },
-        enabled: !!queryParam,
-        staleTime: 5_000,
-        retry: debridRetry(),
-    });
-
-    // Update URL when search query changes
     useEffect(() => {
-        if (searchQuery === queryParam) return;
-
-        const timer = setTimeout(() => setParams({ q: searchQuery, page: null }), 750);
+        if (draft === null) return;
+        const timer = setTimeout(() => {
+            setDraft(null);
+            setParams({ q: draft || null, page: null });
+        }, 300);
         return () => clearTimeout(timer);
-    }, [searchQuery, queryParam, setParams]);
+    }, [draft, setParams]);
 
-    // Update local state when URL param changes
-    useEffect(() => {
-        setSearchQuery(queryParam);
-    }, [queryParam]);
-
-    // Notify parent of search results
-    useEffect(() => {
-        onSearchResults(queryParam ? (searchResults ?? null) : null, isSearching);
-    }, [queryParam, searchResults, isSearching, onSearchResults]);
-
-    return <SearchBar value={searchQuery} onChange={setSearchQuery} placeholder="Search files..." />;
-});
-
-interface SearchBarProps {
-    value: string;
-    onChange: (value: string) => void;
-    placeholder?: string;
-    onSubmit?: (value: string) => void;
-}
-
-function SearchBar({ value, onChange, placeholder = "Search files...", onSubmit }: SearchBarProps) {
     return (
         <InputGroup className="flex-1">
             <InputGroupInput
-                aria-label={placeholder}
-                placeholder={placeholder}
+                aria-label="Search files..."
+                placeholder="Search files..."
                 value={value}
-                onChange={(e) => onChange(e.target.value)}
-                onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                        onSubmit?.(value);
-                    }
-                }}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && search(value)}
             />
             <InputGroupAddon>
                 <MagnifyingGlassIcon weight="bold" />
             </InputGroupAddon>
             {value && (
                 <InputGroupAddon align="inline-end">
-                    <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={() => onChange("")}>
+                    <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={() => search("")}>
                         <XIcon weight="bold" />
                     </InputGroupButton>
                 </InputGroupAddon>

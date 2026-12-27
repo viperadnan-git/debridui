@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { useSelectionStore } from "@/features/files/stores/selection";
+import type { FileSelection } from "@/features/files/stores/selection";
 import { TRASH_SIZE_THRESHOLD } from "@/lib/constants";
 import type { DebridClient } from "@/lib/debrid/client";
 import type { DebridFile, DebridFileNode, DebridLinkInfo, DebridNode } from "@/lib/debrid/types";
@@ -21,13 +21,19 @@ type SortOptionWithAccessor = SortOption & {
 
 export const SORT_OPTIONS: SortOptionWithAccessor[] = [
     { value: "date", label: "Date Added", accessor: (f) => f.createdAt },
-    { value: "name", label: "Name", accessor: (f) => f.name.toLowerCase() },
+    { value: "name", label: "Name", accessor: (f) => f.name },
     { value: "size", label: "Size", accessor: (f) => f.size },
     { value: "status", label: "Status", accessor: (f) => f.status },
     { value: "progress", label: "Progress", accessor: (f) => f.progress || 0 },
     { value: "downloaded", label: "Downloaded", accessor: (f) => f.downloaded || 0 },
     { value: "downloadSpeed", label: "Download Speed", accessor: (f) => f.downloadSpeed || 0 },
 ] as const;
+
+/** Finished files are the ones with items to list and links to get */
+export const isFinished = ({ status }: DebridFile) => status === "completed" || status === "seeding";
+
+// Numeric, so episode 2 comes before episode 10
+const { compare: compareNames } = new Intl.Collator(undefined, { numeric: true });
 
 // Media file types preserved even when small
 const PRESERVED_FILE_TYPES = new Set([
@@ -51,7 +57,7 @@ const sortFileNodesByPriority = (fileNodes: DebridNode[]): DebridNode[] => {
             if (!aIsVideo && bIsVideo) return 1;
         }
 
-        return a.name.toLowerCase().localeCompare(b.name.toLowerCase());
+        return compareNames(a.name, b.name);
     });
 };
 
@@ -91,18 +97,6 @@ function processNodes(nodes: DebridNode[], hideTrash: boolean, smartOrder: boole
 
     if (hideTrash) result = filterTrashFiles(result);
     if (smartOrder) result = sortFileNodesByPriority(result);
-    return result;
-}
-
-export function collectNodeIds(nodes: DebridNode | DebridNode[]): string[] {
-    const result: string[] = [];
-    const collect = (list: DebridNode[]) => {
-        for (const node of list) {
-            if (node.type === "file" && node.id) result.push(node.id);
-            if (node.children?.length) collect(node.children);
-        }
-    };
-    collect(Array.isArray(nodes) ? nodes : [nodes]);
     return result;
 }
 
@@ -148,129 +142,64 @@ export const sortTorrentFiles = (files: DebridFile[], criteria: string, directio
         if (typeof valA === "number" && typeof valB === "number") {
             return dir * (valA - valB);
         }
-        return dir * String(valA).localeCompare(String(valB));
+        return dir * compareNames(String(valA), String(valB));
     });
 };
 
-export const getTorrentFilesWithCache = async (
-    fileId: string,
-    client: DebridClient,
-    accountId: string,
-    files?: DebridNode[]
-): Promise<DebridNode[]> => {
-    const cacheKey = getTorrentFilesCacheKey(accountId, fileId);
-
-    if (files) {
-        queryClient.setQueryData(cacheKey, files);
-        return files;
-    }
-
-    let cached = queryClient.getQueryData<DebridNode[]>(cacheKey);
-    if (!cached) {
-        cached = await client.getTorrentFiles(fileId);
-        queryClient.setQueryData(cacheKey, cached);
-    }
-    return cached;
-};
-
-/** Load and register nodes for selected files that have none yet, so their links are selected too */
-export async function loadSelectedFileNodes(files: DebridFile[], client: DebridClient, accountId: string) {
-    const needsNodes = ({ id }: DebridFile) => {
-        const { selectedFileIds, registeredNodesByFile } = useSelectionStore.getState();
-        return selectedFileIds.has(id) && !registeredNodesByFile.get(id)?.length;
-    };
-    let failed = 0;
-
-    await chunkedPromise({
-        promises: files.map((file) => async () => {
-            if (!needsNodes(file)) return;
-            try {
-                const nodes = await getTorrentFilesWithCache(file.id, client, accountId, file.files);
-                // Deselected, or registered by expanding the row, while loading
-                if (!needsNodes(file)) return;
-                const processed = processFileNodes({ fileNodes: nodes });
-                useSelectionStore.getState().registerFileNodes(file.id, collectNodeIds(processed), processed);
-            } catch {
-                failed++;
-            }
-        }),
-        chunkSize: 10,
-        delay: 0,
+/** Links expire, so a saved one is used only as long as the setting allows */
+export function fetchDownloadLink(fileNode: DebridFileNode, client: DebridClient, accountId: string) {
+    const maxAge = useSettingsStore.getState().get("downloadLinkMaxAge");
+    return queryClient.fetchQuery({
+        queryKey: getDownloadLinkCacheKey(accountId, fileNode.id),
+        queryFn: () => client.getDownloadLink({ fileNode }),
+        staleTime: maxAge,
+        gcTime: maxAge,
     });
-
-    if (failed > 0) toast.error(`Couldn't load links for ${failed} file${failed === 1 ? "" : "s"}`);
 }
 
-const getDownloadLinkWithCache = async (
-    fileNode: DebridFileNode,
-    client: DebridClient,
-    accountId: string
-): Promise<DebridLinkInfo> => {
-    const cacheKey = getDownloadLinkCacheKey(accountId, fileNode.id);
-    let cached = queryClient.getQueryData<DebridLinkInfo>(cacheKey);
+/** The items a selection stands for. Those picked by hand stay in, even when small files are hidden since. */
+async function getSelectedNodes(file: DebridFile, selection: FileSelection, client: DebridClient, accountId: string) {
+    const fileNodes =
+        file.files ??
+        (await queryClient.fetchQuery<DebridNode[]>({
+            queryKey: getTorrentFilesCacheKey(accountId, file.id),
+            queryFn: () => client.getTorrentFiles(file.id),
+        }));
 
-    if (!cached) {
-        cached = await client.getDownloadLink({ fileNode });
-        queryClient.setQueryData(cacheKey, cached);
-    }
-    return cached;
-};
+    if (selection === true) return collectFileNodes(processFileNodes({ fileNodes }));
+    return collectFileNodes(processFileNodes({ fileNodes, hideTrash: false })).filter(({ id }) => selection.has(id));
+}
 
-/** Flattened first so chunking is only a concurrency cap; each client's RateLimiter is the throttle */
-async function collectDownloadLinks(
-    fileNodes: DebridNode[],
+/** Says what could not be loaded, and throws when nothing could */
+export async function fetchDownloadLinks(
+    targets: [DebridFile, FileSelection][],
     client: DebridClient,
     accountId: string
 ): Promise<DebridLinkInfo[]> {
-    const results = await chunkedPromise({
-        promises: collectFileNodes(fileNodes).map(
-            (node) => () => getDownloadLinkWithCache(node, client, accountId).catch(() => null)
+    // Chunks only cap how many run at once; each client's RateLimiter is the throttle
+    const nodes = await chunkedPromise({
+        promises: targets.map(
+            ([file, selection]) =>
+                () =>
+                    getSelectedNodes(file, selection, client, accountId).catch(() => null)
         ),
         chunkSize: 10,
         delay: 0,
     });
-
-    return results.filter((link) => link !== null);
-}
-
-export async function fetchTorrentDownloadLinks(
-    torrentFileId: string,
-    client: DebridClient,
-    accountId: string
-): Promise<DebridLinkInfo[]> {
-    const nodes = await getTorrentFilesWithCache(torrentFileId, client, accountId);
-    const processed = processFileNodes({ fileNodes: nodes });
-    const links = await collectDownloadLinks(processed, client, accountId);
-
-    if (links.length === 0) {
-        throw new Error("No downloadable files found in torrent");
-    }
-    return links;
-}
-
-export async function fetchSelectedDownloadLinks(
-    selectedFileIds: string[],
-    client: DebridClient,
-    accountId: string
-): Promise<DebridLinkInfo[]> {
-    const getNodeMetadata = useSelectionStore.getState().getNodeMetadata;
-
+    const fileNodes = nodes.flatMap((list) => list ?? []);
     const results = await chunkedPromise({
-        promises: selectedFileIds.map((fileId) => async () => {
-            const metadata = getNodeMetadata(fileId);
-            if (!metadata) return null;
-
-            return getDownloadLinkWithCache({ ...metadata, type: "file", children: [] }, client, accountId).catch(
-                () => null
-            );
-        }),
+        promises: fileNodes.map((node) => () => fetchDownloadLink(node, client, accountId).catch(() => null)),
         chunkSize: 10,
         delay: 0,
     });
-
     const links = results.filter((link) => link !== null);
+
+    const failedFiles = nodes.filter((list) => !list).length;
     if (links.length === 0) {
-        throw new Error("Could not resolve any download links");
+        throw new Error(failedFiles || fileNodes.length ? "Couldn’t get any links" : "No files to download");
     }
+    if (failedFiles > 0) toast.error(`Couldn’t open ${failedFiles} file${failedFiles === 1 ? "" : "s"}`);
+    const failedLinks = fileNodes.length - links.length;
+    if (failedLinks > 0) toast.error(`Couldn’t get ${failedLinks} of ${fileNodes.length} links`);
     return links;
 }
