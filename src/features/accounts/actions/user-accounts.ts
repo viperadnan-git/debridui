@@ -2,14 +2,12 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/db/drizzle";
 import { userAccounts } from "@/lib/db/schema";
 import { createAccountSchema } from "@/lib/schemas";
+import { requireUser } from "@/lib/session";
 import type { CreateAccount } from "@/types";
 
 /**
@@ -17,16 +15,10 @@ import type { CreateAccount } from "@/types";
  * Note: Returns apiKey because client-side debrid API calls require it
  */
 export async function getUserAccounts() {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
-
-    if (!session) {
-        redirect("/login");
-    }
+    const user = await requireUser();
 
     // `async-defer-await` - Single query, await immediately
-    const accounts = await db.select().from(userAccounts).where(eq(userAccounts.userId, session.user.id));
+    const accounts = await db.select().from(userAccounts).where(eq(userAccounts.userId, user.id));
 
     return accounts;
 }
@@ -35,13 +27,7 @@ export async function getUserAccounts() {
  * Add a new user account
  */
 export async function addUserAccount(data: CreateAccount) {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
-
-    if (!session) {
-        redirect("/login");
-    }
+    const user = await requireUser();
 
     const validated = createAccountSchema.parse(data);
 
@@ -51,7 +37,7 @@ export async function addUserAccount(data: CreateAccount) {
         .from(userAccounts)
         .where(
             and(
-                eq(userAccounts.userId, session.user.id),
+                eq(userAccounts.userId, user.id),
                 eq(userAccounts.apiKey, validated.apiKey),
                 eq(userAccounts.type, validated.type)
             )
@@ -66,7 +52,7 @@ export async function addUserAccount(data: CreateAccount) {
         .insert(userAccounts)
         .values({
             id: uuidv7(),
-            userId: session.user.id,
+            userId: user.id,
             apiKey: validated.apiKey,
             type: validated.type,
             name: validated.name,
@@ -81,19 +67,13 @@ export async function addUserAccount(data: CreateAccount) {
  * Remove a user account (only if owned by current user)
  */
 export async function removeUserAccount(accountId: string) {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
-
-    if (!session) {
-        redirect("/login");
-    }
+    const user = await requireUser();
 
     const validatedId = z.string().min(1, "Debrid ID is required").parse(accountId);
 
     const result = await db
         .delete(userAccounts)
-        .where(and(eq(userAccounts.id, validatedId), eq(userAccounts.userId, session.user.id)))
+        .where(and(eq(userAccounts.id, validatedId), eq(userAccounts.userId, user.id)))
         .returning({ id: userAccounts.id });
 
     if (result.length === 0) {

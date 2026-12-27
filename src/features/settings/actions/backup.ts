@@ -2,27 +2,19 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 import { backupSections } from "@/features/settings/utils/backup";
-import { auth } from "@/lib/auth";
 import { db, upsertUserSettings } from "@/lib/db/drizzle";
 import { addons, userAccounts } from "@/lib/db/schema";
+import { requireUser } from "@/lib/session";
 
 const restoreSchema = z.object(backupSections).omit({ preferences: true }).partial();
 
 export async function restoreBackup(input: z.input<typeof restoreSchema>) {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
+    const user = await requireUser();
 
-    if (!session) {
-        redirect("/login");
-    }
-
-    const userId = session.user.id;
+    const userId = user.id;
     const data = restoreSchema.parse(input);
 
     const result = await db.transaction(async (tx) => {

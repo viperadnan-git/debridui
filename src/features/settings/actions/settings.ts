@@ -2,11 +2,11 @@
 
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { db, upsertUserSettings } from "@/lib/db/drizzle";
 import { userSettings } from "@/lib/db/schema";
 import { serverSettingsSchema } from "@/lib/schemas";
+import { requireUser } from "@/lib/session";
 import type { ServerSettings } from "@/types";
 
 /**
@@ -35,18 +35,12 @@ export async function getUserSettings(): Promise<ServerSettings | null> {
  * Save user settings to database (upsert with JSONB merge)
  */
 export async function saveUserSettings(input: Partial<ServerSettings>) {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
-
-    if (!session) {
-        redirect("/login");
-    }
+    const user = await requireUser();
 
     const updates = serverSettingsSchema.partial().parse(input);
 
     try {
-        await upsertUserSettings(db, session.user.id, updates);
+        await upsertUserSettings(db, user.id, updates);
 
         return { success: true };
     } catch (error) {

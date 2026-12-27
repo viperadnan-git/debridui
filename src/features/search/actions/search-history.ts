@@ -2,7 +2,6 @@
 
 import { and, desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { cache } from "react";
 import { v7 as uuidv7 } from "uuid";
 import type { z } from "zod";
@@ -10,6 +9,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db/drizzle";
 import { searchHistory } from "@/lib/db/schema";
 import { clearSearchHistorySchema, recordSearchPickSchema, removeSearchPickSchema } from "@/lib/schemas";
+import { requireUser } from "@/lib/session";
 
 const MAX_ENTRIES_RETURNED = 20;
 
@@ -18,8 +18,7 @@ const MAX_ENTRIES_RETURNED = 20;
  * same item twice updates the existing row's `updatedAt` so it floats to the top.
  */
 export async function recordSearchPick(input: z.infer<typeof recordSearchPickSchema>) {
-    const session = await auth.api.getSession({ headers: await headers() });
-    if (!session) redirect("/login");
+    const user = await requireUser();
 
     const validated = recordSearchPickSchema.parse(input);
 
@@ -28,7 +27,7 @@ export async function recordSearchPick(input: z.infer<typeof recordSearchPickSch
             .insert(searchHistory)
             .values({
                 id: uuidv7(),
-                userId: session.user.id,
+                userId: user.id,
                 provider: validated.provider,
                 providerId: validated.providerId,
                 title: validated.title,
@@ -79,8 +78,7 @@ export const getSearchHistory = cache(async (provider?: string) => {
 
 /** Remove a single entry by (provider, providerId). */
 export async function removeFromSearchHistory(input: z.infer<typeof removeSearchPickSchema>) {
-    const session = await auth.api.getSession({ headers: await headers() });
-    if (!session) redirect("/login");
+    const user = await requireUser();
 
     const { provider, providerId } = removeSearchPickSchema.parse(input);
 
@@ -89,7 +87,7 @@ export async function removeFromSearchHistory(input: z.infer<typeof removeSearch
             .delete(searchHistory)
             .where(
                 and(
-                    eq(searchHistory.userId, session.user.id),
+                    eq(searchHistory.userId, user.id),
                     eq(searchHistory.provider, provider),
                     eq(searchHistory.providerId, providerId)
                 )
@@ -103,15 +101,14 @@ export async function removeFromSearchHistory(input: z.infer<typeof removeSearch
 
 /** Clear the current user's search history, optionally scoped to one provider. */
 export async function clearSearchHistory(input: z.infer<typeof clearSearchHistorySchema> = {}) {
-    const session = await auth.api.getSession({ headers: await headers() });
-    if (!session) redirect("/login");
+    const user = await requireUser();
 
     const { provider } = clearSearchHistorySchema.parse(input);
 
     try {
         const where = provider
-            ? and(eq(searchHistory.userId, session.user.id), eq(searchHistory.provider, provider))
-            : eq(searchHistory.userId, session.user.id);
+            ? and(eq(searchHistory.userId, user.id), eq(searchHistory.provider, provider))
+            : eq(searchHistory.userId, user.id);
 
         await db.delete(searchHistory).where(where);
         return { success: true };

@@ -10,6 +10,7 @@ An open-source debrid client: manage files across debrid accounts, discover movi
 
 - `bun run verify` — typecheck + Biome check; run before every commit
 - `bun run test` — all unit tests; one file: `bun test src/lib/utils/index.test.ts`
+- `bun run db:generate`, then `bun run db:migrate` — change the database schema; never use `drizzle-kit push`, which drops what only the migrations in `drizzle/` define
 - `bun run lint` — Biome lint only
 - `bun run build` — production build; run after moving or renaming files
 

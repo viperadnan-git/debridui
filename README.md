@@ -41,7 +41,7 @@ You can use the [hosted instance](https://debridui.viperadnan.com) or [run your 
 - **Stremio addons.** Install Stremio-compatible addons for extra catalogues and stream sources.
 - **Search from anywhere.** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd> searches your files, the catalogue, and addon sources at once.
 - **Plays in your player.** Streams open in the media player you choose, or in the browser. Auto playback picks the best cached source for your quality profile.
-- **Resume on any device.** Watch progress is saved to your account.
+- **Continue on any device.** The last title and episode you played are saved to your account.
 - **Portable setup.** Back up preferences, addons, and debrids to a file and restore them on another instance.
 
 Works on phone, tablet, and desktop, in light and dark themes.
@@ -56,7 +56,7 @@ cd debridui
 bun install
 
 cp .env.example .env.local   # then fill it in — see Configuration
-bun run db:push              # create the database schema
+bun run db:migrate           # create the database schema
 bun run dev
 ```
 
@@ -74,7 +74,7 @@ All settings are environment variables. [`.env.example`](.env.example) is the re
 | `BETTER_AUTH_SECRET`          | Session secret. Generate one with `openssl rand -base64 32`                              |
 | `NEXT_PUBLIC_APP_URL`         | Public URL of your instance, such as `https://debrid.example.com`                        |
 | `NEXT_PUBLIC_TRAKT_CLIENT_ID` | Client ID of a [Trakt API app](https://trakt.tv/oauth/applications), for media discovery |
-| `NEXT_PUBLIC_CORS_PROXY_URL`  | URL of your [CORS proxy](#cors-proxy), needed for addons                                 |
+| `NEXT_PUBLIC_CORS_PROXY_URL`  | URL of your [CORS proxy](#cors-proxy), for Real-Debrid, TorBox and Premiumize            |
 
 ### Optional
 
@@ -89,7 +89,7 @@ All settings are environment variables. [`.env.example`](.env.example) is the re
 
 ### CORS proxy
 
-Addons are fetched from the browser, so they need a CORS proxy. One is included as a Cloudflare Worker.
+The browser can't call Real-Debrid, TorBox or Premiumize directly, or preview AllDebrid text files, so these requests go through a CORS proxy. They carry your debrid API key, so use a proxy you control. One is included as a Cloudflare Worker.
 
 1. In [Cloudflare Workers](https://workers.cloudflare.com), create a new Worker.
 2. Replace its code with the contents of [`proxy.worker.js`](proxy.worker.js).
@@ -98,7 +98,7 @@ Addons are fetched from the browser, so they need a CORS proxy. One is included 
 
 ## Deployment
 
-Whichever way you deploy, create the database schema once by running `bun run db:push` from a checkout of this repository with `DATABASE_URL` pointing at your production database. Run it again after an update that changes the schema.
+Whichever way you deploy, create the database schema once by running `bun run db:migrate` from a checkout of this repository with `DATABASE_URL` pointing at your production database. Run it again after each update; it applies only what is new.
 
 <details open>
 <summary><strong>Docker</strong></summary>

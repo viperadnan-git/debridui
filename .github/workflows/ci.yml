@@ -12,6 +12,19 @@ jobs:
         permissions:
             contents: read
 
+        services:
+            postgres:
+                image: postgres:17-alpine
+                env:
+                    POSTGRES_PASSWORD: postgres
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd pg_isready
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
+
         steps:
             - name: Checkout repository
               uses: actions/checkout@v7
@@ -24,6 +37,17 @@ jobs:
 
             - name: Verify
               run: bun run verify
+
+            - name: Check migrations
+              run: |
+                  bunx drizzle-kit check
+                  bunx drizzle-kit generate
+                  test -z "$(git status --porcelain drizzle)"
+
+            - name: Run migrations
+              run: bunx drizzle-kit migrate
+              env:
+                  DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
             - name: Test
               run: bun run test
