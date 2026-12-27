@@ -1,20 +1,37 @@
 "use client";
 
-import { ArrowRightIcon, FilmSlateIcon, PlayIcon, TelevisionSimpleIcon } from "@phosphor-icons/react";
+import { InfoIcon, PlayIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTraktTrendingMixed } from "@/features/media/hooks/use-trakt";
 import { getBackdropUrl, getPosterUrl, resolveImageUrl } from "@/lib/media/images";
 import type { TraktMediaItem } from "@/lib/trakt";
-import { cn } from "@/lib/utils";
-import { HeroCarouselSkeleton } from "./hero-carousel-skeleton";
+import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
+import { CreditRoll } from "./credit-roll";
+import {
+    HERO_CONTENT,
+    HERO_CREDITS,
+    HERO_OVERVIEW,
+    HERO_SLIDE,
+    HERO_TEXT,
+    HeroCarouselSkeleton,
+} from "./hero-carousel-skeleton";
 import { HeroLogo } from "./hero-logo";
+import { HERO_FRAME } from "./media-header";
 import { mediaKey } from "./media-tile";
 import { MediaTitle } from "./media-title";
 import { Rating } from "./rating";
 import { WatchButton } from "./watch-button";
+
+/** Trakt links its `medium` artwork (1280px wide); `full` (1920px) and `thumb` (640px) sit beside it */
+const sized = (url: string, size: "full" | "thumb") => url.replace("/medium/", `/${size}/`);
+
+/** 44px, the least a touch target may be */
+const ACTION = "h-11 gap-2 px-5 [&_svg]:size-5";
 
 interface HeroSlideProps {
     item: TraktMediaItem;
@@ -31,102 +48,74 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
     const image = getBackdropUrl(media.images) ?? poster;
     const slug = media.ids?.slug || media.ids?.imdb;
     const href = slug ? `/${type}s/${slug}` : "#";
-    const genres = media.genres?.slice(0, 2).join(", ").replaceAll("-", " ");
-    const TypeIcon = type === "movie" ? FilmSlateIcon : TelevisionSimpleIcon;
+    const genres = media.genres?.map((genre) => genre.replaceAll("-", " ")) ?? [];
+    const released = formatLocalizedDate(media.released ?? media.first_aired);
 
     return (
-        <div
-            inert={!isActive}
-            className="relative overflow-hidden portrait:aspect-9/14 md:portrait:aspect-auto landscape:h-136 landscape:xl:h-160 landscape:2xl:h-184">
+        <div inert={!isActive} className={HERO_SLIDE}>
             {image ? (
                 <picture>
-                    {poster && <source media="(orientation: portrait)" srcSet={poster} />}
+                    {poster && <source media="(orientation: portrait) and (width < 48rem)" srcSet={poster} />}
+                    <source media="(width >= 48rem)" srcSet={sized(image, "full")} />
+                    {/* Upright phones fade out the lower poster, where many print the title */}
                     <img
                         src={image}
                         alt=""
-                        className="absolute inset-0 size-full object-cover landscape:object-[50%_25%] portrait:scale-110 portrait:opacity-60 portrait:blur-2xl"
+                        className="absolute inset-0 size-full object-cover object-[50%_25%] max-md:portrait:object-top max-md:portrait:mask-b-from-25% max-md:portrait:mask-b-to-62%"
                         loading={index < 2 ? "eager" : "lazy"}
+                        fetchPriority={index === 0 ? "high" : "auto"}
                         decoding="async"
                     />
                 </picture>
             ) : (
                 <ArtPlaceholder />
             )}
-            <div className="absolute inset-0 bg-linear-to-t from-background via-background/60 via-35% to-transparent to-75%" />
-            <div className="absolute inset-0 portrait:hidden bg-linear-to-r from-background/80 via-background/30 via-45% to-transparent to-70%" />
+            <div className="absolute inset-0 bg-linear-to-t from-background via-background/50 via-30% to-transparent to-70% max-md:portrait:hidden" />
+            <div className="absolute inset-0 bg-linear-to-r from-background/85 via-background/40 via-40% to-transparent to-70% max-md:portrait:hidden" />
 
-            {/* Phones fade out the lower poster, where many print the title, to make room for the text */}
-            {poster ? (
-                <img
-                    src={poster}
-                    alt=""
-                    className="absolute inset-0 size-full object-cover object-top mask-b-from-25% mask-b-to-62% landscape:hidden md:relative md:mx-auto md:mt-[calc(var(--header-h)+1rem)] md:aspect-2/3 md:h-[56svh] md:w-auto md:rounded-lg md:mask-none"
-                    loading="lazy"
-                    decoding="async"
-                />
-            ) : (
-                <div className="relative mx-auto mt-[calc(var(--header-h)+1rem)] aspect-2/3 h-[56svh] overflow-hidden rounded-lg max-md:hidden landscape:hidden">
-                    <ArtPlaceholder text={media.title} />
-                </div>
-            )}
-
-            {/* From lg the space below grows with the previews: ten 16:9 thumbnails across the page */}
-            <div
-                className={cn(
-                    "absolute inset-x-0 bottom-0 px-4 pb-14 transition-opacity duration-500 lg:px-10 md:pt-5 md:pb-16 md:portrait:relative lg:pb-[calc(5.625vw+2.875rem)]",
-                    !isActive && "opacity-0"
-                )}>
-                <div className="grid grid-cols-[1fr_auto] items-end gap-4 portrait:mx-auto portrait:max-w-md">
-                    <div className="min-w-0 max-w-xl space-y-3 landscape:space-y-4">
-                        <MediaTitle media={media} />
-                        <div className="flex items-center gap-2.5 whitespace-nowrap text-sm font-medium">
-                            <span className="flex items-center gap-1.5">
-                                <TypeIcon className="size-4 text-brand" aria-hidden />
-                                <span className="max-sm:sr-only">{type === "movie" ? "Film" : "Series"}</span>
-                            </span>
-                            {media.year && (
-                                <span className="border-l border-foreground/30 pl-2.5 leading-none tabular-nums">
-                                    {media.year}
-                                </span>
-                            )}
-                            {genres && (
-                                <span className="truncate border-l border-foreground/30 pl-2.5 leading-none font-normal text-foreground/70 capitalize">
-                                    {genres}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-2 landscape:col-start-2 landscape:row-start-1 landscape:row-end-4">
-                        <Rating
-                            imdb={media.imdbRating}
-                            fallback={media.rating}
-                            className="text-4xl leading-none font-medium lg:text-5xl [&_svg]:h-4 [&_svg]:w-auto lg:[&_svg]:h-5"
-                        />
-                        {media.certification && (
-                            <p className="rounded-sm border border-foreground/50 px-1.5 py-0.5 text-xs">
-                                {media.certification}
-                            </p>
-                        )}
-                    </div>
-                    {media.overview && (
-                        <p className="max-w-xl text-sm md:text-base leading-relaxed text-foreground/80 line-clamp-2 md:line-clamp-3 portrait:col-span-2 md:portrait:hidden">
-                            {media.overview}
+            <div className={cn(HERO_CONTENT, "transition-opacity duration-500", !isActive && "opacity-0")}>
+                <div className={HERO_TEXT}>
+                    <MediaTitle media={media} />
+                    {media.tagline && (
+                        <p className="line-clamp-2 font-heading text-xl leading-snug text-pretty text-foreground/80 max-md:hidden">
+                            {media.tagline}
                         </p>
                     )}
-                    <div className="flex items-center gap-3 portrait:col-span-2">
+                    <div className="flex items-center gap-x-2 text-sm font-medium whitespace-nowrap tabular-nums sm:gap-x-3">
+                        {media.year && <span>{media.year}</span>}
+                        <Rating imdb={media.imdbRating} fallback={media.rating} />
+                        {type === "movie"
+                            ? !!media.runtime && <span>{formatRuntime(media.runtime)}</span>
+                            : !!media.aired_episodes && (
+                                  <span>
+                                      {media.aired_episodes} {media.aired_episodes === 1 ? "episode" : "episodes"}
+                                  </span>
+                              )}
+                        {media.certification && <Badge variant="outline">{media.certification}</Badge>}
+                    </div>
+
+                    {/* From `lg` the credits list these */}
+                    <p className="flex gap-x-3 text-sm whitespace-nowrap text-muted-foreground lg:hidden">
+                        <span className="truncate capitalize">{genres.slice(0, 2).join(", ")}</span>
+                        {!!item.watchers && (
+                            <span className="tabular-nums">{item.watchers.toLocaleString()} watching now</span>
+                        )}
+                    </p>
+
+                    <div className="flex gap-3">
                         {type === "show" ? (
                             <Link
                                 href={`${href}?season=latest#seasons`}
-                                className={cn(buttonVariants({ size: "lg" }), "portrait:flex-1")}>
-                                <PlayIcon />
-                                Browse Episodes
+                                className={cn(buttonVariants({ size: "lg" }), ACTION, "max-sm:flex-1")}>
+                                <PlayIcon aria-hidden />
+                                Browse episodes
                             </Link>
                         ) : (
                             media.ids?.imdb && (
                                 <WatchButton request={{ imdbId: media.ids.imdb, type, media }}>
-                                    <Button size="lg" className="portrait:flex-1">
-                                        <PlayIcon />
-                                        Watch Now
+                                    <Button size="lg" className={cn(ACTION, "max-sm:flex-1")}>
+                                        <PlayIcon aria-hidden />
+                                        Watch now
                                     </Button>
                                 </WatchButton>
                             )
@@ -135,13 +124,31 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                             href={href}
                             className={cn(
                                 buttonVariants({ variant: "secondary", size: "lg" }),
-                                "backdrop-blur-sm portrait:max-md:size-11 portrait:max-md:px-0"
+                                ACTION,
+                                "max-sm:w-11 max-sm:px-0"
                             )}>
-                            <span className="portrait:max-md:sr-only">More Info</span>
-                            <ArrowRightIcon weight="bold" className="md:hidden landscape:hidden" />
+                            <InfoIcon aria-hidden />
+                            <span className="max-sm:sr-only">More info</span>
                         </Link>
                     </div>
+
+                    <p className={cn(HERO_OVERVIEW, "line-clamp-2 text-pretty text-foreground/80 lg:line-clamp-3")}>
+                        {media.overview}
+                    </p>
                 </div>
+
+                {/* Only what came with the list: asking for the cast would cost a request per title */}
+                <CreditRoll
+                    className={HERO_CREDITS}
+                    credits={[
+                        { role: "Genres", names: genres.slice(0, 3).map((name) => ({ name })) },
+                        { role: "Released", names: released ? [{ name: released }] : [] },
+                        {
+                            role: "Watching now",
+                            names: item.watchers ? [{ name: `${item.watchers.toLocaleString()} people` }] : [],
+                        },
+                    ].filter((credit) => credit.names.length)}
+                />
             </div>
         </div>
     );
@@ -159,7 +166,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
     const hasItems = !!items?.length;
 
     useEffect(() => {
-        if (autoFocus && hasItems) scrollerRef.current?.focus({ preventScroll: true });
+        if (autoFocus && hasItems) scrollerRef.current?.focus({ preventScroll: true, focusVisible: false });
     }, [autoFocus, hasItems]);
 
     if (isLoading) return <HeroCarouselSkeleton />;
@@ -182,19 +189,18 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
     };
 
     return (
-        // Always dark: title logos are mostly white artwork
         <section
             aria-label="Trending now"
             aria-roledescription="carousel"
             onKeyDownCapture={handleKeyDown}
-            className="dark group/hero relative -mx-4 -mt-[calc(var(--page-top)+var(--header-h))] bg-background text-foreground">
+            className={cn(HERO_FRAME, "group/hero")}>
             {/* Native scrolling: the browser, not a script, tells a swipe from scrolling the page */}
             <div
                 ref={scrollerRef}
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable regions need keyboard focus
                 tabIndex={0}
                 onScroll={({ currentTarget: el }) => setCurrent(Math.round(el.scrollLeft / el.clientWidth))}
-                className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain outline-none scrollbar-none motion-safe:scroll-smooth">
+                className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain -outline-offset-2 scrollbar-none focus-ring motion-safe:scroll-smooth">
                 {items.map((item, index) => (
                     <div key={mediaKey(item, index)} className="w-full shrink-0 snap-start snap-always">
                         <HeroSlide item={item} index={index} isActive={index === current} />
@@ -203,46 +209,54 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
             </div>
             <HeroLogo />
 
-            <div className="absolute inset-x-0 bottom-0 flex gap-1.5 px-4 pb-3 lg:gap-2 lg:px-10 lg:pb-6">
+            {/* Pointing at a dot previews its title */}
+            <div className="absolute inset-x-0 bottom-0 flex justify-center lg:pb-3">
                 {items.map((item, index) => {
                     const media = item.movie ?? item.show;
-                    const thumb = media?.images?.thumb?.[0];
-                    const src = thumb ? resolveImageUrl(thumb) : getBackdropUrl(media?.images);
+                    const preview = media?.images?.thumb?.[0] ?? media?.images?.fanart?.[0];
                     const isActive = index === current;
 
                     return (
-                        <Button
-                            variant="ghost"
-                            key={mediaKey(item, index)}
-                            onClick={() => showSlide(index)}
-                            aria-label={`Show ${media?.title}`}
-                            aria-current={isActive || undefined}
-                            className="group/thumb block h-auto min-w-0 flex-1 rounded-md border-0 px-0 py-3 hover:bg-transparent lg:py-0 dark:hover:bg-transparent">
-                            {src && (
-                                <img
-                                    src={src}
-                                    alt=""
+                        <Tooltip key={mediaKey(item, index)}>
+                            <TooltipTrigger
+                                onClick={() => showSlide(index)}
+                                aria-label={`Show ${media?.title}`}
+                                aria-current={isActive || undefined}
+                                className="group/dot flex h-11 items-center rounded-full px-1.5 focus-ring lg:h-8">
+                                <span
                                     className={cn(
-                                        "mb-2 hidden aspect-video w-full rounded-md object-cover transition-opacity duration-300 lg:block",
-                                        !isActive && "opacity-50 group-hover/thumb:opacity-100"
+                                        "block h-1.5 overflow-hidden rounded-full transition-colors",
+                                        isActive
+                                            ? "w-6 bg-foreground/40"
+                                            : "w-1.5 bg-foreground/30 pointer-fine:group-hover/dot:bg-foreground/70"
+                                    )}>
+                                    {isActive && (
+                                        // The dot is the autoplay timer. paused! because the animation shorthand resets play state
+                                        <span
+                                            onAnimationEnd={() => showSlide(current + 1)}
+                                            className="block h-full origin-left rounded-full bg-brand motion-safe:animate-hero-progress group-hover/hero:paused! group-active/hero:paused! group-has-[:is(a,button):focus-visible]/hero:paused!"
+                                        />
                                     )}
-                                    decoding="async"
-                                />
-                            )}
-                            <span
-                                className={cn(
-                                    "block h-0.5 overflow-hidden rounded-full",
-                                    isActive ? "bg-foreground/60" : "bg-foreground/25"
-                                )}>
-                                {isActive && (
-                                    // The bar is the autoplay timer. paused! because the animation shorthand resets play state
-                                    <span
-                                        onAnimationEnd={() => showSlide(current + 1)}
-                                        className="block h-full origin-left bg-brand motion-safe:animate-hero-progress group-hover/hero:paused! group-active/hero:paused! group-has-[:is(a,button):focus-visible]/hero:paused!"
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="block w-56 max-w-none p-1 text-left">
+                                {preview && (
+                                    <img
+                                        src={sized(resolveImageUrl(preview), "thumb")}
+                                        alt=""
+                                        width={640}
+                                        height={360}
+                                        className="aspect-video w-full rounded-lg object-cover"
                                     />
                                 )}
-                            </span>
-                        </Button>
+                                <span className="block truncate px-2 pt-1.5 text-sm font-medium">{media?.title}</span>
+                                {!!item.watchers && (
+                                    <span className="block px-2 pb-1 text-background/70 tabular-nums">
+                                        {item.watchers.toLocaleString()} watching now
+                                    </span>
+                                )}
+                            </TooltipContent>
+                        </Tooltip>
                     );
                 })}
             </div>

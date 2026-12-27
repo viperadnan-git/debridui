@@ -48,6 +48,7 @@ export interface TraktMedia extends Media {
     status?: string;
     aired_episodes?: number;
     certification?: string;
+    tagline?: string;
     network?: string; // only for shows
     released?: string; // only for movies
     first_aired?: string; // only for shows
