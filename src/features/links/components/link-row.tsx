@@ -31,7 +31,7 @@ interface LinkRowProps {
     onToggleSelect: (id: string) => void;
 }
 
-const LINK_ROW = "items-start hover:bg-fill data-menu-open:bg-fill";
+const LINK_ROW = "items-start hover:bg-fill data-menu-open:bg-fill has-focus-visible:bg-fill";
 
 function hostOf(url: string) {
     try {
@@ -125,6 +125,7 @@ function LinkRowActions({ download }: { download: WebDownload }) {
                 <>
                     {canPreview(download) && (
                         <IconAction
+                            data-row-open
                             icon={external ? <PlayCircleIcon /> : <EyeIcon />}
                             label={external ? "Play" : "Preview"}
                             busy={busy === "preview"}
@@ -181,6 +182,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSel
             variant="row"
             size="xs"
             data-download-id={download.id}
+            data-row={0}
             className={cn(LINK_ROW, "max-md:select-none", isSelected && "mobile-touch:bg-brand/10")}
             {...touchSelect}>
             <div className="mt-0.5 shrink-0 mobile-touch:not-focus-within:sr-only">

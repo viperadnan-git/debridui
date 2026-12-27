@@ -113,6 +113,9 @@ const settingsConfig: SettingsConfig = {
     haptics: {
         defaultValue: true,
     },
+    shortcuts: {
+        defaultValue: true,
+    },
     mediaPlayer: {
         defaultValue: MediaPlayer.BROWSER,
         presets: [
@@ -200,6 +203,7 @@ const getDefaultSettings = (): SettingsData => {
         hideTrash: settingsConfig.hideTrash.defaultValue,
         quickPlay: settingsConfig.quickPlay.defaultValue,
         haptics: settingsConfig.haptics.defaultValue,
+        shortcuts: settingsConfig.shortcuts.defaultValue,
         mediaPlayer: settingsConfig.mediaPlayer.defaultValue,
         downloadLinkMaxAge: settingsConfig.downloadLinkMaxAge.defaultValue,
         streaming: settingsConfig.streaming.defaultValue,

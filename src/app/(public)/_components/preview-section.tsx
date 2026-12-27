@@ -153,7 +153,7 @@ export function PreviewSection() {
                                 const slot = currentTarget.parentElement?.style.getPropertyValue("--slot");
                                 list?.scrollTo({ left: Number(slot) * getStep(list) });
                             }}
-                            className="block w-full cursor-pointer rounded-[2.375rem] outline-none focus-visible:ring-3 focus-visible:ring-ring md:rounded-xl">
+                            className="block w-full rounded-[2.375rem] outline-none focus-visible:ring-3 focus-visible:ring-ring md:rounded-xl">
                             {/* An iPhone, or a browser window */}
                             <div className="relative rounded-[2.375rem] bg-linear-to-br from-neutral-600 via-neutral-800 to-neutral-700 p-0.5 md:overflow-hidden md:rounded-xl md:bg-none md:p-0 md:after:absolute md:after:inset-0 md:after:rounded-xl md:after:inset-ring md:after:inset-ring-white/15">
                                 {[

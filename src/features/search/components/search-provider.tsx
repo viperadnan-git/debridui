@@ -1,12 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useHotkey } from "@tanstack/react-hotkeys";
+import { createContext, useContext, useState } from "react";
 import { SearchDialog } from "./search-dialog";
 
 interface SearchContextType {
     open: boolean;
     setOpen: (open: boolean) => void;
-    toggle: () => void;
 }
 
 const SearchContext = createContext<SearchContextType | undefined>(undefined);
@@ -26,22 +26,11 @@ interface SearchProviderProps {
 export function SearchProvider({ children }: SearchProviderProps) {
     const [open, setOpen] = useState(false);
 
-    const toggle = useCallback(() => setOpen((prev) => !prev), []);
-
-    useEffect(() => {
-        const down = (e: KeyboardEvent) => {
-            if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                if (!e.repeat) toggle();
-            }
-        };
-
-        document.addEventListener("keydown", down);
-        return () => document.removeEventListener("keydown", down);
-    }, [toggle]);
+    // Closed again from inside the dialog, which owns the keyboard. "always" as browsers use the key too
+    useHotkey("Mod+K", () => setOpen(true), { requireReset: true, preventDefault: "always" });
 
     return (
-        <SearchContext.Provider value={{ open, setOpen, toggle }}>
+        <SearchContext.Provider value={{ open, setOpen }}>
             {children}
             <SearchDialog open={open} onOpenChange={setOpen} />
         </SearchContext.Provider>

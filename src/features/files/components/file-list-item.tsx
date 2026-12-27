@@ -17,7 +17,7 @@ interface FileListItemProps {
     file: DebridFile;
     isSelected: boolean | "indeterminate";
     canExpand: boolean;
-    /** `range` when Shift is held: everything since the last toggled row follows this one */
+    /** `range` when Shift is held: the rows since the last toggled one follow, see `getShiftRange` */
     onToggleSelect: (range: boolean) => void;
     onToggleExpand: () => void;
     className?: string;
@@ -131,7 +131,7 @@ const TimeDisplay = memo(function TimeDisplay({
             <TooltipTrigger
                 delay={2000}
                 render={
-                    <span className="cursor-pointer">
+                    <span>
                         <span className="md:hidden">{formatShortRelativeTime(date)}</span>
                         <span className="max-md:hidden">{formatRelativeTime(date)}</span>
                     </span>
@@ -162,16 +162,21 @@ export const FileListItem = memo(function FileListItem({
             {/* biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button below is the keyboard target, and its clicks land here */}
             <div
                 data-file-id={file.id}
+                data-row={0}
                 className={cn(
                     FILE_ROW,
-                    "relative isolate border-b border-hairline transition-colors duration-200 data-menu-open:bg-fill max-md:select-none",
+                    "relative isolate border-b border-hairline transition-colors duration-200 data-menu-open:bg-fill has-focus-visible:bg-fill max-md:select-none",
                     canExpand && "cursor-pointer hover:bg-fill",
                     isSelected === "indeterminate" && "mobile-touch:bg-brand/5",
                     isSelected === true && "mobile-touch:bg-brand/10",
                     className
                 )}
-                // Shift-click would also select the text in between
-                onMouseDown={(e) => e.shiftKey && e.preventDefault()}
+                onMouseDown={(e) => {
+                    if (!e.shiftKey) return;
+                    // It would also select the text in between; without it the focus stays on the row before
+                    e.preventDefault();
+                    e.currentTarget.querySelector<HTMLElement>("[role=checkbox]")?.focus();
+                }}
                 onClick={(e) => {
                     if (e.shiftKey) onToggleSelect(true);
                     else if (canExpand) onToggleExpand();
@@ -208,8 +213,9 @@ export const FileListItem = memo(function FileListItem({
                         <div className="flex min-h-5 justify-between gap-2">
                             {canExpand ? (
                                 <CollapsibleTrigger
+                                    data-row-open
                                     title={file.name}
-                                    className="cursor-pointer truncate text-start text-sm/5 font-medium">
+                                    className="truncate text-start text-sm/5 font-medium">
                                     <Highlight>{file.name}</Highlight>
                                 </CollapsibleTrigger>
                             ) : (

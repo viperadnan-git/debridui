@@ -1,10 +1,11 @@
 "use client";
 
 import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useRowHotkeys } from "@/hooks/use-row-hotkeys";
 import { cn } from "@/lib/utils";
 
 /** The column Files and Links share: header, add box, list, pagination */
@@ -35,10 +36,13 @@ export function ExplorerList({
     isRefreshing,
     children,
 }: ExplorerListProps) {
+    const ref = useRef<HTMLDivElement>(null);
+    useRowHotkeys(ref, () => onSelectAll(true));
+
     const heading = currentPage > 1 ? `Page ${currentPage}` : title;
 
     return (
-        <div className="overflow-hidden max-md:-mx-3 md:rounded-lg md:border md:border-hairline">
+        <div ref={ref} className="overflow-hidden max-md:-mx-3 md:rounded-lg md:border md:border-hairline">
             <div className="relative flex items-center gap-2.5 px-3 py-1 border-b max-md:border-t bg-muted/20 text-sm text-muted-foreground">
                 <div className="shrink-0 mobile-touch:hidden">
                     <Checkbox

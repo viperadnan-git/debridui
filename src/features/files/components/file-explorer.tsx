@@ -8,7 +8,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { ListPagination } from "@/components/list-pagination";
 import { DebridLoadError } from "@/features/accounts/components/debrid-load-error";
 import { useFileExplorer } from "@/features/files/hooks/use-file-explorer";
-import { useSelectionStore } from "@/features/files/stores/selection";
+import { getShiftRange, useSelectionStore } from "@/features/files/stores/selection";
 import { TouchSelectingContext } from "@/hooks/use-touch-select";
 import { AddContent } from "./add-content";
 import { CacheCheckButton } from "./cache-check-button";
@@ -46,10 +46,9 @@ export function FileExplorer() {
 
     const lastToggled = useRef<string | null>(null);
     const handleToggleSelect = (id: string, selected: boolean, range: boolean) => {
-        const from = range && lastToggled.current ? ids.indexOf(lastToggled.current) : -1;
-        const to = ids.indexOf(id);
+        const anchor = range ? lastToggled.current : null;
         lastToggled.current = id;
-        selectFiles(from < 0 ? [id] : ids.slice(Math.min(from, to), Math.max(from, to) + 1), selected);
+        selectFiles(getShiftRange(ids, anchor, id, selected, useSelectionStore.getState().selected), selected);
     };
 
     return (

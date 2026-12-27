@@ -195,7 +195,7 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                         <div className={SESSION_DETAILS}>
                             {/* One line until opened, so touch can read all of it too */}
                             <details className="group text-muted-foreground">
-                                <summary className="focus-ring cursor-pointer list-none truncate rounded-sm wrap-anywhere group-open:whitespace-normal [&::-webkit-details-marker]:hidden">
+                                <summary className="focus-ring list-none truncate rounded-sm wrap-anywhere group-open:whitespace-normal [&::-webkit-details-marker]:hidden">
                                     {sessionItem.userAgent || "Unknown user agent"}
                                 </summary>
                             </details>

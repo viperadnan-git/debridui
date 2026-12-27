@@ -1,6 +1,7 @@
 "use client";
 
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
+import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { cn } from "cn";
 import * as React from "react";
 
@@ -55,8 +56,18 @@ function DrawerTrigger({ ...props }: DrawerPrimitive.Trigger.Props) {
     return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />;
 }
 
-function DrawerPortal({ ...props }: DrawerPrimitive.Portal.Props) {
-    return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />;
+// Dialogs use it too
+function DrawerPortal({ children, ...props }: DrawerPrimitive.Portal.Props) {
+    const { modal } = useDrawer();
+
+    return (
+        <DrawerPrimitive.Portal data-slot="drawer-portal" {...props}>
+            {/* The page behind a modal keeps its shortcuts to itself */}
+            <HotkeysProvider scope={React.useId()} exclusive={modal === true}>
+                {children}
+            </HotkeysProvider>
+        </DrawerPrimitive.Portal>
+    );
 }
 
 function DrawerClose({ ...props }: DrawerPrimitive.Close.Props) {

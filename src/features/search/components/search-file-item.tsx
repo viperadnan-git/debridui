@@ -16,7 +16,7 @@ export function SearchFileItem({ file, value, onSelect }: SearchFileItemProps) {
             value={value}
             onSelect={() => onSelect(file)}
             data-file-id={file.id}
-            className="cursor-pointer gap-3.5 p-2 pr-3 data-menu-open:bg-muted">
+            className="gap-3.5 p-2 pr-3 data-menu-open:bg-muted">
             <FileDetails file={file} />
         </CommandItem>
     );

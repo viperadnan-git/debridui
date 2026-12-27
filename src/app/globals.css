@@ -18,6 +18,9 @@
     }
 }
 
+/* No rings while a finger or mouse is in use (FocusMode), except on text fields */
+@custom-variant focus-visible (&:focus-visible:where(input, textarea, :not(:root[data-pointer] *)));
+
 /* Preset b306anSEls (Luma). Ours: brand colours, the black page, darker faint text in light mode */
 :root {
     --background: oklch(1 0 0);
@@ -174,6 +177,11 @@
         @apply border-border outline-ring/50;
     }
 
+    /* Keeps what gets focus clear of the header, the tab bar and the selection bar */
+    html {
+        scroll-padding-block: calc(4rem + env(safe-area-inset-top)) calc(5rem + env(safe-area-inset-bottom));
+    }
+
     body {
         @apply bg-background text-foreground;
     }
@@ -186,10 +194,24 @@
         font-variant-ligatures: none;
     }
 
-    button:not(:disabled),
-    [role="button"]:not(:disabled) {
+    /* Whatever takes a click. Roles too, as Base UI draws many controls as spans, marked `data-disabled` */
+    :is(
+        button,
+        summary,
+        [role="button"],
+        [role="checkbox"],
+        [role="switch"],
+        [role="radio"],
+        [role^="menuitem"],
+        [role="option"]
+    ):not(:disabled, [data-disabled]) {
         cursor: pointer;
     }
+}
+
+/* Outside the layers, to win over `focus-ring` and the browser's own outline */
+:root[data-pointer] :focus-visible {
+    outline: none;
 }
 
 /* Spinners keep turning: they are the only sign that work is in progress */

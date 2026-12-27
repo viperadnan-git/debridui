@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "@bprogress/next/app";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { Command as CommandPrimitive } from "cmdk";
 import { useRef } from "react";
 import { InputGroupInput } from "@/components/ui/input-group";
@@ -25,6 +26,8 @@ export function SearchContent({ onClose }: { onClose: () => void }) {
     const search = useSearchLogic({ query: debouncedQuery });
     const isSearch = debouncedQuery.length >= MIN_QUERY_LENGTH;
     const { data: history } = useSearchHistory();
+
+    useHotkey("Mod+K", onClose, { requireReset: true });
 
     const open = (href: string) => {
         router.push(href);

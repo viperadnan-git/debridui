@@ -53,7 +53,7 @@ function MediaDetails({ media, mediaId, type }: MediaDetailsProps) {
                 {type === "show" && <ShowEpisodes media={media} mediaId={mediaId} />}
                 {type === "movie" && !media && <SourcesSkeleton />}
                 {type === "movie" && media?.ids?.imdb && (
-                    <section id="sources" className="scroll-mt-16">
+                    <section id="sources">
                         <Sources request={{ imdbId: media.ids.imdb, type: "movie", media, runtime: media.runtime }} />
                     </section>
                 )}

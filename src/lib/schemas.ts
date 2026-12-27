@@ -142,6 +142,8 @@ export const settingsSchema = z.object({
     /** One smart chip per resolution. Off is normal mode, with every entry */
     quickPlay: z.boolean(),
     haptics: z.boolean(),
+    /** Shortcuts of plain letters and signs; WCAG 2.1.4 asks for a way to turn them off */
+    shortcuts: z.boolean(),
     mediaPlayer: z.enum(MediaPlayer),
     downloadLinkMaxAge: z.number().int().positive(),
     streaming: streamingSettingsSchema,

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { ShortcutKeys } from "@/components/shortcut-keys";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
     DropdownMenu,
@@ -63,7 +64,12 @@ export function AppSidebar() {
                             const active = isTabActive(tab, pathname);
                             return (
                                 tab.icon && (
-                                    <RailLink key={tab.href} href={tab.href} label={tab.label} active={active}>
+                                    <RailLink
+                                        key={tab.href}
+                                        href={tab.href}
+                                        label={tab.label}
+                                        shortcut={tab.key}
+                                        active={active}>
                                         <tab.icon weight={active ? tab.solid : "regular"} aria-hidden />
                                     </RailLink>
                                 )
@@ -74,7 +80,11 @@ export function AppSidebar() {
                 <SidebarFooter className="p-0">
                     <SidebarMenu className="gap-1.5">
                         <AccountMenu />
-                        <RailLink href={settings.href} label={settings.label} active={isTabActive(settings, pathname)}>
+                        <RailLink
+                            href={settings.href}
+                            label={settings.label}
+                            shortcut={settings.key}
+                            active={isTabActive(settings, pathname)}>
                             <Avatar>
                                 <AvatarImage src={session?.user?.image || ""} alt="" />
                                 <AvatarFallback className="text-xs text-foreground">
@@ -92,18 +102,28 @@ export function AppSidebar() {
 function RailLink({
     href,
     label,
+    shortcut,
     active,
     children,
 }: {
     href: string;
     label: string;
+    /** Key that opens it after G */
+    shortcut?: string;
     active?: boolean;
     children: ReactNode;
 }) {
     return (
         <SidebarMenuItem>
             <SidebarMenuButton
-                tooltip={label}
+                tooltip={{
+                    children: (
+                        <>
+                            {label}
+                            {shortcut && <ShortcutKeys keys={["G", shortcut]} />}
+                        </>
+                    ),
+                }}
                 isActive={active}
                 className={cn(RAIL_ITEM, "[&_svg]:size-6")}
                 render={

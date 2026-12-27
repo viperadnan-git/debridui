@@ -85,12 +85,16 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - Toasts are a neutral `popover` surface: only the icon carries the status colour. They close with a swipe towards the edge they came from, which Sonner takes from the position, or the X, which phones do not have. A batch shows one toast for all its failures (`toastFailures`).
 - The selection bar is dark in both themes, with no shadow or border. On a dark page a light line along its top edge lifts it. Only the delete icon is coloured.
 - What was selected stays selected after an action, except items the action finished with: deleted, removed or retried. Failed ones stay, to try again.
+- What a click works on has the pointer cursor. `globals.css` sets it for buttons and Base UI controls; labels and clickable rows add `cursor-pointer`.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
-- Links that wrap artwork or rows use the `focus-ring` utility.
 - Names in search results go in `Highlight`, which marks the searched words with a `brand` tint. The list sets the words with `HighlightProvider`.
 
-### Touch and haptics
+### Touch, keyboard and haptics
 
+- Everything works with Tab, Enter and Space; shortcuts only make it faster. They go through [TanStack Hotkeys](https://tanstack.com/hotkeys/latest), never a page-wide `keydown` listener, and are listed in `ShortcutsDialog`. Leave alone the keys of the browser and of screen readers.
+- Cards in a `data-arrow-nav` row or grid are reached with the arrows. List rows use `data-row` and `data-row-open`, read by `useRowHotkeys`.
+- What Tab reaches has a ring, also on phones, which can have a keyboard; links around artwork or rows get it from `focus-ring`. `FocusMode` hides rings after a tap or click, so never do that per component.
+- A scroller with buttons or links inside is not a Tab stop and has no ring, as in the hero.
 - Touch targets are at least 44px on phones, except in dense file rows, where the whole row is the target. Menu items and `size="lg"` buttons are that tall by themselves; other sizes need `max-md:h-11` or a larger tap area. Page header buttons stay 40px, level with the title.
 - Never set `overscroll-behavior` on the page: it turns off pull to refresh.
 - Vibrate through `haptic()`, never `navigator.vibrate`, as it follows the person's setting. `tick` when a choice changes, `hold` when press and hold takes effect. Never for tabs, buttons, links, toasts or scrolling.
@@ -101,8 +105,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - The app layout sets page padding, so `px-4` on a page doubles it.
 - Phones get a back button from the app layout; pages must not add their own.
 - A layout never hides its `children`. If phones and wider screens show different things at a route, its `page.tsx` chooses. Next.js scrolls to the page after navigation, and does nothing when the page is hidden.
-- Posters in rows that scroll sideways use the `poster-width` utility. The top 10 has its own width, matched to its numbers.
-- Rows that scroll sideways reach the edge of the screen, so it is clear there is more.
+- Rows that scroll sideways reach the edge of the screen, so it is clear there is more. Their posters use the `poster-width` utility; the top 10 has its own width, matched to its numbers.
 - The page, order and search of a list live in the URL through [nuqs](https://nuqs.dev), so back and refresh keep them.
 - Pages use `ListPagination`. Never guess how many there are: when the service does not say, the numbers end in a gap after the next page.
 
@@ -180,6 +183,7 @@ Why the rules are what they are, from December 2026. Speed was measured in Chrom
 | Contrast      | 4.5:1 for text, 3:1 for large or bold text                                                                            | [Apple](https://developer.apple.com/design/human-interface-guidelines/accessibility)                                                                            |
 | Tab bar       | Few tabs, always visible, for moving around and not for actions                                                       | [Apple](https://developer.apple.com/design/human-interface-guidelines/tab-bars)                                                                                 |
 | Surfaces      | No glass in the content layer                                                                                         | [Apple](https://developer.apple.com/design/human-interface-guidelines/materials)                                                                                |
+| Keyboard      | Letter shortcuts need an off switch. Keyboards need a ring on any device, touch does not                              | [WCAG 2.1.4](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html), [2.4.7](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) |
 | Toggles       | A switch belongs in a list row, which says what it does. That is why ours shows both views when it has no row         | [Apple](https://developer.apple.com/design/human-interface-guidelines/toggles)                                                                                  |
 | Haptics       | Too much makes people turn all of it off. Safari has no vibration API                                                 | [Android](https://developer.android.com/develop/ui/views/haptics/haptics-principles), [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate) |
 | Light status  | On its own 10% tint, `green-700` is 4.1:1 and `green-800` 5.9:1; `blue-600` is 4.3:1 and `blue-700` 5.6:1             | Measured                                                                                                                                                        |

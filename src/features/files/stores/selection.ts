@@ -43,6 +43,20 @@ export const useSelectionStore = create<SelectionState>()((set) => ({
     clearAll: () => set({ selected: new Map() }),
 }));
 
+/** The files a Shift-click on `id` covers: all from `anchor`, the last one toggled, up to it */
+export function getShiftRange(
+    ids: string[],
+    anchor: string | null,
+    id: string,
+    isSelecting: boolean,
+    selected: SelectionState["selected"]
+) {
+    // A file deselected or cleared since is no start for selecting, or it would come back
+    const from = anchor === null || (isSelecting && !selected.has(anchor)) ? -1 : ids.indexOf(anchor);
+    const to = ids.indexOf(id);
+    return from < 0 ? [id] : ids.slice(Math.min(from, to), Math.max(from, to) + 1);
+}
+
 export const useFileSelectionState = (fileId: string) =>
     useSelectionStore(({ selected }) => {
         const selection = selected.get(fileId);

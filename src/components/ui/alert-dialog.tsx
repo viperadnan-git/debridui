@@ -5,7 +5,7 @@ import { cn } from "cn";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerBody, DrawerPopup } from "@/components/ui/drawer";
+import { Drawer, DrawerBody, DrawerPopup, DrawerPortal } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 // Same root as Dialog, with the alert dialog's rules: always modal, not closed by a press outside
@@ -15,10 +15,6 @@ function AlertDialog(props: Omit<React.ComponentProps<typeof Drawer>, "modal" | 
 
 function AlertDialogTrigger({ ...props }: AlertDialogPrimitive.Trigger.Props) {
     return <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />;
-}
-
-function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
-    return <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />;
 }
 
 function AlertDialogOverlay({ className, ...props }: AlertDialogPrimitive.Backdrop.Props) {
@@ -79,9 +75,9 @@ function AlertDialogPopup({
 
 function AlertDialogContent(props: React.ComponentProps<typeof AlertDialogPopup>) {
     return (
-        <AlertDialogPortal>
+        <DrawerPortal>
             <AlertDialogPopup {...props} />
-        </AlertDialogPortal>
+        </DrawerPortal>
     );
 }
 
@@ -183,7 +179,6 @@ export {
     AlertDialogHeader,
     AlertDialogMedia,
     AlertDialogOverlay,
-    AlertDialogPortal,
     AlertDialogTitle,
     AlertDialogTrigger,
 };

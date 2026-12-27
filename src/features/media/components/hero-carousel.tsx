@@ -3,6 +3,7 @@
 import { InfoIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -229,6 +230,15 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
         // Instant, so quick presses each count
         const next = (current + (event.key === "ArrowLeft" ? -1 : 1) + items.length) % items.length;
         scroller.scrollTo({ left: next * scroller.clientWidth, behavior: "instant" });
+
+        // The slide left behind turns inert and would drop the focus, so the same button of the next one takes it
+        const focused = document.activeElement;
+        const controls = (index: number) => [...scroller.children[index].querySelectorAll<HTMLElement>("a, button")];
+        const position = controls(current).indexOf(focused as HTMLElement);
+        const isDot = focused?.hasAttribute("data-dot");
+        flushSync(() => setCurrent(next));
+        if (position >= 0) (controls(next)[position] ?? scroller).focus({ preventScroll: true });
+        else if (isDot) event.currentTarget.querySelector<HTMLElement>("[data-dot][aria-current]")?.focus();
     };
 
     return (
@@ -240,10 +250,10 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
             {/* Native scrolling: the browser, not a script, tells a swipe from scrolling the page */}
             <div
                 ref={scrollerRef}
-                // biome-ignore lint/a11y/noNoninteractiveTabindex: scrollable regions need keyboard focus
-                tabIndex={0}
+                // Not a Tab stop and no ring: its buttons are the stops, and the arrows work from any of them
+                tabIndex={-1}
                 onScroll={({ currentTarget: el }) => setCurrent(Math.round(el.scrollLeft / el.clientWidth))}
-                className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain -outline-offset-2 scrollbar-none focus-ring motion-safe:scroll-smooth">
+                className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain outline-none scrollbar-none [-webkit-tap-highlight-color:transparent] motion-safe:scroll-smooth">
                 {items.map((item, index) => (
                     <div key={mediaKey(item)} className="w-full shrink-0 snap-start snap-always">
                         <HeroSlide item={item} index={index} isActive={index === current} />
@@ -262,6 +272,9 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                     return (
                         <Tooltip key={mediaKey(item)}>
                             <TooltipTrigger
+                                data-dot
+                                // One Tab stop for all of them
+                                tabIndex={isActive ? 0 : -1}
                                 onClick={() => showSlide(index)}
                                 aria-label={`Show ${media?.title}`}
                                 aria-current={isActive || undefined}

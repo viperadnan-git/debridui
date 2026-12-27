@@ -293,7 +293,7 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
     ];
 
     return (
-        <section id="seasons" className="space-y-4 scroll-mt-16">
+        <section id="seasons" className="space-y-4">
             {selectedGroup === "default" ? (
                 <SeasonEpisodes media={media} mediaId={mediaId} />
             ) : (

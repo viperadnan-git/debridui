@@ -187,7 +187,7 @@ function FilteredResults({
             )}
 
             {filter === "people" && (
-                <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+                <div data-arrow-nav className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                     {people.map((person) => (
                         <PersonCard key={person.ids.trakt} person={person} caption={person.known_for_department} />
                     ))}

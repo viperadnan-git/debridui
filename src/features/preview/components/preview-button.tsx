@@ -33,6 +33,7 @@ export const PreviewButton = memo(function PreviewButton({ node, allNodes, fileI
         <Button
             variant="ghost"
             size="icon"
+            data-row-open
             className="h-9 w-7 text-muted-foreground md:size-7"
             onClick={handleClick}
             title={label}

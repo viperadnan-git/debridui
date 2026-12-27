@@ -1,6 +1,7 @@
 "use client";
 
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { Button } from "@/components/ui/button";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/components/ui/pagination";
 import { pageSlots } from "@/lib/utils/pagination";
@@ -15,6 +16,19 @@ interface ListPaginationProps {
 
 export function ListPagination({ currentPage, totalPages, hasMore, onPageChange }: ListPaginationProps) {
     const lastPage = totalPages === undefined && hasMore ? undefined : Math.max(totalPages ?? 1, currentPage);
+
+    useHotkeys(
+        [
+            {
+                hotkey: "Shift+N",
+                callback: () => onPageChange(currentPage + 1),
+                options: { enabled: currentPage !== lastPage },
+            },
+            { hotkey: "Shift+P", callback: () => onPageChange(currentPage - 1), options: { enabled: currentPage > 1 } },
+        ],
+        { requireReset: true }
+    );
+
     if (lastPage === 1) return null;
 
     return (

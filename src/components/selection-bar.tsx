@@ -10,7 +10,9 @@ import {
     TrashIcon,
     XIcon,
 } from "@phosphor-icons/react";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import type { ReactNode } from "react";
+import { ShortcutKeys } from "@/components/shortcut-keys";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
@@ -54,6 +56,28 @@ interface SelectionBarProps {
 export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, actions }: SelectionBarProps) {
     const parts = summary.filter((p) => p.count > 0);
     const visible = parts.length > 0;
+
+    const bind = (hotkey: "C" | "D" | "P" | "R" | "A" | "Delete" | "Backspace", action?: SelectionAction) => ({
+        hotkey,
+        callback: () => action?.onClick(),
+        options: { enabled: visible && !!action && !action.isPending && !action.disabled },
+    });
+    useHotkeys(
+        [
+            bind("C", actions.copy),
+            bind("D", actions.download),
+            bind("P", actions.playlist),
+            bind("R", actions.retry),
+            bind("A", actions.airlock),
+            bind("Delete", actions.delete),
+            // The Mac key named delete
+            bind("Backspace", actions.delete),
+            // In a field, Escape is for the field
+            { hotkey: "Escape", callback: onClear, options: { enabled: visible, ignoreInputs: true } },
+        ],
+        { requireReset: true }
+    );
+
     const summaryText = parts.map((p) => `${p.count} ${p.unit}${p.count === 1 ? "" : "s"}`);
 
     return (
@@ -147,11 +171,12 @@ function SelectionBarActions({
 }: SelectionBarProps["actions"]) {
     return (
         <>
-            {copy && <SelectionBarAction text="Copy" label="Copy links" icon={<CopyIcon />} {...copy} />}
+            {copy && <SelectionBarAction text="Copy" label="Copy links" shortcut="C" icon={<CopyIcon />} {...copy} />}
             {download && (
                 <SelectionBarAction
                     text="Download"
                     label="Download"
+                    shortcut="D"
                     icon={<DownloadSimpleIcon weight="bold" />}
                     {...download}
                 />
@@ -160,6 +185,7 @@ function SelectionBarActions({
                 <SelectionBarAction
                     text="Playlist"
                     label="Download M3U playlist"
+                    shortcut="P"
                     icon={<PlaylistIcon />}
                     {...playlist}
                 />
@@ -168,6 +194,7 @@ function SelectionBarActions({
                 <SelectionBarAction
                     text="Retry"
                     label="Retry failed"
+                    shortcut="R"
                     icon={<ArrowCounterClockwiseIcon weight="bold" />}
                     {...retry}
                 />
@@ -176,6 +203,7 @@ function SelectionBarActions({
                 <SelectionBarAction
                     text={airlock.unlock ? "Unlock" : "Airlock"}
                     label={airlock.unlock ? "Remove from Airlock" : "Add to Airlock"}
+                    shortcut="A"
                     icon={airlock.unlock ? <LockOpenIcon /> : <LockIcon />}
                     onClick={airlock.onClick}
                     isPending={airlock.isPending}
@@ -186,6 +214,7 @@ function SelectionBarActions({
                 <SelectionBarAction
                     text={remove.text ?? "Delete"}
                     label={remove.text ?? "Delete"}
+                    shortcut="Del"
                     icon={<TrashIcon />}
                     destructive
                     onClick={remove.onClick}
@@ -202,11 +231,21 @@ interface SelectionBarActionProps extends SelectionAction {
     label: string;
     /** One word shown with the icon */
     text: string;
+    shortcut: string;
     icon: ReactNode;
     destructive?: boolean;
 }
 
-function SelectionBarAction({ label, text, icon, isPending, disabled, onClick, destructive }: SelectionBarActionProps) {
+function SelectionBarAction({
+    label,
+    text,
+    shortcut,
+    icon,
+    isPending,
+    disabled,
+    onClick,
+    destructive,
+}: SelectionBarActionProps) {
     return (
         <Tooltip>
             <TooltipTrigger
@@ -228,6 +267,7 @@ function SelectionBarAction({ label, text, icon, isPending, disabled, onClick, d
             />
             <TooltipContent side="top" className="text-xs">
                 {label}
+                <ShortcutKeys keys={[shortcut]} />
             </TooltipContent>
         </Tooltip>
     );

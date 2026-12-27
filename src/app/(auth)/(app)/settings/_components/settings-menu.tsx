@@ -5,6 +5,7 @@ import {
     CircleHalfIcon,
     DatabaseIcon,
     HardDrivesIcon,
+    KeyboardIcon,
     type Icon as PhosphorIcon,
     PlayIcon,
     PuzzlePieceIcon,
@@ -25,6 +26,7 @@ import { useAuth } from "@/features/auth/components/auth-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn, formatAccountType, getInitials } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
+import { useShortcutsDialog } from "@/stores/shortcuts-dialog";
 import { AccountPicker } from "./account-picker";
 
 // Injected at build time via next.config.ts; falls back to now in dev
@@ -45,6 +47,7 @@ export function SettingsMenu() {
     const mediaPlayer = useSettingsStore((s) => s.settings.mediaPlayer);
     const players = useSettingsStore((s) => s.getPresets)("mediaPlayer");
     const hasTmdbKey = useSettingsStore((s) => !!s.settings.tmdbApiKey);
+    const showShortcuts = useShortcutsDialog((s) => s.setOpen);
     const [confirmLogout, setConfirmLogout] = useState(false);
 
     const name = session?.user?.name || session?.user?.email || "User";
@@ -115,9 +118,20 @@ export function SettingsMenu() {
 
             <div className={MENU_GROUP}>
                 <MenuLink href="/help" icon={QuestionIcon} label="Help" />
+                {/* Tablets may have a keyboard; phones hardly ever do */}
                 <Item
                     variant="row"
-                    className={cn(MENU_ROW, "cursor-pointer text-destructive hover:bg-destructive/10")}
+                    className={cn(MENU_ROW, "hover:bg-muted mobile-touch:hidden")}
+                    render={
+                        <button type="button" onClick={() => showShortcuts(true)}>
+                            <KeyboardIcon className="size-5 text-muted-foreground md:size-4" />
+                            <span className="font-medium">Keyboard shortcuts</span>
+                        </button>
+                    }
+                />
+                <Item
+                    variant="row"
+                    className={cn(MENU_ROW, "text-destructive hover:bg-destructive/10")}
                     render={
                         <button type="button" disabled={isLoggingOut} onClick={() => setConfirmLogout(true)}>
                             <SignOutIcon className="size-5 md:size-4" />

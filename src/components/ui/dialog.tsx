@@ -5,7 +5,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
 import * as React from "react";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerBody, DrawerPopup } from "@/components/ui/drawer";
+import { Drawer, DrawerBody, DrawerPopup, DrawerPortal } from "@/components/ui/drawer";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 // The drawer's root is a dialog root that can also be swiped, so it serves both looks
@@ -15,10 +15,6 @@ function Dialog(props: React.ComponentProps<typeof Drawer>) {
 
 function DialogTrigger({ ...props }: DialogPrimitive.Trigger.Props) {
     return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
-}
-
-function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
-    return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
 function DialogClose({ ...props }: DialogPrimitive.Close.Props) {
@@ -104,9 +100,9 @@ function DialogPopup({
 
 function DialogContent(props: React.ComponentProps<typeof DialogPopup>) {
     return (
-        <DialogPortal>
+        <DrawerPortal>
             <DialogPopup {...props} />
-        </DialogPortal>
+        </DrawerPortal>
     );
 }
 
@@ -169,7 +165,6 @@ export {
     DialogFooter,
     DialogHeader,
     DialogOverlay,
-    DialogPortal,
     DialogTitle,
     DialogTrigger,
 };

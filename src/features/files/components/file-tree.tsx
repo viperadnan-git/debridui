@@ -94,6 +94,7 @@ const FileActionButton = memo(function FileActionButton({
         <Button
             variant="ghost"
             size="icon"
+            data-row-open={action === "play" || undefined}
             aria-label={`${action === "copy" ? "Copy link to" : action === "download" ? "Download" : "Play"} ${node.name}`}
             className="h-9 w-7 text-muted-foreground md:size-7"
             onClick={handleClick}
@@ -179,8 +180,9 @@ const TreeNode = memo(function TreeNode({
     return (
         // biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button and Checkbox are the keyboard targets
         <div
+            data-row={depth + 1}
             className={cn(
-                "relative flex h-9 items-center gap-2 rounded-sm md:h-8 transition-colors duration-200 hover:bg-fill",
+                "relative flex h-9 items-center gap-2 rounded-sm md:h-8 transition-colors duration-200 hover:bg-fill has-focus-visible:bg-fill",
                 "text-[13px]/4 mobile-touch:select-none md:text-sm",
                 hasChildren && "cursor-pointer",
                 isIndeterminate && "mobile-touch:bg-brand/5",
@@ -194,6 +196,7 @@ const TreeNode = memo(function TreeNode({
                     variant="ghost"
                     size="icon-xs"
                     data-tap-through
+                    data-row-open
                     aria-expanded={isExpanded}
                     aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name}`}
                     onClick={(e) => {

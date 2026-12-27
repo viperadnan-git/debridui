@@ -66,6 +66,7 @@ export function SearchView() {
                     <InputGroupInput
                         ref={inputRef}
                         id={SEARCH_INPUT_ID}
+                        data-page-search
                         type="search"
                         enterKeyHint="search"
                         autoComplete="off"

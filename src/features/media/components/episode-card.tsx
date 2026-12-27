@@ -196,7 +196,7 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                 <EpisodeThumbnail episode={episode} title={title} isUpcoming={isUpcoming} request={request} />
 
                 {/* The trigger covers the whole row; the thumbnail sits above it */}
-                <CollapsibleTrigger className="w-full cursor-pointer space-y-1 self-center rounded-lg text-left outline-none after:absolute after:inset-0 focus-ring sm:self-start sm:pt-1">
+                <CollapsibleTrigger className="w-full space-y-1 self-center rounded-lg text-left outline-none after:absolute after:inset-0 focus-ring sm:self-start sm:pt-1">
                     <EpisodeSummary episode={episode} title={title} isOpen={isOpen} isLastPlayed={isLastPlayed}>
                         {showsDate && date}
                     </EpisodeSummary>

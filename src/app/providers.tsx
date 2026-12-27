@@ -5,6 +5,7 @@ import { IconContext } from "@phosphor-icons/react";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { ThemeProvider } from "next-themes";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
+import { FocusMode } from "@/components/focus-mode";
 import { Haptics } from "@/components/haptics";
 import { ThemeColor } from "@/components/theme-color";
 import { Toaster } from "@/components/ui/sonner";
@@ -26,6 +27,7 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                         <Toaster position="top-right" closeButton />
                     </IconContext.Provider>
                 </PersistQueryClientProvider>
+                <FocusMode />
                 <Haptics />
                 <ThemeColor />
             </ProgressProvider>

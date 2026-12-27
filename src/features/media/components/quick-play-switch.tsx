@@ -26,7 +26,7 @@ export function QuickPlaySwitch() {
             aria-label="Quick play"
             title="Quick play"
             // The icons say which mode is on, so the track keeps its colour
-            className="cursor-pointer p-0.5 data-checked:border-transparent data-checked:bg-input/90 data-[size=default]:h-8 data-[size=default]:w-15">
+            className="p-0.5 data-checked:border-transparent data-checked:bg-input/90 data-[size=default]:h-8 data-[size=default]:w-15">
             <SwitchThumb
                 className={cn(
                     SWITCH_MOTION,

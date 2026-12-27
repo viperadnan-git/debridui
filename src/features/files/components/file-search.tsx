@@ -3,6 +3,7 @@
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { useEffect, useState } from "react";
+import { ShortcutKeys } from "@/components/shortcut-keys";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 
 // A new search starts at page 1
@@ -31,22 +32,29 @@ export function FileSearch() {
     return (
         <InputGroup className="flex-1">
             <InputGroupInput
+                data-page-search
                 aria-label="Search files…"
                 placeholder="Search files…"
                 value={value}
                 onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && search(value)}
+                onKeyDown={(e) => {
+                    if (e.key === "Enter") search(value);
+                    // Back to the page, where J and K go through the files
+                    else if (e.key === "Escape") e.currentTarget.blur();
+                }}
             />
             <InputGroupAddon>
                 <MagnifyingGlassIcon weight="bold" />
             </InputGroupAddon>
-            {value && (
-                <InputGroupAddon align="inline-end">
+            <InputGroupAddon align="inline-end">
+                {value ? (
                     <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={() => search("")}>
                         <XIcon weight="bold" />
                     </InputGroupButton>
-                </InputGroupAddon>
-            )}
+                ) : (
+                    <ShortcutKeys keys={["/"]} />
+                )}
+            </InputGroupAddon>
         </InputGroup>
     );
 }

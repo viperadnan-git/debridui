@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const SCROLL_ARROW =
-    "absolute inset-y-0 z-10 my-auto rounded-full border-foreground/15 opacity-0 transition-opacity duration-300 group-hover/scroll:opacity-100 focus-visible:opacity-100 disabled:hidden max-lg:hidden pointer-coarse:hidden";
+    "absolute inset-y-0 z-10 my-auto rounded-full border-foreground/15 opacity-0 transition-opacity duration-300 group-hover/scroll:opacity-100 disabled:hidden max-lg:hidden pointer-coarse:hidden";
 
 /** Addon catalogs list 100 titles; building them all at once stalls scrolling */
 const BATCH = 20;
@@ -42,6 +42,7 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
             onPointerEnter={update}>
             <section
                 ref={ref}
+                data-arrow-nav
                 onScroll={update}
                 className="flex overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-none"
                 {...props}>
@@ -50,6 +51,8 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
             <Button
                 variant="secondary"
                 size="icon"
+                // Focus scrolls the row by itself
+                tabIndex={-1}
                 aria-label="Scroll back"
                 disabled={!canScroll.left}
                 onClick={() => scroll(-1)}
@@ -59,6 +62,8 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
             <Button
                 variant="secondary"
                 size="icon"
+                // Focus scrolls the row by itself
+                tabIndex={-1}
                 aria-label="Scroll forward"
                 disabled={!canScroll.right}
                 onClick={() => scroll(1)}
