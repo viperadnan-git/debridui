@@ -623,14 +623,18 @@ export default class TorBoxClient extends BaseClient {
     private mapToDebridFile(torrent: TorBoxTorrent): DebridFile {
         const status: DebridFileStatus = this.mapTorrentStatus(torrent);
 
-        // `name` is the full path; short_name is only the basename
+        // `name` is the full path, always inside a folder for the torrent itself, so drop that folder.
+        // It can differ from the torrent name. short_name is only the basename.
         const files: DebridNode[] | undefined = torrent.files
             ? buildTree(
-                  torrent.files.map((file) => ({
-                      path: file.name || file.short_name || "",
-                      id: `${torrent.id}:${file.id}`,
-                      size: file.size,
-                  }))
+                  torrent.files.map((file) => {
+                      const path = file.name || file.short_name || "";
+                      return {
+                          path: path.slice(path.indexOf("/") + 1),
+                          id: `${torrent.id}:${file.id}`,
+                          size: file.size,
+                      };
+                  })
               )
             : undefined;
 

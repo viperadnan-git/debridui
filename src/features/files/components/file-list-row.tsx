@@ -31,7 +31,7 @@ export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileLi
                 className="[content-visibility:auto] [contain-intrinsic-size:auto_38px]"
             />
             {isExpanded && (
-                <CollapsibleContent className="border-b border-hairline bg-background transition-opacity duration-200 data-starting-style:opacity-0">
+                <CollapsibleContent className="border-b border-hairline bg-background">
                     <ExpandedRow file={file} />
                 </CollapsibleContent>
             )}

@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
@@ -10,16 +9,7 @@ import type { DebridFile, DebridNode } from "@/lib/debrid/types";
 import { debridRetry } from "@/lib/query-client";
 import { getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
 import { useSettingsStore } from "@/stores/settings";
-
-// Dynamic import for FileTree to reduce initial bundle size (~403 lines)
-const FileTree = dynamic(() => import("./file-tree").then((m) => ({ default: m.FileTree })), {
-    loading: () => (
-        <div className="flex items-center justify-center py-4 px-3">
-            <Spinner className="text-muted-foreground" />
-        </div>
-    ),
-    ssr: false,
-});
+import { FileTree } from "./file-tree";
 
 interface ExpandedRowProps {
     file: DebridFile;
