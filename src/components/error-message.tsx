@@ -2,11 +2,10 @@
 
 import { CaretDownIcon, CopyIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { cn } from "@/lib/utils";
+import { cn, copyToClipboard } from "@/lib/utils";
 
 const SHELF_POSTER = "relative aspect-2/3 w-24 shrink-0 overflow-hidden rounded-lg sm:w-32";
 const SHELF_DIGIT =
@@ -26,11 +25,7 @@ export function ErrorMessage({ tone, title, description, error, actions }: Error
     const { message, digest } = Object(error);
     const details = [message, digest && `Reference: ${digest}`].filter(Boolean).join("\n");
 
-    const copyDetails = () =>
-        navigator.clipboard.writeText(details).then(
-            () => toast.success("Error details copied"),
-            () => toast.error("Couldn’t copy. Select the text instead.")
-        );
+    const copyDetails = () => copyToClipboard(details, { success: "Error details copied" });
 
     return (
         <div className="flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-6 py-6 text-center">

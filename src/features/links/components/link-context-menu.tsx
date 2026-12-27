@@ -19,6 +19,7 @@ import {
     ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { useLinkActions } from "@/features/links/hooks/use-link-actions";
+import { canRetry, isReady } from "@/features/links/utils/link";
 import { useListContextMenu } from "@/hooks/use-list-context-menu";
 import type { WebDownload } from "@/lib/debrid/types";
 
@@ -42,14 +43,14 @@ export function LinkContextMenu({ downloads, children }: { downloads: WebDownloa
 function LinkMenuItems({ download }: { download: WebDownload }) {
     const { actions, supportsAirlock, canPreview, usesExternalPlayer } = useLinkActions();
 
-    const isReady = download.status === "completed" || download.status === "cached";
-    const canAirlock = isReady && supportsAirlock;
-    const canRetry = download.status === "failed" && !!download.originalLink;
+    const ready = isReady(download);
+    const canAirlock = ready && supportsAirlock;
+    const retryable = canRetry(download);
     const external = usesExternalPlayer(download);
 
     return (
         <>
-            {isReady && (
+            {ready && (
                 <>
                     {canPreview(download) && (
                         <ContextMenuItem onClick={() => actions.preview(download)}>
@@ -74,14 +75,14 @@ function LinkMenuItems({ download }: { download: WebDownload }) {
                     Copy original link
                 </ContextMenuItem>
             )}
-            {(canAirlock || canRetry) && <ContextMenuSeparator />}
+            {(canAirlock || retryable) && <ContextMenuSeparator />}
             {canAirlock && (
                 <ContextMenuItem onClick={() => actions.airlock(download)}>
                     {download.airlocked ? <LockOpenIcon /> : <LockIcon />}
                     {download.airlocked ? "Remove from Airlock" : "Add to Airlock"}
                 </ContextMenuItem>
             )}
-            {canRetry && (
+            {retryable && (
                 <ContextMenuItem onClick={() => actions.retry(download)}>
                     <ArrowClockwiseIcon weight="bold" />
                     Retry

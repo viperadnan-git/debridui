@@ -1,5 +1,13 @@
-import { afterEach, expect, test } from "bun:test";
-import { calculateAge, formatLocalizedDate, formatSessionIp, formatShortRelativeTime, formatYear } from "./index";
+import { afterEach, expect, spyOn, test } from "bun:test";
+import { toast } from "sonner";
+import {
+    calculateAge,
+    copyToClipboard,
+    formatLocalizedDate,
+    formatSessionIp,
+    formatShortRelativeTime,
+    formatYear,
+} from "./index";
 
 const zone = process.env.TZ;
 afterEach(() => {
@@ -36,4 +44,11 @@ test("a short relative time tells minutes from months", () => {
         "3mo ago",
         "2y ago",
     ]);
+});
+
+test("copying without clipboard access shows our message, not the browser's", async () => {
+    const error = spyOn(toast, "error");
+    await copyToClipboard("text", { success: "Copied" });
+    expect(error.mock.calls).toEqual([["Couldn’t copy to clipboard"]]);
+    error.mockRestore();
 });

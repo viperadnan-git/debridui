@@ -25,7 +25,7 @@ import { useCacheCheck } from "@/features/files/hooks/use-cache-check";
 import { invalidateTorrentQueries } from "@/features/files/hooks/use-file-actions";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CacheCheckResult, OperationResult } from "@/lib/debrid/types";
-import { cn, formatAccountType, formatSize, getTextFromClipboard } from "@/lib/utils";
+import { cn, copyToClipboard, formatAccountType, formatSize, getTextFromClipboard } from "@/lib/utils";
 import { toastFailures } from "@/lib/utils/error-handling";
 import { toInfoHash, torrentFileInfoHash } from "@/lib/utils/infohash";
 import { buildAddPayload } from "@/lib/utils/torrent-payload";
@@ -417,12 +417,7 @@ const CacheRow = memo(function CacheRow({
                         size="xs"
                         title={row.hash}
                         aria-label={`Copy the hash of ${name}`}
-                        onClick={() =>
-                            navigator.clipboard.writeText(row.hash).then(
-                                () => toast.success("Hash copied"),
-                                () => toast.error("Couldn’t copy the hash")
-                            )
-                        }
+                        onClick={() => copyToClipboard(row.hash, { success: "Hash copied" })}
                         className="z-1 -ml-2 font-normal text-muted-foreground">
                         <CopyIcon />
                         {row.hash.slice(0, 8)}

@@ -11,6 +11,8 @@ import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
 import { forgetAddedFile } from "@/stores/added-sources";
 import { askToConfirm } from "@/stores/confirm";
 
+const countFiles = (n: number) => `${n} file${n === 1 ? "" : "s"}`;
+
 export function invalidateTorrentQueries(accountId: string) {
     for (const key of ["getTorrentList", "findTorrents", "findTorrentById"]) {
         queryClient.invalidateQueries({ queryKey: [accountId, key] });
@@ -44,18 +46,10 @@ export function useFileLinkActions(targets: [DebridFile, FileSelection][], optio
     const { client, currentAccount } = useAuthGuaranteed();
     const fetchLinks = () => fetchDownloadLinks(targets, client, currentAccount.id);
 
-    const copyMutation = useToastMutation(
-        async () => {
-            const links = await fetchLinks();
-            await copyLinksToClipboard(links);
-            return links;
-        },
-        {
-            loading: "Loading links…",
-            success: (links) => `${links.length} link(s) copied to clipboard`,
-            error: "Failed to copy",
-        }
-    );
+    const copyMutation = useToastMutation(async () => copyLinksToClipboard(await fetchLinks()), {
+        loading: "Loading links…",
+        error: "Failed to get links",
+    });
 
     const downloadMutation = useToastMutation(
         async () => {
@@ -65,7 +59,7 @@ export function useFileLinkActions(targets: [DebridFile, FileSelection][], optio
         },
         {
             loading: "Loading links…",
-            success: (links) => `Downloading ${links.length} file(s)`,
+            success: (links) => `Downloading ${countFiles(links.length)}`,
             error: "Failed to download",
         }
     );
@@ -105,7 +99,7 @@ export function useFileMutationActions() {
         },
         {
             loading: "Deleting files…",
-            success: (deleted) => (deleted > 0 ? `Deleted ${deleted} file(s)` : ""),
+            success: (deleted) => (deleted > 0 ? `Deleted ${countFiles(deleted)}` : ""),
             error: "Failed to delete",
         }
     );
@@ -139,7 +133,7 @@ export function useFileMutationActions() {
             success: (result) =>
                 result.success === 0
                     ? ""
-                    : `${result.airlocked ? "Added" : "Removed"} ${result.success} file(s) ${result.airlocked ? "to" : "from"} Airlock`,
+                    : `${result.airlocked ? "Added" : "Removed"} ${countFiles(result.success)} ${result.airlocked ? "to" : "from"} Airlock`,
             error: "Failed to update Airlock",
         }
     );
@@ -157,7 +151,7 @@ export function useFileMutationActions() {
         },
         {
             loading: "Retrying files…",
-            success: ({ success }) => (success > 0 ? `Retrying ${success} file(s)` : ""),
+            success: ({ success }) => (success > 0 ? `Retrying ${countFiles(success)}` : ""),
             error: "Failed to retry",
         }
     );

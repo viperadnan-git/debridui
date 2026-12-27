@@ -432,7 +432,7 @@ export default class DebridLinkClient extends BaseClient {
                 originalLink: link.url ?? link.link ?? "",
                 downloadLink: link.downloadUrl ?? link.downloadLink,
                 size: link.size,
-                status: link.expired ? ("failed" as const) : ("completed" as const),
+                status: link.expired ? ("expired" as const) : ("completed" as const),
                 createdAt: new Date((link.created ?? link.time ?? 0) * 1000),
                 host: link.host,
             })),

@@ -140,7 +140,7 @@ export type WebDownload = {
     airlocked?: boolean;
 };
 
-export type WebDownloadStatus = "pending" | "processing" | "completed" | "failed" | "cached";
+export type WebDownloadStatus = "pending" | "processing" | "completed" | "failed" | "cached" | "expired";
 
 export type WebDownloadAddResult = {
     link: string;

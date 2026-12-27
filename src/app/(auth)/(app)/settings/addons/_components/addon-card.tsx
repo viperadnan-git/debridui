@@ -10,7 +10,6 @@ import {
     TrashIcon,
 } from "@phosphor-icons/react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SkeletonText } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -27,7 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { useAddon, useRemoveAddon, useToggleAddon } from "@/features/addons/hooks/use-addons";
 import { type Addon, type AddonManifest, hasCatalogs, hasStreams } from "@/lib/addons/types";
-import { cn } from "@/lib/utils";
+import { cn, copyToClipboard } from "@/lib/utils";
 
 interface AddonCardProps {
     addon: Addon;
@@ -86,15 +85,6 @@ export function AddonCard({ addon, index, canReorder }: AddonCardProps) {
     const [failedLogo, setFailedLogo] = useState<string>();
     const logo = manifest?.logo !== failedLogo && manifest?.logo;
     const switchId = `addon-${addon.id}`;
-
-    const copyLink = async () => {
-        try {
-            await navigator.clipboard.writeText(addon.url);
-            toast.success("Addon link copied");
-        } catch {
-            toast.error("Could not copy the link");
-        }
-    };
 
     return (
         <>
@@ -206,7 +196,8 @@ export function AddonCard({ addon, index, canReorder }: AddonCardProps) {
                                         }
                                     />
                                 )}
-                                <DropdownMenuItem onClick={copyLink}>
+                                <DropdownMenuItem
+                                    onClick={() => copyToClipboard(addon.url, { success: "Addon link copied" })}>
                                     <CopyIcon />
                                     Copy link
                                 </DropdownMenuItem>

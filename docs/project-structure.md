@@ -11,7 +11,7 @@ Based on:
 
 ## Top level
 
-Application code lives in `src/` ([Next.js `src` folder](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder)). Unit tests live next to the code they test (`index.test.ts` beside `index.ts`). Config files, `public/`, `docs/` and `drizzle/` (migrations) stay at the repo root. The `@/*` alias maps to `src/*`.
+Application code lives in `src/` ([Next.js `src` folder](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder)). Unit tests live next to the code they test (`index.test.ts` beside `index.ts`). Next.js's `instrumentation.ts` sits directly in `src/`. Config files, `proxy.worker.js` (the CORS proxy, deployed separately), `public/`, `docs/` and `drizzle/` (migrations) stay at the repo root. The `@/*` alias maps to `src/*`.
 
 | Folder           | Holds                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------ |
@@ -72,8 +72,8 @@ Code flows one way: shared (`components`, `hooks`, `lib`, `stores`, `types`) →
 | Server actions  | camelCase verbs         | `addUserAccount`                      |
 | Private folders | `_` prefix              | `_components`                         |
 
-One component per file when it is exported; small private helpers can share the file with their only consumer. A component file exports only components, hooks and types: put shared constants and functions in a `.ts` file, or [Fast Refresh](https://nextjs.org/docs/architecture/fast-refresh) reloads the page and loses its state. Merge thin wrappers that are only used together.
+One component per file when it is exported; small private helpers can share the file with their only consumer. A component file exports only components, hooks and types: put shared constants and functions in a `.ts` file, as in `hero-frame.ts`, or [Fast Refresh](https://nextjs.org/docs/architecture/fast-refresh) reloads the page and loses its state. Merge thin wrappers that are only used together.
 
 ## Config that depends on paths
 
-Update these when moving folders: `tsconfig.json` (`paths`), `components.json` (shadcn aliases and CSS path), `drizzle.config.ts` (schema paths), `biome.json` (ignored files).
+Update these when moving folders: `tsconfig.json` (`paths`), `components.json` (shadcn aliases and CSS path), `drizzle.config.ts` (schema and migration paths), `biome.json` (ignored files, and the `src/components/ui/` lint overrides).

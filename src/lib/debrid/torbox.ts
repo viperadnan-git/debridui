@@ -110,6 +110,7 @@ interface TorBoxWebDownload {
     download_url: string;
     original_url: string;
     auth_id: string;
+    files?: TorBoxFile[];
     error?: string;
     airlocked?: boolean;
 }
@@ -584,15 +585,14 @@ export default class TorBoxClient extends BaseClient {
     }
 
     private mapToWebDownload(dl: TorBoxWebDownload): WebDownload {
-        const isReady = dl.download_finished && dl.download_present;
-        const downloadLink = isReady ? this.buildDownloadUrl("webdl", dl.id, 0) : undefined;
-        const status = this.mapWebDownloadStatus(dl.download_state, dl.download_finished);
+        const status = this.mapWebDownloadStatus(dl);
 
         return {
             id: dl.id.toString(),
-            name: dl.name,
+            // The download's own name can lack the extension, which decides if it can be played
+            name: (dl.files?.length === 1 && dl.files[0].short_name) || dl.name,
             originalLink: dl.original_url,
-            downloadLink,
+            downloadLink: status === "completed" ? this.buildDownloadUrl("webdl", dl.id, 0) : undefined,
             size: dl.size || undefined,
             status,
             progress: dl.progress * 100,
@@ -610,13 +610,17 @@ export default class TorBoxClient extends BaseClient {
         };
     }
 
-    private mapWebDownloadStatus(state: string, finished: boolean): WebDownloadStatus {
-        if (finished) return "completed";
-        const stateLower = state.toLowerCase();
-        if (stateLower === "downloading" || stateLower === "metadl") return "processing";
-        if (stateLower === "cached" || stateLower === "completed") return "completed";
-        if (stateLower.startsWith("error") || stateLower.startsWith("failed")) return "failed";
-        if (stateLower === "pending" || stateLower === "queued") return "pending";
+    private mapWebDownloadStatus({
+        download_state,
+        download_finished,
+        download_present,
+    }: TorBoxWebDownload): WebDownloadStatus {
+        // Finished items stay in the list after TorBox removes the file, and only a present file has a link
+        if (download_finished && download_present) return "completed";
+        const state = download_state.toLowerCase();
+        if (state === "expired") return "expired";
+        if (/^(error|failed|reported missing)/.test(state)) return "failed";
+        if (state === "pending" || state === "queued") return "pending";
         return "processing";
     }
 

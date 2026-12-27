@@ -130,10 +130,21 @@ export const downloadLinks = (downloads: Pick<DebridLinkInfo, "link" | "name">[]
     }, 1000);
 };
 
-export const copyLinksToClipboard = async (links: DebridLinkInfo[]) => {
-    const text = links.map((link) => link.link).join("\n");
-    await navigator.clipboard.writeText(text);
+/** Toasts the result and never throws */
+export const copyToClipboard = async (text: string, { success }: { success: string }) => {
+    try {
+        // Browsers leave `navigator.clipboard` undefined outside HTTPS and localhost
+        await navigator.clipboard.writeText(text);
+        toast.success(success);
+    } catch {
+        toast.error("Couldn’t copy to clipboard");
+    }
 };
+
+export const copyLinksToClipboard = (links: Pick<DebridLinkInfo, "link">[]) =>
+    copyToClipboard(links.map(({ link }) => link).join("\n"), {
+        success: links.length === 1 ? "Link copied" : `${links.length} links copied`,
+    });
 
 export const getFileType = (name: string): FileType => {
     const extension = name.split(".").pop();

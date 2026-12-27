@@ -173,8 +173,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
                     }
                     return result.downloadLink;
                 }
-                // Fallback - shouldn't reach here for ready downloads
-                throw new Error("Download link not available");
+                throw new Error("Couldn’t get the link. Refresh the list and try again.");
             },
             refetch: listQuery.refetch,
         }),

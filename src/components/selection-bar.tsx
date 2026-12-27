@@ -193,7 +193,7 @@ function SelectionBarActions({
             {retry && (
                 <SelectionBarAction
                     text="Retry"
-                    label="Retry failed"
+                    label="Retry"
                     shortcut="R"
                     icon={<ArrowCounterClockwiseIcon weight="bold" />}
                     {...retry}

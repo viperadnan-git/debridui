@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { SelectionBar } from "@/components/selection-bar";
 import { confirmRemove } from "@/features/links/hooks/use-link-actions";
+import { canRetry, isReady } from "@/features/links/utils/link";
 import type { WebDownload } from "@/lib/debrid/types";
 import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
 import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
@@ -27,8 +28,8 @@ export function LinkSelectionBar({
     const { deleteDownload, getDownloadLink, retryDownload, setAirlocked } = useLinks();
     const [loading, setLoading] = useState<"copy" | "download" | "retry" | "airlock" | "delete" | null>(null);
 
-    const readyDownloads = selectedDownloads.filter((d) => d.status === "completed" || d.status === "cached");
-    const failedDownloads = selectedDownloads.filter((d) => d.status === "failed" && d.originalLink);
+    const readyDownloads = selectedDownloads.filter(isReady);
+    const retryDownloads = selectedDownloads.filter(canRetry);
     // Airlock needs a cached item; direction follows the selection, unlocking only when all are airlocked
     const airlockTargets = setAirlocked ? readyDownloads : [];
     const isUnairlocking = airlockTargets.length > 0 && airlockTargets.every((d) => d.airlocked);
@@ -60,7 +61,6 @@ export function LinkSelectionBar({
         const links = await resolveLinks();
         if (links.length === 0) return;
         await copyLinksToClipboard(links);
-        toast.success(`Copied ${links.length} link${links.length !== 1 ? "s" : ""} to clipboard`);
     });
 
     const handleDownload = withLoading("download", async () => {
@@ -74,7 +74,7 @@ export function LinkSelectionBar({
     const handleRetry = withLoading("retry", async () => {
         const retried: string[] = [];
         const failures: string[] = [];
-        for (const d of failedDownloads) {
+        for (const d of retryDownloads) {
             try {
                 await retryDownload(d);
                 retried.push(d.id);
@@ -136,7 +136,7 @@ export function LinkSelectionBar({
             actions={{
                 copy: readyDownloads.length > 0 ? action("copy", handleCopy) : undefined,
                 download: readyDownloads.length > 0 ? action("download", handleDownload) : undefined,
-                retry: failedDownloads.length > 0 ? action("retry", handleRetry) : undefined,
+                retry: retryDownloads.length > 0 ? action("retry", handleRetry) : undefined,
                 airlock:
                     airlockTargets.length > 0
                         ? { ...action("airlock", handleAirlock), unlock: isUnairlocking }

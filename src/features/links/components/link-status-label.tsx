@@ -4,6 +4,7 @@ import {
     DownloadSimpleIcon,
     LightningIcon,
     WarningOctagonIcon,
+    XCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import { memo, type ReactNode } from "react";
 import type { WebDownloadStatus } from "@/lib/debrid/types";
@@ -19,6 +20,7 @@ const statusConfig: Record<WebDownloadStatus, { icon: ReactNode; label: string; 
     completed: { icon: <CheckCircleIcon weight="fill" />, label: "Ready", text: "text-green-800 dark:text-green-400" },
     cached: { icon: <LightningIcon weight="fill" />, label: "Cached", text: "text-emerald-800 dark:text-emerald-400" },
     failed: { icon: <WarningOctagonIcon weight="fill" />, label: "Failed", text: "text-red-700 dark:text-red-400" },
+    expired: { icon: <XCircleIcon weight="fill" />, label: "Expired", text: "text-gray-600 dark:text-gray-400" },
 };
 
 export const LinkStatusLabel = memo(function LinkStatusLabel({ status }: { status: WebDownloadStatus }) {

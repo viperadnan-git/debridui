@@ -74,10 +74,7 @@ const FileActionButton = memo(function FileActionButton({
         } else if (action === "download") {
             downloadLinks([link]);
         } else {
-            return copyLinksToClipboard([link]).then(
-                () => toast.success("Link copied to clipboard"),
-                () => toast.error("Couldn’t copy the link. Try again.")
-            );
+            return copyLinksToClipboard([link]);
         }
     };
 

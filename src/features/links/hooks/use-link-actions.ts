@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { toast } from "sonner";
 import { useLinks } from "@/features/links/components/links-provider";
 import { usePreviewStore } from "@/features/preview/stores/preview";
@@ -7,7 +8,7 @@ import { canPreviewFile } from "@/features/preview/utils/previewable";
 import type { WebDownload } from "@/lib/debrid/types";
 import { openInPlayer } from "@/lib/media/player";
 import { MediaPlayer } from "@/lib/schemas";
-import { downloadLinks, getFileType } from "@/lib/utils";
+import { copyLinksToClipboard, copyToClipboard, downloadLinks, getFileType } from "@/lib/utils";
 import { askToConfirm } from "@/stores/confirm";
 import { useSettingsStore } from "@/stores/settings";
 import { FileType } from "@/types";
@@ -47,15 +48,8 @@ export function useLinkActions() {
                 else openSinglePreview({ url, title: d.name, fileType: getFileType(d.name) });
             }, "Failed to get link"),
         copy: (d) =>
-            guard(async () => {
-                await navigator.clipboard.writeText(await getDownloadLink(d));
-                toast.success("Link copied to clipboard");
-            }, "Failed to get link"),
-        copyOriginal: (d) =>
-            guard(async () => {
-                await navigator.clipboard.writeText(d.originalLink);
-                toast.success("Original link copied");
-            }, "Failed to copy link"),
+            guard(async () => copyLinksToClipboard([{ link: await getDownloadLink(d) }]), "Failed to get link"),
+        copyOriginal: (d) => copyToClipboard(d.originalLink, { success: "Original link copied" }),
         download: (d) =>
             guard(async () => downloadLinks([{ link: await getDownloadLink(d), name: d.name }]), "Failed to get link"),
         airlock: (d) =>
@@ -82,4 +76,18 @@ export function useLinkActions() {
         canPreview: (d: WebDownload) => canPreviewFile(getFileType(d.name)),
         usesExternalPlayer,
     };
+}
+
+/** Runs the actions of one download and says which is in progress */
+export function useRunLinkAction(download: WebDownload) {
+    const { actions } = useLinkActions();
+    const [busy, setBusy] = useState<LinkAction | null>(null);
+
+    const run = (action: LinkAction) => async () => {
+        setBusy(action);
+        await actions[action](download);
+        setBusy(null);
+    };
+
+    return { busy, run };
 }

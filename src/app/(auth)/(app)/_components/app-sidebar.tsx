@@ -31,6 +31,7 @@ import {
 import { PremiumMark } from "@/features/accounts/components/premium-mark";
 import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
+import { haptic } from "@/lib/haptics";
 import type { AccountType } from "@/lib/schemas";
 import { cn, formatAccountType, getInitials } from "@/lib/utils";
 import { isTabActive, TABS } from "./tabs";
@@ -159,7 +160,12 @@ function AccountMenu() {
                 <DropdownMenuContent side="right" align="end" sideOffset={8} className="min-w-56">
                     <DropdownMenuGroup>
                         <DropdownMenuLabel>Debrid</DropdownMenuLabel>
-                        <DropdownMenuRadioGroup value={currentAccount.id} onValueChange={switchAccount}>
+                        <DropdownMenuRadioGroup
+                            value={currentAccount.id}
+                            onValueChange={(id) => {
+                                if (id !== currentAccount.id) haptic("tick");
+                                switchAccount(id);
+                            }}>
                             {userAccounts.map((account) => (
                                 <DropdownMenuRadioItem
                                     closeOnClick

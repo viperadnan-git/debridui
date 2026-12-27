@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
@@ -34,17 +35,26 @@ export function SettingsPage({
 /** For sections whose items are cards of their own; `SettingsSection` includes it */
 export function SettingsHeading({
     title,
+    count,
     description,
     action,
 }: {
     title: string;
+    count?: number;
     description?: ReactNode;
     action?: ReactNode;
 }) {
     return (
         <div className="flex min-h-8 items-end justify-between gap-4">
             <div className="space-y-1">
-                <h2 className="font-semibold">{title}</h2>
+                <div className="flex items-center gap-2">
+                    <h2 className="font-semibold">{title}</h2>
+                    {!!count && (
+                        <Badge variant="secondary" className="tabular-nums">
+                            {count}
+                        </Badge>
+                    )}
+                </div>
                 {description && <p className="text-sm text-pretty text-muted-foreground">{description}</p>}
             </div>
             {action}

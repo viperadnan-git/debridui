@@ -1,28 +1,19 @@
 "use client";
 
-import {
-    ArrowClockwiseIcon,
-    CopyIcon,
-    DownloadSimpleIcon,
-    EyeIcon,
-    LockIcon,
-    LockOpenIcon,
-    PlayCircleIcon,
-    TrashIcon,
-} from "@phosphor-icons/react";
-import { memo, type ReactNode, useRef, useState } from "react";
+import { ArrowClockwiseIcon, CopyIcon, DownloadSimpleIcon, EyeIcon, PlayCircleIcon } from "@phosphor-icons/react";
+import { memo, type ReactNode, useState } from "react";
 import { SkeletonText } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Item } from "@/components/ui/item";
-import { Progress } from "@/components/ui/progress";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { type LinkAction, useLinkActions } from "@/features/links/hooks/use-link-actions";
+import { useLinkActions, useRunLinkAction } from "@/features/links/hooks/use-link-actions";
+import { canRetry, hostOf, isReady } from "@/features/links/utils/link";
 import { useTouchSelect } from "@/hooks/use-touch-select";
 import type { WebDownload } from "@/lib/debrid/types";
 import { cn, formatSize } from "@/lib/utils";
-import { animateHeight } from "@/lib/utils/animate-height";
+import { LinkDetails } from "./link-details";
 import { LinkStatusLabel } from "./link-status-label";
 
 interface LinkRowProps {
@@ -31,21 +22,16 @@ interface LinkRowProps {
     onToggleSelect: (id: string) => void;
 }
 
-const LINK_ROW = "items-start hover:bg-fill data-menu-open:bg-fill has-focus-visible:bg-fill";
-
-function hostOf(url: string) {
-    try {
-        return new URL(url).hostname.replace(/^www\./, "");
-    } catch {
-        return undefined;
-    }
-}
+// The measures of a row on Files
+const LINK_ROW = "flex items-center gap-2.5 border-b border-hairline px-3 py-1.5 md:py-2";
+// Phones put the actions beside the details, so the name gets the full width; md+ centers them on the row
+const LINK_GRID = "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5";
+const LINK_ACTIONS = "col-start-2 row-start-2 flex items-center md:row-span-2 md:row-start-1";
 
 function IconAction({
     icon,
     label,
     busy,
-    className,
     ...props
 }: { icon: ReactNode; label: string; busy: boolean } & React.ComponentProps<typeof Button>) {
     return (
@@ -54,42 +40,39 @@ function IconAction({
             size="icon"
             title={label}
             aria-label={label}
-            className={cn("size-8 text-muted-foreground hover:text-foreground", className)}
+            className="text-muted-foreground hover:text-foreground md:size-8"
             {...props}>
             {busy ? <Spinner /> : icon}
         </Button>
     );
 }
 
+const Dot = () => <span className="text-muted-foreground/60">·</span>;
+
 function LinkMeta({ download, showProgress }: { download: WebDownload; showProgress: boolean }) {
-    const { actions } = useLinkActions();
     const host = download.host ?? hostOf(download.originalLink);
 
     return (
-        <div className="col-start-1 flex items-center gap-1.5 min-w-0 text-xs text-muted-foreground">
+        <div className="flex h-7 min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground tabular-nums md:h-4">
             <LinkStatusLabel status={download.status} />
             {showProgress && (
                 <>
-                    <span className="text-muted-foreground/60">·</span>
-                    <span className="tabular-nums text-foreground/70">{Math.round(download.progress!)}%</span>
+                    <Dot />
+                    <span className="text-foreground/70">{Math.round(download.progress!)}%</span>
                 </>
             )}
-            {download.size ? (
+            {!!download.size && (
                 <>
-                    <span className="text-muted-foreground/60">·</span>
-                    <span className="tabular-nums shrink-0">{formatSize(download.size)}</span>
+                    <Dot />
+                    <span className="shrink-0">{formatSize(download.size)}</span>
                 </>
-            ) : null}
-            {host && (
+            )}
+            {(download.error || host) && (
                 <>
-                    <span className="text-muted-foreground/60">·</span>
-                    <Button
-                        variant="link"
-                        onClick={() => actions.copyOriginal(download)}
-                        title={download.originalLink}
-                        className="h-auto min-w-0 shrink rounded-sm p-0 text-xs font-normal text-muted-foreground hover:text-foreground">
-                        <span className="truncate">{host}</span>
-                    </Button>
+                    <Dot />
+                    <span className={cn("truncate", download.error && "text-destructive")}>
+                        {download.error || host}
+                    </span>
                 </>
             )}
         </div>
@@ -97,39 +80,29 @@ function LinkMeta({ download, showProgress }: { download: WebDownload; showProgr
 }
 
 function LinkRowActions({ download }: { download: WebDownload }) {
-    const [busy, setBusy] = useState<LinkAction | null>(null);
-    const { actions, supportsAirlock, canPreview, usesExternalPlayer } = useLinkActions();
-
-    const isReady = download.status === "completed" || download.status === "cached";
+    const { canPreview, usesExternalPlayer } = useLinkActions();
+    const { busy, run } = useRunLinkAction(download);
     const external = usesExternalPlayer(download);
-    const isFetchingLink = busy === "copy" || busy === "download" || busy === "preview";
-
-    const run = (action: LinkAction) => async () => {
-        setBusy(action);
-        await actions[action](download);
-        setBusy(null);
-    };
 
     return (
-        <div className="row-start-2 col-start-2 sm:row-start-1 sm:row-span-2 flex items-center gap-0.5 -my-1 -mr-1.5">
-            {download.status === "failed" && download.originalLink && (
+        <div data-actions className={cn(LINK_ACTIONS, "-my-1 -mr-1.5 md:-my-1.5 md:gap-0.5")}>
+            {canRetry(download) && (
                 <IconAction
                     icon={<ArrowClockwiseIcon weight="bold" />}
                     label="Retry"
                     busy={busy === "retry"}
-                    disabled={busy === "retry"}
+                    disabled={!!busy}
                     onClick={run("retry")}
                 />
             )}
-            {isReady && (
+            {isReady(download) && (
                 <>
                     {canPreview(download) && (
                         <IconAction
-                            data-row-open
                             icon={external ? <PlayCircleIcon /> : <EyeIcon />}
                             label={external ? "Play" : "Preview"}
                             busy={busy === "preview"}
-                            disabled={isFetchingLink}
+                            disabled={!!busy}
                             onClick={run("preview")}
                         />
                     )}
@@ -137,114 +110,90 @@ function LinkRowActions({ download }: { download: WebDownload }) {
                         icon={<CopyIcon />}
                         label="Copy link"
                         busy={busy === "copy"}
-                        disabled={isFetchingLink}
+                        disabled={!!busy}
                         onClick={run("copy")}
                     />
                     <IconAction
                         icon={<DownloadSimpleIcon weight="bold" />}
                         label="Download"
                         busy={busy === "download"}
-                        disabled={isFetchingLink}
+                        disabled={!!busy}
                         onClick={run("download")}
                     />
-                    {supportsAirlock && (
-                        <IconAction
-                            icon={download.airlocked ? <LockIcon /> : <LockOpenIcon />}
-                            label={download.airlocked ? "Remove from Airlock" : "Add to Airlock"}
-                            busy={busy === "airlock"}
-                            disabled={busy === "airlock"}
-                            onClick={run("airlock")}
-                            className={cn(download.airlocked && "text-foreground")}
-                        />
-                    )}
                 </>
             )}
-            <IconAction
-                icon={<TrashIcon />}
-                label="Remove"
-                busy={busy === "delete"}
-                onClick={run("delete")}
-                className="hover:text-destructive"
-            />
         </div>
     );
 }
 
+/** As on Files: the row never changes, and a click on it opens one panel below */
 export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSelect }: LinkRowProps) {
+    const [isOpen, setIsOpen] = useState(false);
     const touchSelect = useTouchSelect(() => onToggleSelect(download.id));
-    const [errorExpanded, setErrorExpanded] = useState(false);
-    const errorRef = useRef<HTMLSpanElement>(null);
-
     const showProgress = download.status === "processing" && download.progress !== undefined;
 
     return (
-        <Item
-            variant="row"
-            size="xs"
-            data-download-id={download.id}
-            data-row={0}
-            className={cn(LINK_ROW, "max-md:select-none", isSelected && "mobile-touch:bg-brand/10")}
-            {...touchSelect}>
-            <div className="mt-0.5 shrink-0 mobile-touch:not-focus-within:sr-only">
-                <Checkbox
-                    checked={isSelected}
-                    variant="brand"
-                    onCheckedChange={() => onToggleSelect(download.id)}
-                    aria-label={`Select ${download.name}`}
-                />
-            </div>
-
-            {/* Mobile: name spans full width, actions share the meta row. sm+: actions span name + meta rows */}
-            <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                <p
-                    className="col-span-2 sm:col-span-1 text-sm font-medium leading-snug line-clamp-2 wrap-break-word"
-                    title={download.name}>
-                    {download.name}
-                </p>
-
-                <LinkMeta download={download} showProgress={showProgress} />
-                <LinkRowActions download={download} />
-
-                {download.error && (
-                    <Button
-                        variant="link"
-                        onClick={() => animateHeight(errorRef.current, () => setErrorExpanded(!errorExpanded))}
-                        aria-expanded={errorExpanded}
-                        className="col-span-2 h-auto min-w-0 justify-start rounded-sm p-0 text-left text-xs font-normal whitespace-normal text-destructive sm:col-span-1">
-                        <span
-                            ref={errorRef}
-                            className={cn("overflow-hidden wrap-anywhere", !errorExpanded && "line-clamp-1")}>
-                            {download.error}
-                        </span>
-                    </Button>
+        // The trigger's click reaches the row, which toggles
+        <Collapsible open={isOpen}>
+            {/* biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the name is the keyboard target */}
+            <div
+                data-download-id={download.id}
+                data-row={0}
+                className={cn(
+                    LINK_ROW,
+                    "relative isolate cursor-pointer transition-colors duration-200 hover:bg-fill data-menu-open:bg-fill has-focus-visible:bg-fill max-md:select-none",
+                    isSelected && "mobile-touch:bg-brand/10"
                 )}
-
+                onClick={(e) => {
+                    // A disabled button lets its click through, so the whole group counts
+                    if (!(e.target as Element).closest("[data-actions], [data-select]")) setIsOpen(!isOpen);
+                }}
+                {...touchSelect}>
                 {showProgress && (
-                    <Progress
-                        value={download.progress ?? null}
-                        aria-label={`Progress of ${download.name}`}
-                        className="col-span-2 mt-1 sm:col-span-1"
+                    <div
+                        aria-hidden
+                        className="absolute inset-y-0 left-0 -z-10 bg-blue-500/15 transition-[width] duration-500 ease-out"
+                        style={{ width: `${download.progress}%` }}
                     />
                 )}
+                <div data-select className="shrink-0 mobile-touch:not-focus-within:sr-only">
+                    <Checkbox
+                        checked={isSelected}
+                        variant="brand"
+                        onCheckedChange={() => onToggleSelect(download.id)}
+                        aria-label={`Select ${download.name}`}
+                    />
+                </div>
+
+                <div className={LINK_GRID}>
+                    <CollapsibleTrigger
+                        data-row-open
+                        title={download.name}
+                        className="col-span-2 truncate text-start text-sm/5 font-medium md:col-span-1">
+                        {download.name}
+                    </CollapsibleTrigger>
+                    <LinkMeta download={download} showProgress={showProgress} />
+                    <LinkRowActions download={download} />
+                </div>
             </div>
-        </Item>
+            <CollapsibleContent className="border-b border-hairline bg-background">
+                <LinkDetails download={download} />
+            </CollapsibleContent>
+        </Collapsible>
     );
 });
 
 export function LinkRowSkeleton() {
     return (
-        <Item variant="row" size="xs" className={LINK_ROW}>
-            <Skeleton className="size-4 rounded-[5px] mt-0.5 mobile-touch:hidden" />
-            <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                <div className="col-span-2 sm:col-span-1">
-                    {/* Most names take two lines on phones */}
-                    <SkeletonText lines={2} className="text-sm leading-snug sm:w-3/4 sm:*:last:hidden" />
-                </div>
-                <SkeletonText className="col-start-1 w-40 text-xs leading-4.5" />
-                <div className="row-start-2 col-start-2 sm:row-start-1 sm:row-span-2 flex h-8 items-center -my-1">
-                    <Skeleton className="h-5 w-28" />
+        <div className={LINK_ROW}>
+            <Skeleton className="size-4 shrink-0 rounded-[5px] mobile-touch:hidden" />
+            <div className={LINK_GRID}>
+                <SkeletonText className="col-span-2 w-2/3 text-sm/5 md:col-span-1" />
+                <SkeletonText className="w-40 text-xs max-md:leading-7" />
+                <div className={LINK_ACTIONS}>
+                    <Skeleton className="h-5 w-20" />
                 </div>
             </div>
-        </Item>
+        </div>
     );
 }
