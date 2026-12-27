@@ -17,7 +17,7 @@ import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
-import { getCallbackUrl } from "@/features/auth/utils/callback-url";
+import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
 import { authClient } from "@/lib/auth-client";
 import { DISABLE_EMAIL_SIGNUP, GOOGLE_CLIENT_ID } from "@/lib/constants";
 
@@ -74,7 +74,7 @@ export default function SignupForm() {
     function onSignedUp() {
         setIsRedirecting(true);
         toast.success("Account created successfully");
-        router.push(callbackUrl ? `/onboarding?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/onboarding");
+        router.push(withCallbackUrl("/onboarding", callbackUrl));
     }
 
     const isDisabled = form.formState.isSubmitting || isRedirecting;
@@ -92,11 +92,7 @@ export default function SignupForm() {
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
                         <GoogleSignInButton
-                            callbackURL={
-                                callbackUrl
-                                    ? `/onboarding?callbackUrl=${encodeURIComponent(callbackUrl)}`
-                                    : "/dashboard"
-                            }
+                            callbackURL={callbackUrl ? withCallbackUrl("/onboarding", callbackUrl) : "/dashboard"}
                             disabled={isDisabled}
                         />
 
@@ -164,7 +160,7 @@ export default function SignupForm() {
                         <div className="text-center text-sm text-muted-foreground">
                             Already have an account?{" "}
                             <Link
-                                href={callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login"}
+                                href={withCallbackUrl("/login", callbackUrl)}
                                 className="focus-ring rounded-sm text-foreground underline underline-offset-4">
                                 Sign in
                             </Link>

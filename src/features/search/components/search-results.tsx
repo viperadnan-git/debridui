@@ -11,7 +11,7 @@ import type { DebridFile } from "@/lib/debrid/types";
 import type { TraktSearchResult } from "@/lib/trakt";
 import { SearchFileItem } from "./search-file-item";
 import { SearchFilters } from "./search-filters";
-import { NothingFound, SearchFailed } from "./search-states";
+import { NothingFound, SearchFailed, SearchOffline } from "./search-states";
 import { SearchTitleItem } from "./search-title-item";
 import { TitleDetailsSkeleton } from "./title-details";
 
@@ -95,7 +95,15 @@ function TitleResults({ search, onSelect }: TitleResultsProps) {
 }
 
 export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSelect }: SearchResultsProps) {
-    const { linkedSource, fileResults: files = [], isFileError, isTraktError, isSettled, hasAnyResults } = search;
+    const {
+        linkedSource,
+        fileResults: files = [],
+        isFileError,
+        isTraktError,
+        isOffline,
+        isSettled,
+        hasAnyResults,
+    } = search;
     const { counts, shown, setFilter } = useShownResults(search);
     const hasFailed = isFileError || isTraktError;
 
@@ -139,7 +147,10 @@ export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSe
                 )}
             </CommandList>
 
-            {isSettled && !hasAnyResults && !hasFailed && <NothingFound query={query} />}
+            {isSettled &&
+                !hasAnyResults &&
+                !hasFailed &&
+                (isOffline ? <SearchOffline /> : <NothingFound query={query} />)}
         </HighlightProvider>
     );
 }

@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon, WifiSlashIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/empty-state";
 import { RetryAlert } from "@/components/retry-alert";
 
@@ -15,6 +15,16 @@ export function SearchFailed({ parts, onRetry, className }: SearchFailedProps) {
             title={`${parts.filter(Boolean).join(" and ")} could not be searched`}
             onRetry={onRetry}
             className={className}
+        />
+    );
+}
+
+export function SearchOffline() {
+    return (
+        <EmptyState
+            icon={<WifiSlashIcon />}
+            title="You’re offline"
+            description="The search continues once you’re connected again."
         />
     );
 }

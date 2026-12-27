@@ -25,10 +25,14 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
     const [isUploadingFiles, setIsUploadingFiles] = useState(false);
     const { client, currentAccount } = useAuthGuaranteed();
 
-    const linkCount = links
-        .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean).length;
+    const uris = [
+        ...new Set(
+            links
+                .split("\n")
+                .map((l) => l.trim())
+                .filter(Boolean)
+        ),
+    ];
 
     const isBusy = isAddingLinks || isUploadingFiles;
 
@@ -71,10 +75,6 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
     };
 
     const handleAddLinks = async () => {
-        const uris = links
-            .split("\n")
-            .map((l) => l.trim())
-            .filter(Boolean);
         if (!uris.length) {
             toast.error("Please enter at least one link");
             return;
@@ -154,8 +154,8 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
                         onChange={setLinks}
                         onPasteClick={handlePaste}
                         onSubmit={handleAddLinks}
-                        submitLabel={isAddingLinks ? "Adding…" : linkCount > 1 ? `Add ${linkCount}` : "Add"}
-                        canSubmit={linkCount > 0}
+                        submitLabel={isAddingLinks ? "Adding…" : uris.length > 1 ? `Add ${uris.length}` : "Add"}
+                        canSubmit={uris.length > 0}
                         isSubmitting={isAddingLinks}
                         disabled={isAddingLinks}>
                         <InputGroupButton

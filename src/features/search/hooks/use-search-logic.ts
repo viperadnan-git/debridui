@@ -43,6 +43,8 @@ export interface SearchState {
     isTraktError: boolean;
     /** Asks again where the last answer was an error */
     retry: () => void;
+    /** Waiting for a connection. The search goes on by itself once there is one */
+    isOffline: boolean;
     /** Every source that will answer has answered — gates the empty state and the footer */
     isSettled: boolean;
     hasAnyResults: boolean;
@@ -56,7 +58,11 @@ export function useSearchLogic(query: string): SearchState {
     // A pasted media-database URL resolves on its own track, so it never gates the searches below
     const link = useMemo(() => parseMediaLink(trimmedQuery), [trimmedQuery]);
 
-    const { data: linkMatches, isLoading: isLinkResolving } = useQuery({
+    const {
+        data: linkMatches,
+        isLoading: isLinkResolving,
+        isPaused: isLinkPaused,
+    } = useQuery({
         queryKey: ["trakt", "idLookup", link?.idType, link?.id, link?.type],
         queryFn: link ? () => traktClient.idLookup(link.idType, link.id, link.type) : skipToken,
         ...NO_REFETCH_ON_FOCUS,
@@ -68,6 +74,7 @@ export function useSearchLogic(query: string): SearchState {
         data: traktResults,
         isLoading: isTraktSearching,
         isError: isTraktError,
+        isPaused: isTraktPaused,
         refetch: refetchTrakt,
     } = useQuery({
         queryKey: ["trakt", "search", query],
@@ -82,6 +89,7 @@ export function useSearchLogic(query: string): SearchState {
         data: fileResults,
         isLoading: isFileSearching,
         isError: isFileError,
+        isPaused: isFilePaused,
         refetch: refetchFiles,
     } = useQuery<DebridFile[]>({
         queryKey: getFindTorrentsCacheKey(currentAccount.id, query),
@@ -112,6 +120,7 @@ export function useSearchLogic(query: string): SearchState {
             if (isTraktError) refetchTrakt();
             if (isFileError) refetchFiles();
         },
+        isOffline: isLinkPaused || isTraktPaused || isFilePaused,
         // Waiting on the link too, so the empty state cannot flash before it resolves
         isSettled: !isFileSearching && !isTraktSearching && !(link && isLinkResolving),
         hasAnyResults: !!linkedResult || !!fileResults?.length || titles.length > 0,

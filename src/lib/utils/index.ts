@@ -1,4 +1,11 @@
-import { differenceInYears, formatDistanceToNow, formatDistanceToNowStrict, formatDuration, parseISO } from "date-fns";
+import {
+    differenceInYears,
+    formatDistanceToNow,
+    formatDistanceToNowStrict,
+    formatDuration,
+    isValid,
+    parseISO,
+} from "date-fns";
 import { del } from "idb-keyval";
 import { toast } from "sonner";
 import { ACCOUNT_TYPE_LABELS, CORS_PROXY_URL, EXTENSION_TO_FILE_TYPE, STREAMING_STORAGE_KEY } from "@/lib/constants";
@@ -45,12 +52,17 @@ export const formatSpeed = (bytesPerSec?: number) => {
     return `${formatSize(bytesPerSec)}/s`;
 };
 
+const UNKNOWN_DATE = "Unknown date";
+
 export const formatRelativeTime = (date: Date) => {
+    // One bad date from a debrid must not take the whole list down
+    if (!isValid(new Date(date))) return UNKNOWN_DATE;
     return formatDistanceToNow(new Date(date), { addSuffix: true });
 };
 
 /** "1h ago", for where width is short. Months are "mo", as "m" is minutes */
 export const formatShortRelativeTime = (date: Date) => {
+    if (!isValid(date)) return UNKNOWN_DATE;
     const [count, unit] = formatDistanceToNowStrict(date).split(" ");
     return `${count}${unit.startsWith("mo") ? "mo" : unit[0]} ago`;
 };

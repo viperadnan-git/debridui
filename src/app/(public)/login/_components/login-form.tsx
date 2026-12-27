@@ -16,7 +16,7 @@ import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
-import { getCallbackUrl } from "@/features/auth/utils/callback-url";
+import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
 import { authClient } from "@/lib/auth-client";
 import { GOOGLE_CLIENT_ID } from "@/lib/constants";
 
@@ -137,11 +137,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
                         <div className="text-center text-sm text-muted-foreground">
                             Don&apos;t have an account?{" "}
                             <Link
-                                href={
-                                    callbackUrl !== "/dashboard"
-                                        ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`
-                                        : "/signup"
-                                }
+                                href={withCallbackUrl("/signup", callbackUrl === "/dashboard" ? null : callbackUrl)}
                                 className="focus-ring rounded-sm text-foreground underline underline-offset-4">
                                 Sign up
                             </Link>

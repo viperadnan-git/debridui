@@ -15,7 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
-import { getCallbackUrl } from "@/features/auth/utils/callback-url";
+import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
 import { authClient } from "@/lib/auth-client";
 
 const emailSchema = z.object({ email: z.email("Invalid email address") });
@@ -48,7 +48,7 @@ export default function ForgotPasswordForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const callbackUrl = getCallbackUrl(searchParams) ?? "/dashboard";
-    const loginUrl = callbackUrl !== "/dashboard" ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login";
+    const loginUrl = withCallbackUrl("/login", callbackUrl === "/dashboard" ? null : callbackUrl);
     const { pendingEmail, setPendingEmail, codeJustSent } = usePendingVerification();
     // Checked code, kept in memory only; a refresh returns to the code step
     const [otp, setOtp] = useState<string | null>(null);

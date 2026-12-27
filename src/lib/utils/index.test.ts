@@ -4,6 +4,7 @@ import {
     calculateAge,
     copyToClipboard,
     formatLocalizedDate,
+    formatRelativeTime,
     formatSessionIp,
     formatShortRelativeTime,
     formatYear,
@@ -51,4 +52,9 @@ test("copying without clipboard access shows our message, not the browser's", as
     await copyToClipboard("text", { success: "Copied" });
     expect(error.mock.calls).toEqual([["Couldn’t copy to clipboard"]]);
     error.mockRestore();
+});
+
+test("a missing or broken date is named, not thrown", () => {
+    for (const date of [new Date("nope"), new Date(undefined as never)])
+        expect([formatRelativeTime(date), formatShortRelativeTime(date)]).toEqual(["Unknown date", "Unknown date"]);
 });

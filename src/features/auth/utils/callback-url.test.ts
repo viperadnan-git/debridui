@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { getCallbackUrl } from "./callback-url";
+import { getCallbackUrl, getLoginUrl } from "./callback-url";
 
 const parse = (query: string) => getCallbackUrl(new URLSearchParams(query));
 
@@ -18,4 +18,9 @@ test("rejects anything a browser reads as another site", () => {
         "/%0D%5Cevil.com",
     ])
         expect([url, parse(`callbackUrl=${url}`)]).toEqual([url, null]);
+});
+
+test("login returns to the same address, query included", () => {
+    const { searchParams } = new URL(getLoginUrl("/files", new URLSearchParams({ q: "a&b", page: "2" })), "http://x");
+    expect(getCallbackUrl(searchParams)).toBe("/files?q=a%26b&page=2");
 });

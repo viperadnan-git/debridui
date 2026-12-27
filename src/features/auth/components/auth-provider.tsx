@@ -7,10 +7,10 @@ import { ErrorScreen } from "@/components/error-screen";
 import { SplashScreen } from "@/components/splash-screen";
 import { Button } from "@/components/ui/button";
 import { useUserAccounts } from "@/features/accounts/hooks/use-user-accounts";
-import { getCallbackUrl } from "@/features/auth/utils/callback-url";
+import { useLogout } from "@/features/auth/hooks/use-logout";
+import { getCallbackUrl, getLoginUrl } from "@/features/auth/utils/callback-url";
 import { useSelectionStore } from "@/features/files/stores/selection";
 import { hydrateSettingsFromServer, useUserSettings } from "@/features/settings/hooks/use-user-settings";
-import { useLogout } from "@/hooks/use-logout";
 import { authClient } from "@/lib/auth-client";
 import type { UserAccount } from "@/lib/db/schema";
 import type { DebridClient } from "@/lib/debrid/client";
@@ -21,7 +21,6 @@ interface AuthContextType {
     userAccounts: UserAccount[];
     currentAccount: UserAccount | null;
     client: DebridClient | null;
-    isLoading: boolean;
     isLoggingOut: boolean;
     switchAccount: (accountId: string) => void;
     logout: () => Promise<void>;
@@ -93,11 +92,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Session gone mid-app: bounce to /login, preserving location. Skip on sessionError —
     // that's a failed fetch (e.g. cold network on tab wake), not logout; reconnect recovers.
     useEffect(() => {
-        if (isSessionPending || session || sessionError) return;
-        const query = searchParams.toString();
-        const target = `${pathname}${query ? `?${query}` : ""}`;
-        router.push(`/login?callbackUrl=${encodeURIComponent(target)}`);
-    }, [isSessionPending, session, sessionError, pathname, searchParams, router]);
+        if (isSessionPending || session || sessionError || isLoggingOut) return;
+        router.push(getLoginUrl(pathname, searchParams));
+    }, [isSessionPending, session, sessionError, isLoggingOut, pathname, searchParams, router]);
 
     // While the persisted cache restores from IndexedDB the accounts query is paused
     // (empty data, not "loading"), so it must not drive routing until truly ready.
@@ -150,22 +147,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
             userAccounts,
             currentAccount,
             client,
-            isLoading: isSessionPending || isAccountsLoading,
             isLoggingOut,
             switchAccount,
             logout,
         }),
-        [
-            session,
-            userAccounts,
-            currentAccount,
-            client,
-            isSessionPending,
-            isAccountsLoading,
-            isLoggingOut,
-            switchAccount,
-            logout,
-        ]
+        [session, userAccounts, currentAccount, client, isLoggingOut, switchAccount, logout]
     );
 
     if (sessionError) {

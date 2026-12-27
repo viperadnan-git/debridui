@@ -14,15 +14,13 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { UserAvatar } from "@/components/user-avatar";
-import { useLogout } from "@/hooks/use-logout";
-import { authClient } from "@/lib/auth-client";
+import { useAuth } from "@/features/auth/components/auth-provider";
 
 /**
  * Logs out of onboarding, which has no sidebar.
  */
 export function UserMenu() {
-    const { data: session } = authClient.useSession();
-    const { logout, isLoggingOut } = useLogout();
+    const { session, logout, isLoggingOut } = useAuth();
     const [confirming, setConfirming] = useState(false);
 
     if (!session?.user) return null;

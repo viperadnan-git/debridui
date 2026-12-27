@@ -1,5 +1,13 @@
 import { expect, test } from "bun:test";
-import { detectFormats, detectQuality, extractResolution, getResolutionIndex, isFullDisc, parseStream } from "./parser";
+import {
+    detectFormats,
+    detectQuality,
+    extractResolution,
+    getResolutionIndex,
+    isFullDisc,
+    parseStream,
+    parseStreams,
+} from "./parser";
 import { SourceQuality } from "./types";
 
 test("source quality is read the same with spaces, dots or nothing between the words", () => {
@@ -68,4 +76,9 @@ test("only web pages are kept as links to open", () => {
         undefined,
     ])
         expect(link(other)).toBeUndefined();
+});
+
+test("an empty entry does not take the good ones with it", () => {
+    const streams = JSON.parse('[null, { "name": "Good 1080p" }]');
+    expect(parseStreams(streams, "id", "Addon").map(({ title }) => title)).toHaveLength(1);
 });

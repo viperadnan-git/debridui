@@ -18,7 +18,8 @@ export function AddAddonSection() {
 
     const handleSubmit = async (event: SubmitEvent) => {
         event.preventDefault();
-        const addonUrl = url.trim();
+        // Install links from Stremio are the same address under their own scheme
+        const addonUrl = url.trim().replace(/^stremio:\/\//i, "https://");
         if (addons?.some((addon) => addon.url === addonUrl)) {
             toast.error("You already have this addon");
             return;

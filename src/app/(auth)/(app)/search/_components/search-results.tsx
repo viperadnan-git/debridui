@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { FileContextMenu } from "@/features/files/components/file-context-menu";
 import { PersonCard } from "@/features/media/components/person-card";
 import { FileDetails } from "@/features/search/components/file-details";
-import { NothingFound, SearchFailed } from "@/features/search/components/search-states";
+import { NothingFound, SearchFailed, SearchOffline } from "@/features/search/components/search-states";
 import type { SearchState } from "@/features/search/hooks/use-search-logic";
 import { isPersonFirst } from "@/features/search/lib/person-first";
 import { getFileHref } from "@/features/search/lib/search-pick";
@@ -71,7 +71,13 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
                     <FilteredResults filter={filter} groups={groups} isPending={count === undefined} />
                 )}
 
-                {count === 0 && !isFailed && <Empty query={query} filter={filter} onShowAll={() => setFilter("all")} />}
+                {count === 0 &&
+                    !isFailed &&
+                    (search.isOffline ? (
+                        <SearchOffline />
+                    ) : (
+                        <Empty query={query} filter={filter} onShowAll={() => setFilter("all")} />
+                    ))}
             </div>
         </HighlightProvider>
     );

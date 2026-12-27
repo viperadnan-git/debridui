@@ -84,7 +84,7 @@ export function SearchView() {
                     <div className="-mx-4 overflow-x-auto px-4 pt-3 pb-2 scrollbar-none lg:mx-0 lg:px-0">
                         <SearchFilters
                             labels={{ ...FILTERS, files: groups.files.length ? FILTERS.files : undefined }}
-                            counts={groups.counts}
+                            counts={search.isOffline ? {} : groups.counts}
                             filter={filter}
                             setFilter={setFilter}
                         />

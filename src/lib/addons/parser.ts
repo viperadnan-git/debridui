@@ -224,7 +224,8 @@ export function parseStream(stream: AddonStream, addonId: string, addonName: str
  * Parse all streams from an addon response
  */
 export function parseStreams(streams: AddonStream[], addonId: string, addonName: string): AddonSource[] {
-    return streams.map((stream) => parseStream(stream, addonId, addonName));
+    // Addons can send empty entries
+    return streams.filter(Boolean).map((stream) => parseStream(stream, addonId, addonName));
 }
 
 /**
