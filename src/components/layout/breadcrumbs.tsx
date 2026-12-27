@@ -24,6 +24,7 @@ const DETAIL_ROUTES: Record<string, string> = {
     movies: "Movie",
     shows: "TV Show",
     people: "People",
+    title: "Title",
     discover: "Discover",
 };
 

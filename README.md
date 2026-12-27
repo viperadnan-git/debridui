@@ -1,113 +1,79 @@
 <div align="center">
 
-<h1>
+<p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg" />
     <img src="public/logo.svg" alt="DebridUI" width="320" />
   </picture>
-</h1>
+</p>
 
-**An open-source debrid client: manage files, discover movies and shows, and stream to the player you already use.**
+**Manage your debrid files, find movies and shows, and stream them in the player you already use.**
 
-[Live app](https://debridui.viperadnan.com) · [Quick start](#quick-start) · [Configuration](#configuration) · [Deployment](#deployment) · [Report a bug](https://github.com/viperadnan-git/debridui/issues)
+[Live app](https://debridui.viperadnan.com) · [Self-host](#self-host) · [Configuration](#configuration) · [Report a bug](https://github.com/viperadnan-git/debridui/issues)
 
-[![Release](https://img.shields.io/github/v/release/viperadnan-git/debridui?color=E8B931&labelColor=1a1a1a)](https://github.com/viperadnan-git/debridui/releases)
-[![Docker pulls](https://img.shields.io/docker/pulls/viperadnan/debridui?color=E8B931&labelColor=1a1a1a)](https://hub.docker.com/r/viperadnan/debridui)
-[![Stars](https://img.shields.io/github/stars/viperadnan-git/debridui?color=E8B931&labelColor=1a1a1a)](https://github.com/viperadnan-git/debridui/stargazers)
-[![License](https://img.shields.io/github/license/viperadnan-git/debridui?color=E8B931&labelColor=1a1a1a)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/viperadnan-git/debridui/release.yml?branch=main&label=CI&style=flat-square)](https://github.com/viperadnan-git/debridui/actions/workflows/release.yml?query=branch%3Amain)
+[![Release](https://img.shields.io/github/v/release/viperadnan-git/debridui?style=flat-square)](https://github.com/viperadnan-git/debridui/releases)
+[![Docker pulls](https://img.shields.io/docker/pulls/viperadnan/debridui?style=flat-square)](https://hub.docker.com/r/viperadnan/debridui)
+[![Image size](https://img.shields.io/docker/image-size/viperadnan/debridui/latest?style=flat-square)](https://hub.docker.com/r/viperadnan/debridui/tags)
+[![License](https://img.shields.io/github/license/viperadnan-git/debridui?style=flat-square)](LICENSE)
 
 </div>
 
+DebridUI is a free, open-source web app for debrid services. Use the [live app](https://debridui.viperadnan.com), or [host it yourself](#self-host). Either way, you need an account with a supported debrid service.
+
 > [!IMPORTANT]
-> DebridUI does not host or supply any content. It is a client interface that connects to third-party debrid service APIs to show and play an authorized user's own files. [Read the full disclaimer](DISCLAIMER.md).
-
-## Overview
-
-DebridUI puts everything you do with your debrid in one place. Connect one or more debrids, browse and manage your files, find something to watch through Trakt and Stremio-compatible addons, and hand the stream to your media player.
-
-You can use the [hosted instance](https://debridui.viperadnan.com) or [run your own](#quick-start).
-
-|               |                                                                              |
-| ------------- | ---------------------------------------------------------------------------- |
-| **Providers** | Real-Debrid · TorBox · AllDebrid · Premiumize · Debrid-Link                  |
-| **Players**   | Browser · VLC · IINA · Infuse · MPV · PotPlayer · Kodi · MX Player (and Pro) |
-| **Sign-in**   | Email and password, or Google                                                |
+> DebridUI does not host or supply any content. It only shows and plays what you can already reach through your own debrid accounts and addons. Read the [disclaimer](DISCLAIMER.md).
 
 ## Features
 
-- **One explorer for every debrid.** Browse, search, sort, and preview files across all your debrids, with batch download, delete, and copy-links.
-- **Add anything.** Magnets, hashes, `.torrent` files, and hoster links, with a cache check before you commit.
-- **A catalogue to browse.** Trending movies and shows from Trakt, with cast, ratings, trailers, seasons, and episodes.
-- **Stremio addons.** Install Stremio-compatible addons for extra catalogues and stream sources.
-- **Search from anywhere.** <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>K</kbd> searches your files, the catalogue, and addon sources at once.
-- **Plays in your player.** Streams open in the media player you choose, or in the browser. Auto playback picks the best cached source for your quality profile.
-- **Continue on any device.** The last title and episode you played are saved to your account.
-- **Portable setup.** Back up preferences, addons, and debrids to a file and restore them on another instance.
+- **Multi-account:** manage several debrid accounts from one dashboard.
+- **File explorer:** browse, search, preview, download, and delete your files.
+- **Discover:** find movies and shows through Trakt, with ratings, cast, and trailers.
+- **Stremio addons:** install Stremio-compatible addons for more catalogues and sources.
+- **Auto playback:** start streaming from the best source, picked for you.
+- **Link unlocker:** paste links from file hosts and download them through your debrid.
+- **Cross-source search:** search all your accounts and addon sources at once.
+- **Keyboard shortcuts:** get around the whole app without a mouse.
 
-Works on phone, tablet, and desktop, in light and dark themes.
+**Debrids:** Real-Debrid, TorBox, AllDebrid, Premiumize, Debrid-Link
 
-## Quick start
+**Players:** Browser, VLC, IINA, Infuse, MPV, PotPlayer, Kodi, MX Player
 
-You need [Bun](https://bun.sh), Node.js 20.9 or later, a PostgreSQL database, and an account with a supported debrid service.
+## Self-host
 
-```bash
-git clone https://github.com/viperadnan-git/debridui
-cd debridui
-bun install
+You need [Docker](https://docs.docker.com/get-started/get-docker/), [Bun](https://bun.sh), and a PostgreSQL database.
 
-cp .env.example .env.local   # then fill it in — see Configuration
-bun run db:migrate           # create the database schema
-bun run dev
-```
+1. Get the code and create your settings file:
 
-Open [http://localhost:3000](http://localhost:3000), create an account, and add your debrid API key.
+    ```bash
+    git clone https://github.com/viperadnan-git/debridui
+    cd debridui
+    bun install
+    cp .env.example .env
+    ```
 
-## Configuration
+2. Open `.env` and fill in every setting that isn't commented out.
 
-All settings are environment variables. [`.env.example`](.env.example) is the reference; these are the ones that matter.
+3. Create the database tables, then start the app:
 
-### Required
+    ```bash
+    bun run db:migrate
+    docker compose up -d --build
+    ```
 
-| Variable                      | Description                                                                              |
-| ----------------------------- | ---------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                | PostgreSQL connection string                                                             |
-| `BETTER_AUTH_SECRET`          | Session secret. Generate one with `openssl rand -base64 32`                              |
-| `NEXT_PUBLIC_APP_URL`         | Public URL of your instance, such as `https://debrid.example.com`                        |
-| `NEXT_PUBLIC_TRAKT_CLIENT_ID` | Client ID of a [Trakt API app](https://trakt.tv/oauth/applications), for media discovery |
+4. Open [http://localhost:3000](http://localhost:3000), create an account, and add your debrid API key.
 
-### Optional
+> [!NOTE]
+> Inside the container, `localhost` is the container itself. `DATABASE_URL` needs a host that both your machine and the container can reach.
 
-| Variable                                               | Description                                                            |
-| ------------------------------------------------------ | ---------------------------------------------------------------------- |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turn on Google sign-in                                                 |
-| `NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP`                     | Set to `true` to close email sign-up. Existing users can still log in  |
-| `SMTP_URL`, `SMTP_FROM`                                | Turn on email verification and password reset by emailed code          |
-| `EMAIL_OTP_EXPIRY_MINUTES`                             | Lifetime of an emailed code. Defaults to `15`                          |
-| `NEXT_PUBLIC_CORS_PROXY_URL`                           | URL of your own [CORS proxy](#cors-proxy), instead of the built-in one |
-| `NEXT_PUBLIC_DISCORD_URL`                              | Show a link to your Discord community                                  |
-| `NEXT_PUBLIC_ANALYTICS_SCRIPT`                         | Full `<script>` tag of your analytics                                  |
+**To update,** run `git pull`, `bun install`, and step 3 again.
 
-### CORS proxy
-
-The browser can't call Real-Debrid or TorBox directly, or preview AllDebrid text files, so these requests go through your DebridUI server. Video and downloads never do.
-
-To take that load off your server, or if a debrid blocks its IP address, run the proxy as a Cloudflare Worker instead. Requests carry your debrid API key, so only use a proxy you control.
-
-1. In [Cloudflare Workers](https://workers.cloudflare.com), create a new Worker.
-2. Replace its code with the contents of [`proxy.worker.js`](proxy.worker.js).
-3. Add your instance's origin to the `ORIGINS` array at the top of the file.
-4. Deploy, then set `NEXT_PUBLIC_CORS_PROXY_URL=https://<your-worker>.workers.dev?url=`.
-
-## Deployment
-
-Whichever way you deploy, create the database schema once by running `bun run db:migrate` from a checkout of this repository with `DATABASE_URL` pointing at your production database. Run it again after each update; it applies only what is new.
-
-<details open>
-<summary><strong>Docker</strong></summary>
+<details>
+<summary><strong>Use the prebuilt Docker image</strong></summary>
 
 <br />
 
-Multi-arch images (`amd64`, `arm64`) are published to [Docker Hub](https://hub.docker.com/r/viperadnan/debridui) and GitHub Container Registry on every release.
+To skip the build, replace `docker compose up` in step 3 with:
 
 ```bash
 docker run -d \
@@ -118,50 +84,76 @@ docker run -d \
   viperadnan/debridui:latest
 ```
 
-The same image is available as `ghcr.io/viperadnan-git/debridui`. `NEXT_PUBLIC_*` variables are applied when the container starts, so you can change them without rebuilding.
+Don't put quotes around the values in `.env`: `docker run` treats them as part of the value.
 
-To build from source, use the included [`docker-compose.yml`](docker-compose.yml):
-
-```bash
-docker compose up -d --build
-```
+The image supports `amd64` and `arm64`, and is also on GitHub as `ghcr.io/viperadnan-git/debridui`.
 
 </details>
 
 <details>
-<summary><strong>Vercel</strong></summary>
+<summary><strong>Deploy to Vercel</strong></summary>
 
 <br />
 
 1. Fork this repository and import it on [Vercel](https://vercel.com/new).
 2. Add a PostgreSQL database, such as Neon or Supabase from the Vercel Marketplace.
-3. Set the [environment variables](#configuration).
-4. Deploy.
+3. Set the [environment variables](#configuration) and deploy.
+4. On your machine, run `bun run db:migrate` with `DATABASE_URL` set to that database. Repeat after each update.
 
 </details>
 
 <details>
-<summary><strong>Standalone Node.js server</strong></summary>
+<summary><strong>Run without Docker</strong></summary>
 
 <br />
 
-The app builds to Next.js [standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output), so the server runs without `node_modules`.
+You also need Node.js 20.9 or later. In step 3, replace `docker compose up` with:
 
 ```bash
 bun run build
 bun run start
 ```
 
-Set the environment variables before building: `NEXT_PUBLIC_*` values are compiled into the bundle.
+Build again whenever you change a `NEXT_PUBLIC_*` variable.
+
+</details>
+
+## Configuration
+
+All settings are environment variables, listed and explained in [`.env.example`](.env.example). The ones that are commented out are optional.
+
+### CORS proxy
+
+Browsers can't call some debrid APIs directly, so DebridUI sends those requests through its own server. Video and downloads never go through it. This works without any setup.
+
+<details>
+<summary><strong>Use a Cloudflare Worker instead</strong></summary>
+
+<br />
+
+Do this if a debrid blocks your server's IP address, or to reduce its load. Requests carry your debrid API key, so only use a proxy you control.
+
+1. Create a Worker in [Cloudflare Workers](https://workers.cloudflare.com).
+2. Replace its code with [`proxy.worker.js`](proxy.worker.js).
+3. Add your DebridUI URL, without a trailing slash, to `ORIGINS` at the top of the file.
+4. Deploy it, then set `NEXT_PUBLIC_CORS_PROXY_URL=https://<your-worker>.workers.dev?url=`.
 
 </details>
 
 ## Contributing
 
-Issues and pull requests are welcome. Before you open a pull request:
+Issues and pull requests are welcome. To run the app for development, follow steps 1 and 2 of [Self-host](#self-host), then:
 
+```bash
+bun run db:migrate
+bun run dev
+```
+
+Before you open a pull request:
+
+- Read [`AGENTS.md`](AGENTS.md) for the project rules and commands. AI coding agents should follow it too.
 - Read [`docs/project-structure.md`](docs/project-structure.md) for where code goes, and [`docs/ui.md`](docs/ui.md) for the design system.
-- Run `bun run verify` to typecheck and lint.
+- Run `bun run verify` and `bun run test`.
 
 ## License
 
