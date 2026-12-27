@@ -3,6 +3,7 @@ import { SkeletonText } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MediaCard } from "@/features/media/components/media-card";
 import { MediaRow } from "@/features/media/components/media-row";
+import { mediaKey } from "@/features/media/utils/media-key";
 import type { TraktMediaItem } from "@/lib/trakt";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
@@ -35,7 +36,7 @@ export function TopTen({ items, ...row }: TopTenProps) {
                 if (!media) return null;
 
                 return (
-                    <ScrollCarouselItem key={media.ids?.trakt ?? index}>
+                    <ScrollCarouselItem key={mediaKey(item)}>
                         <div className="space-y-2 py-1">
                             <div className="flex items-end">
                                 <span

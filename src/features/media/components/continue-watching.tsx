@@ -69,8 +69,8 @@ function useNextEpisode(
     }, [seasons, season, episode]);
 }
 
-/** Episode still for series, landscape artwork for films */
-function useEntryArtwork({ imdbId, type, season, episode }: PlaybackHistory) {
+/** The image is an episode still for series, landscape artwork for films */
+function useEntryDetails({ imdbId, type, season, episode }: PlaybackHistory) {
     const { data: episodes } = useQuery({
         queryKey: ["trakt", "season", "episodes", imdbId, season],
         queryFn: () => traktClient.getShowEpisodes(imdbId, season!),
@@ -86,7 +86,12 @@ function useEntryArtwork({ imdbId, type, season, episode }: PlaybackHistory) {
 
     const current = episodes?.find((e) => e.number === episode);
     const still = current?.images?.screenshot?.[0];
-    return { image: still ? resolveImageUrl(still) : getBackdropUrl(movie?.images), episodeTitle: current?.title };
+    return {
+        image: still ? resolveImageUrl(still) : getBackdropUrl(movie?.images),
+        episodeTitle: current?.title,
+        runtime: (movie ?? current)?.runtime,
+        episodes,
+    };
 }
 
 interface ContinueWatchingEntryProps {
@@ -107,6 +112,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
         [entry.season, entry.episode]
     );
 
+    const { image, episodeTitle, runtime, episodes } = useEntryDetails(entry);
     const nextEpisode = useNextEpisode(entry.imdbId, entry.type, entry.season, entry.episode);
     const isLoading = isRequestMatch(activeRequest, { ...entry, tvParams });
 
@@ -115,6 +121,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
             imdbId: entry.imdbId,
             type: entry.type,
             tvParams,
+            runtime,
             media: {
                 title: entry.title,
                 year: entry.year || undefined,
@@ -122,19 +129,19 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                 images: entry.posterUrl ? { poster: [entry.posterUrl] } : undefined,
             },
         }),
-        [entry.imdbId, entry.type, entry.title, entry.year, entry.posterUrl, tvParams]
+        [entry.imdbId, entry.type, entry.title, entry.year, entry.posterUrl, tvParams, runtime]
     );
 
     const handlePlay = useCallback(() => play(playRequest), [play, playRequest]);
 
     const handlePlayNext = useCallback(() => {
         if (!nextEpisode) return;
-        play({ ...playRequest, tvParams: nextEpisode });
-    }, [play, playRequest, nextEpisode]);
+        const next = episodes?.find((e) => e.season === nextEpisode.season && e.number === nextEpisode.episode);
+        play({ ...playRequest, tvParams: nextEpisode, runtime: next?.runtime ?? playRequest.runtime });
+    }, [play, playRequest, nextEpisode, episodes]);
 
     const handleRemove = useCallback(() => onRemove(entry.imdbId), [onRemove, entry.imdbId]);
 
-    const { image, episodeTitle } = useEntryArtwork(entry);
     const artwork = image ?? entry.posterUrl;
     const label = tvParams && episodeLabel(tvParams);
     const href = `/${entry.type}s/${entry.imdbId}${tvParams ? `?season=${tvParams.season}#seasons` : ""}`;

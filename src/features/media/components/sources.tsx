@@ -28,17 +28,8 @@ interface SourcesProps {
 
 /** Quick play has one smart chip per resolution. Normal mode has everything the addons sent */
 export function Sources({ request, nested, className }: SourcesProps) {
-    const {
-        data: sources,
-        isLoading,
-        failedAddons,
-        hasAddons,
-    } = useAddonSources({ imdbId: request.imdbId, mediaType: request.type, tvParams: request.tvParams });
-    const streaming = useSettingsStore((s) => s.settings.streaming);
-    const quickPlay = useSettingsStore((s) => s.settings.quickPlay);
-
-    const ranked = rankSources(sources, streaming, request);
-    const groups = groupByResolution(ranked, streaming);
+    const result = useAddonSources({ imdbId: request.imdbId, mediaType: request.type, tvParams: request.tvParams });
+    const { data: sources, isLoading, failedAddons } = result;
 
     // Nothing to show but the failure, which is not the same as nothing found
     const hasFailed = !sources.length && failedAddons.length > 0;
@@ -57,43 +48,64 @@ export function Sources({ request, nested, className }: SourcesProps) {
                 {(isLoading || sources.length > 0) && <QuickPlaySwitch />}
             </div>
 
-            {!quickPlay && sources.length ? (
-                <SourceList request={request} sources={sources} best={ranked.find(({ url }) => url)} />
-            ) : isLoading && !groups.length ? (
-                <ViewSkeleton quickPlay={quickPlay} />
-            ) : groups.length ? (
-                <div className={SMART_CHIPS}>
-                    {groups.map((files) => (
-                        <SmartChip key={getResolutionLabel(files[0])} files={files} request={request} />
-                    ))}
-                </div>
-            ) : hasAddons && !hasFailed ? (
-                <NothingToPlay
-                    description={
-                        sources.length
-                            ? "Switch to the list above to see what your addons sent"
-                            : "Your addons found no files for this title"
-                    }
-                />
-            ) : (
-                <div className="flex min-h-27 items-center justify-between gap-3 rounded-2xl bg-secondary p-4 text-sm text-muted-foreground">
-                    {!hasAddons ? (
-                        <>
-                            <p>Addons find the files to play</p>
-                            <Button
-                                className="h-11 sm:h-9"
-                                render={<Link href="/settings/addons" />}
-                                nativeButton={false}>
-                                Add an addon
-                            </Button>
-                        </>
-                    ) : (
-                        <FailedAddons names={failedAddons} className="flex-1" />
-                    )}
-                </div>
-            )}
+            <SourcesBody request={request} result={result} hasFailed={hasFailed} />
 
             {!isLoading && !hasFailed && <FailedAddons names={failedAddons} />}
+        </div>
+    );
+}
+
+interface SourcesBodyProps {
+    request: StreamingRequest;
+    result: ReturnType<typeof useAddonSources>;
+    hasFailed: boolean;
+}
+
+function SourcesBody({ request, result, hasFailed }: SourcesBodyProps) {
+    const { data: sources, isLoading, failedAddons, hasAddons } = result;
+    const streaming = useSettingsStore((s) => s.settings.streaming);
+    const quickPlay = useSettingsStore((s) => s.settings.quickPlay);
+
+    const ranked = rankSources(sources, streaming, request);
+    const groups = groupByResolution(ranked, streaming);
+
+    if (!quickPlay && sources.length) {
+        return <SourceList request={request} sources={sources} best={ranked.find(({ url }) => url)} />;
+    }
+    if (groups.length) {
+        return (
+            <div className={SMART_CHIPS}>
+                {groups.map((files) => (
+                    <SmartChip key={getResolutionLabel(files[0])} files={files} request={request} />
+                ))}
+            </div>
+        );
+    }
+    if (isLoading) return <ViewSkeleton quickPlay={quickPlay} />;
+    if (hasAddons && !hasFailed) {
+        return (
+            <NothingToPlay
+                description={
+                    sources.length
+                        ? "Switch to the list above to see what your addons sent"
+                        : "Your addons found no files for this title"
+                }
+            />
+        );
+    }
+
+    return (
+        <div className="flex min-h-27 items-center justify-between gap-3 rounded-2xl bg-secondary p-4 text-sm text-muted-foreground">
+            {hasAddons ? (
+                <FailedAddons names={failedAddons} className="flex-1" />
+            ) : (
+                <>
+                    <p>Addons find the files to play</p>
+                    <Button className="h-11 sm:h-9" render={<Link href="/settings/addons" />} nativeButton={false}>
+                        Add an addon
+                    </Button>
+                </>
+            )}
         </div>
     );
 }

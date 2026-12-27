@@ -15,7 +15,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { useTheme } from "next-themes";
-import { type ReactNode, useState } from "react";
+import { type Dispatch, type ReactNode, type SetStateAction, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -149,6 +149,206 @@ type DialogState =
     | { mode: "restore"; backup: ParsedBackup; fileName: string }
     | { mode: "unlock"; text: string; fileName: string };
 
+interface SectionPickerProps {
+    data: BackupData;
+    /** An export shows what it has nothing for; a restore leaves it out */
+    hidesEmpty: boolean;
+    selected: Set<BackupSectionKey>;
+    onChange: Dispatch<SetStateAction<Set<BackupSectionKey>>>;
+    disabled: boolean;
+}
+
+function SectionPicker({ data, hidesEmpty, selected, onChange, disabled }: SectionPickerProps) {
+    return (
+        <ItemGroup
+            role="group"
+            aria-label="What to include"
+            className="gap-0 overflow-hidden rounded-2xl border has-data-[size=xs]:gap-0">
+            {BACKUP_SECTIONS.map((key) => {
+                const { label, icon, summary } = SECTIONS[key];
+                const detail = summary(data);
+                if (hidesEmpty && !detail) return null;
+                return (
+                    <Item
+                        key={key}
+                        variant="row"
+                        size="xs"
+                        className="has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
+                        render={
+                            <label htmlFor={`backup-${key}`}>
+                                <Checkbox
+                                    id={`backup-${key}`}
+                                    checked={selected.has(key)}
+                                    disabled={!detail || disabled}
+                                    onCheckedChange={(checked) =>
+                                        onChange((prev) => {
+                                            const next = new Set(prev);
+                                            if (checked) next.add(key);
+                                            else next.delete(key);
+                                            return next;
+                                        })
+                                    }
+                                />
+                                <ItemMedia variant="icon" className="text-muted-foreground">
+                                    {icon}
+                                </ItemMedia>
+                                <ItemContent>
+                                    <ItemTitle>{label}</ItemTitle>
+                                    <ItemDescription className="text-xs">
+                                        {detail ?? "Nothing to export"}
+                                    </ItemDescription>
+                                </ItemContent>
+                            </label>
+                        }
+                    />
+                );
+            })}
+        </ItemGroup>
+    );
+}
+
+interface PasswordFormProps {
+    mode: "export" | "unlock";
+    password: string;
+    error?: string;
+    onChange: (password: string) => void;
+    hasSensitive: boolean;
+    disabled: boolean;
+    onSubmit: () => void;
+}
+
+function PasswordForm({ mode, password, error, onChange, hasSensitive, disabled, onSubmit }: PasswordFormProps) {
+    return (
+        <form
+            onSubmit={(e) => {
+                e.preventDefault();
+                onSubmit();
+            }}>
+            <Field data-invalid={!!error}>
+                <FieldLabel htmlFor="backup-password">
+                    Password
+                    {mode === "export" && <span className="text-muted-foreground">(optional)</span>}
+                </FieldLabel>
+                <PasswordInput
+                    id="backup-password"
+                    autoFocus={mode === "unlock"}
+                    autoComplete={mode === "export" ? "new-password" : "off"}
+                    value={password}
+                    disabled={disabled}
+                    aria-invalid={!!error}
+                    onChange={(e) => onChange(e.target.value)}
+                />
+                <FieldError>{error}</FieldError>
+                {mode === "export" && (password || hasSensitive) && (
+                    <FieldDescription className="flex gap-2 text-xs">
+                        {password ? (
+                            <ShieldCheckIcon className="size-4 shrink-0 text-primary" />
+                        ) : (
+                            <ShieldWarningIcon className="size-4 shrink-0 text-primary" />
+                        )}
+                        {password
+                            ? "Encrypted with AES-256. The backup can't be restored without this password."
+                            : "Without a password, API keys are saved in plain text."}
+                    </FieldDescription>
+                )}
+            </Field>
+        </form>
+    );
+}
+
+interface BackupContentProps {
+    dialog: DialogState | null;
+    selected: Set<BackupSectionKey>;
+    onSelectedChange: SectionPickerProps["onChange"];
+    password: string;
+    passwordError?: string;
+    onPasswordChange: (password: string) => void;
+    busy: boolean;
+    canSubmit: boolean;
+    onSubmit: () => void;
+}
+
+function BackupContent({
+    dialog,
+    selected,
+    onSelectedChange,
+    password,
+    passwordError,
+    onPasswordChange,
+    busy,
+    canSubmit,
+    onSubmit,
+}: BackupContentProps) {
+    const data = dialog?.mode === "export" ? dialog.data : dialog?.mode === "restore" ? dialog.backup.data : undefined;
+    const mode = dialog && MODES[dialog.mode];
+
+    return (
+        <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-md">
+            <DialogHeader>
+                <DialogTitle>{mode?.title}</DialogTitle>
+                <DialogDescription>{mode?.description}</DialogDescription>
+            </DialogHeader>
+
+            {(dialog?.mode === "restore" || dialog?.mode === "unlock") && (
+                <BackupFile
+                    fileName={dialog.fileName}
+                    encrypted={dialog.mode === "unlock" || dialog.backup.encrypted}
+                    exportedAt={dialog.mode === "restore" ? dialog.backup.exportedAt : undefined}
+                />
+            )}
+
+            {data && (
+                <SectionPicker
+                    data={data}
+                    hidesEmpty={dialog?.mode === "restore"}
+                    selected={selected}
+                    onChange={onSelectedChange}
+                    disabled={busy}
+                />
+            )}
+
+            {dialog?.mode === "restore" && dialog.backup.skipped.length > 0 && (
+                <p className="text-xs text-destructive">
+                    Skipped invalid sections: {dialog.backup.skipped.map((key) => SECTIONS[key].label).join(", ")}
+                </p>
+            )}
+
+            {(dialog?.mode === "export" || dialog?.mode === "unlock") && (
+                <PasswordForm
+                    mode={dialog.mode}
+                    password={password}
+                    error={passwordError}
+                    onChange={onPasswordChange}
+                    hasSensitive={[...selected].some((key) => SECTIONS[key].sensitive)}
+                    disabled={busy}
+                    onSubmit={onSubmit}
+                />
+            )}
+
+            {dialog?.mode === "restore" && (
+                <p className="text-xs text-muted-foreground">
+                    Preferences replace your current ones. Addons and debrids are added alongside existing ones;
+                    duplicates are skipped.
+                </p>
+            )}
+
+            <DialogFooter>
+                <DialogClose
+                    render={
+                        <Button variant="outline" disabled={busy}>
+                            Cancel
+                        </Button>
+                    }
+                />
+                <Button disabled={!canSubmit} onClick={onSubmit}>
+                    {busy ? <Spinner /> : mode?.icon}
+                    {mode?.action}
+                </Button>
+            </DialogFooter>
+        </DialogContent>
+    );
+}
+
 /** Export and restore flow; render `dialog` and wire `dropzone` to a drop target. */
 export function useBackup() {
     const queryClient = useQueryClient();
@@ -276,9 +476,6 @@ export function useBackup() {
     );
 
     const busy = restore.isPending || unlock.isPending || download.isPending;
-    const data = dialog?.mode === "export" ? dialog.data : dialog?.mode === "restore" ? dialog.backup.data : undefined;
-    const hasSensitive = [...selected].some((key) => SECTIONS[key].sensitive);
-    const mode = dialog && MODES[dialog.mode];
     const canSubmit = !busy && (dialog?.mode === "unlock" ? !!password : selected.size > 0);
 
     const submit = () => {
@@ -301,134 +498,17 @@ export function useBackup() {
                 onOpenChange={(next) => !next && !busy && setIsOpen(false)}
                 // Cleared only now, so the dialog keeps its size while it closes
                 onOpenChangeComplete={(open) => !open && setDialog(null)}>
-                <DialogContent className="grid-cols-[minmax(0,1fr)] sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle>{mode?.title}</DialogTitle>
-                        <DialogDescription>{mode?.description}</DialogDescription>
-                    </DialogHeader>
-
-                    {(dialog?.mode === "restore" || dialog?.mode === "unlock") && (
-                        <BackupFile
-                            fileName={dialog.fileName}
-                            encrypted={dialog.mode === "unlock" || dialog.backup.encrypted}
-                            exportedAt={dialog.mode === "restore" ? dialog.backup.exportedAt : undefined}
-                        />
-                    )}
-
-                    {data && (
-                        <ItemGroup
-                            role="group"
-                            aria-label="What to include"
-                            className="gap-0 overflow-hidden rounded-2xl border has-data-[size=xs]:gap-0">
-                            {BACKUP_SECTIONS.map((key) => {
-                                const { label, icon, summary } = SECTIONS[key];
-                                const detail = summary(data);
-                                if (dialog?.mode === "restore" && !detail) return null;
-                                return (
-                                    <Item
-                                        key={key}
-                                        variant="row"
-                                        size="xs"
-                                        className="has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
-                                        render={
-                                            <label htmlFor={`backup-${key}`}>
-                                                <Checkbox
-                                                    id={`backup-${key}`}
-                                                    checked={selected.has(key)}
-                                                    disabled={!detail || busy}
-                                                    onCheckedChange={(checked) =>
-                                                        setSelected((prev) => {
-                                                            const next = new Set(prev);
-                                                            if (checked) next.add(key);
-                                                            else next.delete(key);
-                                                            return next;
-                                                        })
-                                                    }
-                                                />
-                                                <ItemMedia variant="icon" className="text-muted-foreground">
-                                                    {icon}
-                                                </ItemMedia>
-                                                <ItemContent>
-                                                    <ItemTitle>{label}</ItemTitle>
-                                                    <ItemDescription className="text-xs">
-                                                        {detail ?? "Nothing to export"}
-                                                    </ItemDescription>
-                                                </ItemContent>
-                                            </label>
-                                        }
-                                    />
-                                );
-                            })}
-                        </ItemGroup>
-                    )}
-
-                    {dialog?.mode === "restore" && dialog.backup.skipped.length > 0 && (
-                        <p className="text-xs text-destructive">
-                            Skipped invalid sections:{" "}
-                            {dialog.backup.skipped.map((key) => SECTIONS[key].label).join(", ")}
-                        </p>
-                    )}
-
-                    {(dialog?.mode === "export" || dialog?.mode === "unlock") && (
-                        <form
-                            onSubmit={(e) => {
-                                e.preventDefault();
-                                submit();
-                            }}>
-                            <Field data-invalid={!!passwordError}>
-                                <FieldLabel htmlFor="backup-password">
-                                    Password
-                                    {dialog.mode === "export" && (
-                                        <span className="text-muted-foreground">(optional)</span>
-                                    )}
-                                </FieldLabel>
-                                <PasswordInput
-                                    id="backup-password"
-                                    autoFocus={dialog.mode === "unlock"}
-                                    autoComplete={dialog.mode === "export" ? "new-password" : "off"}
-                                    value={password}
-                                    disabled={busy}
-                                    aria-invalid={!!passwordError}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                />
-                                <FieldError>{passwordError}</FieldError>
-                                {dialog.mode === "export" && (password || hasSensitive) && (
-                                    <FieldDescription className="flex gap-2 text-xs">
-                                        {password ? (
-                                            <ShieldCheckIcon className="size-4 shrink-0 text-primary" />
-                                        ) : (
-                                            <ShieldWarningIcon className="size-4 shrink-0 text-primary" />
-                                        )}
-                                        {password
-                                            ? "Encrypted with AES-256. The backup can't be restored without this password."
-                                            : "Without a password, API keys are saved in plain text."}
-                                    </FieldDescription>
-                                )}
-                            </Field>
-                        </form>
-                    )}
-
-                    {dialog?.mode === "restore" && (
-                        <p className="text-xs text-muted-foreground">
-                            Preferences replace your current ones. Addons and debrids are added alongside existing ones;
-                            duplicates are skipped.
-                        </p>
-                    )}
-
-                    <DialogFooter>
-                        <DialogClose
-                            render={
-                                <Button variant="outline" disabled={busy}>
-                                    Cancel
-                                </Button>
-                            }
-                        />
-                        <Button disabled={!canSubmit} onClick={submit}>
-                            {busy ? <Spinner /> : mode?.icon}
-                            {mode?.action}
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
+                <BackupContent
+                    dialog={dialog}
+                    selected={selected}
+                    onSelectedChange={setSelected}
+                    password={password}
+                    passwordError={passwordError}
+                    onPasswordChange={setPassword}
+                    busy={busy}
+                    canSubmit={canSubmit}
+                    onSubmit={submit}
+                />
             </Dialog>
         ),
     };

@@ -1,6 +1,7 @@
 import { SkeletonRepeat } from "@/components/skeletons";
+import { mediaKey } from "@/features/media/utils/media-key";
 import type { MediaItem } from "@/lib/trakt";
-import { MediaTile, type MediaTileOptions, MediaTileSkeleton, mediaKey } from "./media-tile";
+import { MediaTile, type MediaTileOptions, MediaTileSkeleton } from "./media-tile";
 
 interface MediaGridProps<T extends MediaItem> extends MediaTileOptions<T> {
     /** Undefined while loading */
@@ -12,8 +13,8 @@ export function MediaGrid<T extends MediaItem>({ items, caption, captionLines = 
     return (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
             {items ? (
-                items.map((item, index) => (
-                    <MediaTile key={mediaKey(item, index)} item={item} caption={caption} hideRating={hideRating} />
+                items.map((item) => (
+                    <MediaTile key={mediaKey(item)} item={item} caption={caption} hideRating={hideRating} />
                 ))
             ) : (
                 <SkeletonRepeat count={21}>

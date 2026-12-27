@@ -5,11 +5,13 @@ import Link from "next/link";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTraktTrendingMixed } from "@/features/media/hooks/use-trakt";
+import { mediaKey } from "@/features/media/utils/media-key";
 import { getBackdropUrl, getPosterUrl, resolveImageUrl } from "@/lib/media/images";
-import type { TraktMediaItem } from "@/lib/trakt";
+import type { TraktMedia, TraktMediaItem } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
 import { CreditRoll } from "./credit-roll";
 import {
@@ -22,7 +24,6 @@ import {
 } from "./hero-carousel-skeleton";
 import { HERO_FRAME } from "./hero-frame";
 import { HeroLogo } from "./hero-logo";
-import { mediaKey } from "./media-tile";
 import { MediaTitle } from "./media-title";
 import { Rating } from "./rating";
 import { WatchButton } from "./watch-button";
@@ -38,6 +39,87 @@ const restartAnimation = (element: HTMLElement | null) => {
     for (const animation of element?.getAnimations() ?? []) animation.currentTime = 0;
 };
 
+interface HeroMediaProps {
+    media: TraktMedia;
+    type: "movie" | "show";
+}
+
+function HeroArt({ media, index }: { media: TraktMedia; index: number }) {
+    const poster = getPosterUrl(media.images);
+    const image = getBackdropUrl(media.images) ?? poster;
+    if (!image) return <ArtPlaceholder />;
+
+    return (
+        <picture>
+            {poster && <source media="(orientation: portrait) and (width < 48rem)" srcSet={poster} />}
+            <source media="(width >= 48rem)" srcSet={sized(image, "full")} />
+            {/* Upright phones fade out the lower poster, where many print the title */}
+            <img
+                src={image}
+                alt=""
+                className="absolute inset-0 size-full object-cover object-[50%_25%] max-md:portrait:object-top max-md:portrait:mask-b-from-25% max-md:portrait:mask-b-to-62%"
+                loading={index < 2 ? "eager" : "lazy"}
+                fetchPriority={index === 0 ? "high" : "auto"}
+                decoding="async"
+            />
+        </picture>
+    );
+}
+
+function HeroFacts({ media, type }: HeroMediaProps) {
+    return (
+        <div className="flex items-center gap-x-2 text-sm font-medium whitespace-nowrap tabular-nums sm:gap-x-3">
+            {media.year && <span>{media.year}</span>}
+            <Rating imdb={media.imdbRating} fallback={media.rating} />
+            {type === "movie"
+                ? !!media.runtime && <span>{formatRuntime(media.runtime)}</span>
+                : !!media.aired_episodes && (
+                      <span>
+                          {media.aired_episodes} {media.aired_episodes === 1 ? "episode" : "episodes"}
+                      </span>
+                  )}
+            {media.certification && <Badge variant="outline">{media.certification}</Badge>}
+        </div>
+    );
+}
+
+function HeroActions({ media, type }: HeroMediaProps) {
+    const slug = media.ids?.slug || media.ids?.imdb;
+    const href = slug ? `/${type}s/${slug}` : "#";
+
+    return (
+        <div className="flex gap-3">
+            {type === "show" ? (
+                <Link
+                    href={`${href}?season=latest#seasons`}
+                    className={cn(buttonVariants({ size: "lg" }), HERO_ACTION, "max-sm:flex-1")}>
+                    <PlayIcon aria-hidden />
+                    Browse episodes
+                </Link>
+            ) : (
+                media.ids?.imdb && (
+                    <WatchButton request={{ imdbId: media.ids.imdb, type, media, runtime: media.runtime }}>
+                        <Button size="lg" className={cn(HERO_ACTION, "max-sm:flex-1")}>
+                            <PlayIcon aria-hidden />
+                            Watch now
+                        </Button>
+                    </WatchButton>
+                )
+            )}
+            <Link
+                href={href}
+                className={cn(
+                    buttonVariants({ variant: "secondary", size: "lg" }),
+                    HERO_ACTION,
+                    "max-sm:w-11 max-sm:px-0"
+                )}>
+                <InfoIcon aria-hidden />
+                <span className="max-sm:sr-only">More info</span>
+            </Link>
+        </div>
+    );
+}
+
 interface HeroSlideProps {
     item: TraktMediaItem;
     index: number;
@@ -49,32 +131,12 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
     if (!media) return null;
 
     const type = item.movie ? "movie" : "show";
-    const poster = getPosterUrl(media.images);
-    const image = getBackdropUrl(media.images) ?? poster;
-    const slug = media.ids?.slug || media.ids?.imdb;
-    const href = slug ? `/${type}s/${slug}` : "#";
     const genres = media.genres?.map((genre) => genre.replaceAll("-", " ")) ?? [];
     const released = formatLocalizedDate(media.released ?? media.first_aired);
 
     return (
         <div inert={!isActive} className={HERO_SLIDE}>
-            {image ? (
-                <picture>
-                    {poster && <source media="(orientation: portrait) and (width < 48rem)" srcSet={poster} />}
-                    <source media="(width >= 48rem)" srcSet={sized(image, "full")} />
-                    {/* Upright phones fade out the lower poster, where many print the title */}
-                    <img
-                        src={image}
-                        alt=""
-                        className="absolute inset-0 size-full object-cover object-[50%_25%] max-md:portrait:object-top max-md:portrait:mask-b-from-25% max-md:portrait:mask-b-to-62%"
-                        loading={index < 2 ? "eager" : "lazy"}
-                        fetchPriority={index === 0 ? "high" : "auto"}
-                        decoding="async"
-                    />
-                </picture>
-            ) : (
-                <ArtPlaceholder />
-            )}
+            <HeroArt media={media} index={index} />
             <div className="absolute inset-0 bg-linear-to-t from-background via-background/50 via-30% to-transparent to-70% max-md:portrait:hidden" />
             <div className="absolute inset-0 bg-linear-to-r from-background/85 via-background/40 via-40% to-transparent to-70% max-md:portrait:hidden" />
 
@@ -91,18 +153,7 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                             {media.tagline}
                         </p>
                     )}
-                    <div className="flex items-center gap-x-2 text-sm font-medium whitespace-nowrap tabular-nums sm:gap-x-3">
-                        {media.year && <span>{media.year}</span>}
-                        <Rating imdb={media.imdbRating} fallback={media.rating} />
-                        {type === "movie"
-                            ? !!media.runtime && <span>{formatRuntime(media.runtime)}</span>
-                            : !!media.aired_episodes && (
-                                  <span>
-                                      {media.aired_episodes} {media.aired_episodes === 1 ? "episode" : "episodes"}
-                                  </span>
-                              )}
-                        {media.certification && <Badge variant="outline">{media.certification}</Badge>}
-                    </div>
+                    <HeroFacts media={media} type={type} />
 
                     {/* From `lg` the credits list these */}
                     <p className="flex gap-x-3 text-sm whitespace-nowrap text-muted-foreground lg:hidden">
@@ -112,35 +163,7 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                         )}
                     </p>
 
-                    <div className="flex gap-3">
-                        {type === "show" ? (
-                            <Link
-                                href={`${href}?season=latest#seasons`}
-                                className={cn(buttonVariants({ size: "lg" }), HERO_ACTION, "max-sm:flex-1")}>
-                                <PlayIcon aria-hidden />
-                                Browse episodes
-                            </Link>
-                        ) : (
-                            media.ids?.imdb && (
-                                <WatchButton request={{ imdbId: media.ids.imdb, type, media }}>
-                                    <Button size="lg" className={cn(HERO_ACTION, "max-sm:flex-1")}>
-                                        <PlayIcon aria-hidden />
-                                        Watch now
-                                    </Button>
-                                </WatchButton>
-                            )
-                        )}
-                        <Link
-                            href={href}
-                            className={cn(
-                                buttonVariants({ variant: "secondary", size: "lg" }),
-                                HERO_ACTION,
-                                "max-sm:w-11 max-sm:px-0"
-                            )}>
-                            <InfoIcon aria-hidden />
-                            <span className="max-sm:sr-only">More info</span>
-                        </Link>
-                    </div>
+                    <HeroActions media={media} type={type} />
 
                     <p className={cn(HERO_OVERVIEW, "line-clamp-2 text-pretty text-foreground/80 lg:line-clamp-3")}>
                         {media.overview}
@@ -222,7 +245,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                 onScroll={({ currentTarget: el }) => setCurrent(Math.round(el.scrollLeft / el.clientWidth))}
                 className="flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain -outline-offset-2 scrollbar-none focus-ring motion-safe:scroll-smooth">
                 {items.map((item, index) => (
-                    <div key={mediaKey(item, index)} className="w-full shrink-0 snap-start snap-always">
+                    <div key={mediaKey(item)} className="w-full shrink-0 snap-start snap-always">
                         <HeroSlide item={item} index={index} isActive={index === current} />
                     </div>
                 ))}
@@ -237,7 +260,7 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                     const isActive = index === current;
 
                     return (
-                        <Tooltip key={mediaKey(item, index)}>
+                        <Tooltip key={mediaKey(item)}>
                             <TooltipTrigger
                                 onClick={() => showSlide(index)}
                                 aria-label={`Show ${media?.title}`}

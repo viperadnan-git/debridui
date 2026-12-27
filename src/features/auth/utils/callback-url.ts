@@ -4,5 +4,6 @@
  */
 export function getCallbackUrl(searchParams: { get(name: string): string | null }): string | null {
     const url = searchParams.get("callbackUrl");
-    return url?.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\") ? url : null;
+    // Browsers drop tabs and newlines from addresses, so "/<tab>/evil.com" would open evil.com
+    return url && /^\/(?![/\\])[^\t\n\r]*$/.test(url) ? url : null;
 }

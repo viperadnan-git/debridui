@@ -12,7 +12,7 @@ import {
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { PosterCard } from "@/components/poster-card";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { SiteLogo } from "@/features/media/components/site-logo";
 import { REPO_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";

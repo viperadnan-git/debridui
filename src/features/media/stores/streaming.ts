@@ -1,11 +1,13 @@
 import { toast } from "sonner";
 import { create } from "zustand";
-import { getStreamCapableAddons, sourcesQueryKey, userAddonsQueryOptions } from "@/features/addons/hooks/use-addons";
+import {
+    getStreamCapableAddons,
+    sourcesQueryOptions,
+    userAddonsQueryOptions,
+} from "@/features/addons/hooks/use-addons";
 import { recordPlayback } from "@/features/media/actions/playback-history";
 import { selectBestSource } from "@/features/media/utils/source-selector";
 import { usePreviewStore } from "@/features/preview/stores/preview";
-import { AddonClient } from "@/lib/addons/client";
-import { parseStreams } from "@/lib/addons/parser";
 import type { AddonSource, TvSearchParams } from "@/lib/addons/types";
 import { openInPlayer } from "@/lib/media/player";
 import { queryClient } from "@/lib/query-client";
@@ -184,19 +186,12 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
             }
 
             const sourcePromises = enabledAddons.map(async (addon) => {
-                const queryKey = sourcesQueryKey(addon.id, imdbId, type, tvParams);
-
-                const cached = queryClient.getQueryData<AddonSource[]>(queryKey);
-                if (cached) return cached;
-
+                const options = sourcesQueryOptions(addon, imdbId, type, tvParams);
                 try {
-                    const client = new AddonClient({ url: addon.url });
-                    const response = await client.fetchStreams(imdbId, type, tvParams);
-                    const parsed = parseStreams(response.streams, addon.id, addon.name);
-                    queryClient.setQueryData(queryKey, parsed);
-                    return parsed;
+                    return await queryClient.fetchQuery(options);
                 } catch {
-                    return [] as AddonSource[];
+                    // An old list beats none while the addon is down
+                    return queryClient.getQueryData<AddonSource[]>(options.queryKey) ?? [];
                 }
             });
 

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { ErrorScreen } from "@/components/error-screen";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 export default function RootError({ error, retry }: { error: unknown; retry: () => void }) {
     useEffect(() => {

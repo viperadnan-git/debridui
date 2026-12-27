@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -67,7 +67,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
     }
 
     const isDisabled = form.formState.isSubmitting || isRedirecting;
-    const typedEmail = form.watch("email");
+    const typedEmail = useWatch({ control: form.control, name: "email" });
     const resetParams = new URLSearchParams({
         ...(typedEmail && { email: typedEmail }),
         ...(callbackUrl !== "/dashboard" && { callbackUrl }),

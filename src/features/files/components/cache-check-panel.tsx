@@ -68,11 +68,9 @@ export function CacheCheckPanel({
     const [isAdding, setIsAdding] = useState(false);
     const [confirming, setConfirming] = useState(false);
 
-    const { results, isNative, isChecking, pendingCount, failed, retry, run } = useCacheCheck(
-        useMemo(() => rows.map((row) => row.hash), [rows])
-    );
+    const check = useCacheCheck(useMemo(() => rows.map((row) => row.hash), [rows]));
+    const { results, isNative } = check;
     const isCached = (row: Row) => !!results.get(row.hash)?.cached;
-    const cachedCount = rows.filter(isCached).length;
 
     /** Cached rows start selected; an explicit tick or untick outranks that from then on. */
     const isSelected = (row: Row) => manual.get(row.hash) ?? isCached(row);
@@ -173,30 +171,19 @@ export function CacheCheckPanel({
                 failed.map(([, status]) => status.message),
                 added ? undefined : toastId
             );
-            if (!added) return;
-
-            toast.success(`Added ${added} item${added === 1 ? "" : "s"}`, { id: toastId });
-            invalidateTorrentQueries(currentAccount.id);
-            onOpenChange(false);
+            if (added) {
+                toast.success(`Added ${added} item${added === 1 ? "" : "s"}`, { id: toastId });
+                invalidateTorrentQueries(currentAccount.id);
+                onOpenChange(false);
+            }
         } catch (error) {
             toast.error("Failed to add", { id: toastId });
             console.error(error);
-        } finally {
-            setIsAdding(false);
         }
+        setIsAdding(false);
     };
 
     const service = formatAccountType(currentAccount.type);
-
-    const summary = isChecking
-        ? "Checking…"
-        : failed
-          ? "The check didn't finish"
-          : results.size
-            ? `${cachedCount} of ${rows.length} cached`
-            : `${rows.length} to check`;
-
-    const canCheck = !isNative && !failed && pendingCount > 0;
 
     return (
         // React passes drops on the panel up to here, though it is drawn elsewhere on the page
@@ -260,22 +247,7 @@ export function CacheCheckPanel({
 
                     {rows.length ? (
                         <>
-                            <div className="flex h-10 shrink-0 items-center gap-2 border-y border-hairline bg-muted/20 px-5 text-sm text-muted-foreground tabular-nums">
-                                {isChecking && <Spinner />}
-                                <span role="status" className={cn(failed && !isChecking && "text-destructive")}>
-                                    {summary}
-                                </span>
-                                {failed && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        disabled={isChecking || !pendingCount}
-                                        onClick={retry}
-                                        className="-mr-2 ml-auto">
-                                        Retry
-                                    </Button>
-                                )}
-                            </div>
+                            <CheckStatus check={check} total={rows.length} cachedCount={rows.filter(isCached).length} />
                             <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                                 {rows.map((row) => (
                                     <CacheRow
@@ -288,28 +260,13 @@ export function CacheCheckPanel({
                                     />
                                 ))}
                             </ul>
-                            <DrawerFooter className="flex-row border-t border-hairline p-4 *:flex-1">
-                                {canCheck && (
-                                    <Button
-                                        variant={picked.length ? "secondary" : "default"}
-                                        size="lg"
-                                        disabled={isChecking}
-                                        onClick={run}>
-                                        Check {pendingCount}
-                                    </Button>
-                                )}
-                                {(isNative || results.size > 0) && (
-                                    <Button
-                                        size="lg"
-                                        disabled={isAdding || !picked.length}
-                                        onClick={() => (uncachedPicked.length ? setConfirming(true) : commit(picked))}>
-                                        {isAdding && <Spinner />}
-                                        {picked.length
-                                            ? `Add ${picked.length} to ${service}`
-                                            : "Select torrents to add"}
-                                    </Button>
-                                )}
-                            </DrawerFooter>
+                            <CheckActions
+                                check={check}
+                                pickedCount={picked.length}
+                                service={service}
+                                isAdding={isAdding}
+                                onAdd={() => (uncachedPicked.length ? setConfirming(true) : commit(picked))}
+                            />
                         </>
                     ) : (
                         <EmptyState
@@ -333,6 +290,66 @@ export function CacheCheckPanel({
                 </DrawerContent>
             </Drawer>
         </div>
+    );
+}
+
+type CacheCheck = ReturnType<typeof useCacheCheck>;
+
+function CheckStatus({ check, total, cachedCount }: { check: CacheCheck; total: number; cachedCount: number }) {
+    const { results, isChecking, failed, pendingCount, retry } = check;
+    const summary = isChecking
+        ? "Checking…"
+        : failed
+          ? "The check didn't finish"
+          : results.size
+            ? `${cachedCount} of ${total} cached`
+            : `${total} to check`;
+
+    return (
+        <div className="flex h-10 shrink-0 items-center gap-2 border-y border-hairline bg-muted/20 px-5 text-sm text-muted-foreground tabular-nums">
+            {isChecking && <Spinner />}
+            <span role="status" className={cn(failed && !isChecking && "text-destructive")}>
+                {summary}
+            </span>
+            {failed && (
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={isChecking || !pendingCount}
+                    onClick={retry}
+                    className="-mr-2 ml-auto">
+                    Retry
+                </Button>
+            )}
+        </div>
+    );
+}
+
+interface CheckActionsProps {
+    check: CacheCheck;
+    pickedCount: number;
+    service: string;
+    isAdding: boolean;
+    onAdd: () => void;
+}
+
+function CheckActions({ check, pickedCount, service, isAdding, onAdd }: CheckActionsProps) {
+    const { results, isNative, isChecking, failed, pendingCount, run } = check;
+
+    return (
+        <DrawerFooter className="flex-row border-t border-hairline p-4 *:flex-1">
+            {!isNative && !failed && pendingCount > 0 && (
+                <Button variant={pickedCount ? "secondary" : "default"} size="lg" disabled={isChecking} onClick={run}>
+                    Check {pendingCount}
+                </Button>
+            )}
+            {(isNative || results.size > 0) && (
+                <Button size="lg" disabled={isAdding || !pickedCount} onClick={onAdd}>
+                    {isAdding && <Spinner />}
+                    {pickedCount ? `Add ${pickedCount} to ${service}` : "Select torrents to add"}
+                </Button>
+            )}
+        </DrawerFooter>
     );
 }
 
@@ -400,10 +417,12 @@ const CacheRow = memo(function CacheRow({
                         size="xs"
                         title={row.hash}
                         aria-label={`Copy the hash of ${name}`}
-                        onClick={() => {
-                            navigator.clipboard.writeText(row.hash);
-                            toast.success("Hash copied");
-                        }}
+                        onClick={() =>
+                            navigator.clipboard.writeText(row.hash).then(
+                                () => toast.success("Hash copied"),
+                                () => toast.error("Couldn’t copy the hash")
+                            )
+                        }
                         className="z-1 -ml-2 font-normal text-muted-foreground">
                         <CopyIcon />
                         {row.hash.slice(0, 8)}

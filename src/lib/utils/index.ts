@@ -130,9 +130,9 @@ export const downloadLinks = (downloads: Pick<DebridLinkInfo, "link" | "name">[]
     }, 1000);
 };
 
-export const copyLinksToClipboard = (links: DebridLinkInfo[]) => {
+export const copyLinksToClipboard = async (links: DebridLinkInfo[]) => {
     const text = links.map((link) => link.link).join("\n");
-    navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(text);
 };
 
 export const getFileType = (name: string): FileType => {

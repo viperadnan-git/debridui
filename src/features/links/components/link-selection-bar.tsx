@@ -52,15 +52,14 @@ export function LinkSelectionBar({
             await fn();
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Action failed");
-        } finally {
-            setLoading(null);
         }
+        setLoading(null);
     };
 
     const handleCopy = withLoading("copy", async () => {
         const links = await resolveLinks();
         if (links.length === 0) return;
-        copyLinksToClipboard(links);
+        await copyLinksToClipboard(links);
         toast.success(`Copied ${links.length} link${links.length !== 1 ? "s" : ""} to clipboard`);
     });
 

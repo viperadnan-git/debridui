@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTraktNextEpisode, useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
+import { getYouTubeId } from "@/features/media/utils/youtube";
 import { getBackdropUrl, getPosterUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktPerson } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
@@ -18,7 +19,7 @@ import { HeroTextSkeleton } from "./hero-text-skeleton";
 import { MediaTitle } from "./media-title";
 import { MoviePlayButton, ShowPlayButton } from "./play-button";
 import { Rating } from "./rating";
-import { getYouTubeId, VideoDialog } from "./video-dialog";
+import { VideoDialog } from "./video-dialog";
 
 interface MediaHeaderProps {
     media: TraktMedia;
@@ -75,16 +76,101 @@ function ShowStatus({ mediaId, status }: { mediaId: string; status?: string }) {
     );
 }
 
+function HeaderArt({ media }: { media: TraktMedia }) {
+    const poster = getPosterUrl(media.images);
+    const image = getBackdropUrl(media.images) ?? poster;
+    if (!image) {
+        return (
+            <ArtPlaceholder className="bg-background portrait:bottom-auto portrait:aspect-2/3 portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:aspect-4/5" />
+        );
+    }
+
+    return (
+        <div className="absolute inset-0 animate-in overflow-hidden fade-in-0 duration-700">
+            <picture>
+                {poster && <source media="(orientation: portrait)" srcSet={poster} />}
+                {/* Portrait fades out the lower poster, where many print the title. Its height is in
+                                whole pixels, or the faded edge shows as a thin line */}
+                <img
+                    src={image}
+                    alt=""
+                    className="w-full object-cover portrait:h-[round(down,150vw,1px)] portrait:object-top portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:h-[round(down,(100vw-4.5rem)*1.25,1px)] landscape:h-full landscape:object-[50%_20%]"
+                    decoding="async"
+                />
+            </picture>
+            <div className="absolute inset-0 portrait:hidden bg-linear-to-t from-background via-background/50 via-30% to-transparent to-70%" />
+            <div className="absolute inset-0 portrait:hidden bg-linear-to-r from-background/85 via-background/40 via-40% to-transparent to-70%" />
+        </div>
+    );
+}
+
+interface HeaderFactsProps extends Pick<MediaHeaderProps, "media" | "type"> {
+    ratings: ReturnType<typeof useTraktRatings>["data"];
+    isLoading: boolean;
+}
+
+function HeaderFacts({ media, type, ratings, isLoading }: HeaderFactsProps) {
+    return (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm font-medium tabular-nums sm:gap-x-3">
+            {media.year && <span>{media.year}</span>}
+            {/* Without an address it is plain text */}
+            <a
+                href={(ratings?.imdb?.rating && ratings.imdb.link) || undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative flex rounded-sm transition-opacity focus-ring after:absolute after:-inset-x-1 after:-inset-y-3 [&:any-link:active]:opacity-70 pointer-fine:[&:any-link:hover]:opacity-80">
+                {/* Held back until the IMDb answer is in, so the score never changes on screen */}
+                <Rating
+                    imdb={ratings?.imdb?.rating}
+                    fallback={media.rating}
+                    className={cn("min-w-14 transition-opacity", isLoading && "opacity-0")}
+                />
+            </a>
+            {!!media.runtime && (
+                <span className="flex gap-1.5">
+                    {formatRuntime(media.runtime)}
+                    {type === "movie" && <EndsAt minutes={media.runtime} />}
+                </span>
+            )}
+            {type === "show" && !!media.aired_episodes && <span>{media.aired_episodes} episodes</span>}
+            {media.certification && <Badge variant="outline">{media.certification}</Badge>}
+        </div>
+    );
+}
+
+function HeaderActions({ media, mediaId, type }: MediaHeaderProps) {
+    const imdbId = media.ids?.imdb;
+    const trailerId = getYouTubeId(media.trailer);
+
+    return (
+        <div className="flex gap-3">
+            {imdbId &&
+                (type === "movie" ? (
+                    <MoviePlayButton media={media} imdbId={imdbId} />
+                ) : (
+                    !!media.aired_episodes && <ShowPlayButton media={media} mediaId={mediaId} imdbId={imdbId} />
+                ))}
+            {trailerId && (
+                <VideoDialog videoId={trailerId} title={`${media.title} trailer`}>
+                    <Button
+                        size="lg"
+                        variant="secondary"
+                        className="h-16 gap-2.5 px-6 backdrop-blur-sm max-sm:w-16 max-sm:px-0">
+                        <FilmSlateIcon className="size-7 sm:size-6" />
+                        <span className="max-sm:sr-only">Trailer</span>
+                    </Button>
+                </VideoDialog>
+            )}
+        </div>
+    );
+}
+
 export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: MediaHeaderProps) {
     const { data: people, isPending: peoplePending } = useTraktPeople(mediaId, type === "movie" ? "movies" : "shows");
     const { data: ratings, isLoading: ratingsLoading } = useTraktRatings(
         mediaId,
         type === "movie" ? "movies" : "shows"
     );
-    const poster = getPosterUrl(media.images);
-    const image = getBackdropUrl(media.images) ?? poster;
-    const imdbId = media.ids?.imdb;
-    const trailerId = getYouTubeId(media.trailer);
 
     const names = (list?: { person: TraktPerson }[]) =>
         list?.slice(0, 3).map(({ person }) => ({
@@ -109,28 +195,7 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
     ].filter((credit) => credit.names.length || credit.pendingLines);
 
     return (
-        <HeroFrame
-            art={
-                image ? (
-                    <div className="absolute inset-0 animate-in overflow-hidden fade-in-0 duration-700">
-                        <picture>
-                            {poster && <source media="(orientation: portrait)" srcSet={poster} />}
-                            {/* Portrait fades out the lower poster, where many print the title. Its height is in
-                                whole pixels, or the faded edge shows as a thin line */}
-                            <img
-                                src={image}
-                                alt=""
-                                className="w-full object-cover portrait:h-[round(down,150vw,1px)] portrait:object-top portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:h-[round(down,(100vw-4.5rem)*1.25,1px)] landscape:h-full landscape:object-[50%_20%]"
-                                decoding="async"
-                            />
-                        </picture>
-                        <div className="absolute inset-0 portrait:hidden bg-linear-to-t from-background via-background/50 via-30% to-transparent to-70%" />
-                        <div className="absolute inset-0 portrait:hidden bg-linear-to-r from-background/85 via-background/40 via-40% to-transparent to-70%" />
-                    </div>
-                ) : (
-                    <ArtPlaceholder className="bg-background portrait:bottom-auto portrait:aspect-2/3 portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:aspect-4/5" />
-                )
-            }>
+        <HeroFrame art={<HeaderArt media={media} />}>
             <div className="grid animate-in fade-in-0 slide-in-from-bottom-2 duration-500 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
                 <div className="min-w-0 space-y-4">
                     {/* A title without a logo is shorter; hold the logo's height */}
@@ -138,54 +203,11 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                         <MediaTitle media={media} as="h1" />
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm font-medium tabular-nums sm:gap-x-3">
-                        {media.year && <span>{media.year}</span>}
-                        {/* Without an address it is plain text */}
-                        <a
-                            href={(ratings?.imdb?.rating && ratings.imdb.link) || undefined}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="relative flex rounded-sm transition-opacity focus-ring after:absolute after:-inset-x-1 after:-inset-y-3 [&:any-link:active]:opacity-70 pointer-fine:[&:any-link:hover]:opacity-80">
-                            {/* Held back until the IMDb answer is in, so the score never changes on screen */}
-                            <Rating
-                                imdb={ratings?.imdb?.rating}
-                                fallback={media.rating}
-                                className={cn("min-w-14 transition-opacity", ratingsLoading && "opacity-0")}
-                            />
-                        </a>
-                        {!!media.runtime && (
-                            <span className="flex gap-1.5">
-                                {formatRuntime(media.runtime)}
-                                {type === "movie" && <EndsAt minutes={media.runtime} />}
-                            </span>
-                        )}
-                        {type === "show" && !!media.aired_episodes && <span>{media.aired_episodes} episodes</span>}
-                        {media.certification && <Badge variant="outline">{media.certification}</Badge>}
-                    </div>
+                    <HeaderFacts media={media} type={type} ratings={ratings} isLoading={ratingsLoading} />
 
                     {type === "show" && <ShowStatus mediaId={mediaId} status={media.status} />}
 
-                    <div className="flex gap-3">
-                        {imdbId &&
-                            (type === "movie" ? (
-                                <MoviePlayButton media={media} imdbId={imdbId} />
-                            ) : (
-                                !!media.aired_episodes && (
-                                    <ShowPlayButton media={media} mediaId={mediaId} imdbId={imdbId} />
-                                )
-                            ))}
-                        {trailerId && (
-                            <VideoDialog videoId={trailerId} title={`${media.title} trailer`}>
-                                <Button
-                                    size="lg"
-                                    variant="secondary"
-                                    className="h-16 gap-2.5 px-6 backdrop-blur-sm max-sm:w-16 max-sm:px-0">
-                                    <FilmSlateIcon className="size-7 sm:size-6" />
-                                    <span className="max-sm:sr-only">Trailer</span>
-                                </Button>
-                            </VideoDialog>
-                        )}
-                    </div>
+                    <HeaderActions media={media} mediaId={mediaId} type={type} />
 
                     {media.overview && <ExpandableText text={media.overview} className="min-h-[3lh]" />}
                 </div>

@@ -469,6 +469,7 @@ export default class RealDebridClient extends BaseClient {
                 queryKey: RealDebridClient.FOLDER_PATTERNS_KEY,
                 queryFn: async () => {
                     const response = await fetch(getProxyUrl("https://api.real-debrid.com/rest/1.0/hosts/regexFolder"));
+                    if (!response.ok) throw new Error(`Folder patterns: ${response.status}`);
                     const rawPatterns: string[] = await response.json();
 
                     // Convert PHP-style regex "/pattern/" to pattern string for storage
@@ -490,8 +491,8 @@ export default class RealDebridClient extends BaseClient {
                 })
                 .filter((r): r is RegExp => r !== null);
         } catch {
-            // Fetch failed - return empty (all links treated as single files)
-            RealDebridClient.compiledPatterns = [];
+            // Treats all links as single files for now; the next one asks again
+            return [];
         }
 
         return RealDebridClient.compiledPatterns;

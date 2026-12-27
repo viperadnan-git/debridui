@@ -2,7 +2,7 @@
 
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useSaveUserSettings } from "@/features/settings/hooks/use-user-settings";

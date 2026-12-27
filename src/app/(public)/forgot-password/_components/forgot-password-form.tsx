@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { type UseFormReturn, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,18 @@ const passwordSchema = z
         path: ["confirmPassword"],
     });
 
+const SERVER_UNREACHABLE = "Couldn’t reach the server. Check your connection and try again.";
+
+type EmailValues = z.infer<typeof emailSchema>;
+type PasswordValues = z.infer<typeof passwordSchema>;
+
+/** The forms live in the parent, so going back a step keeps what was typed */
+interface StepProps<T extends EmailValues | PasswordValues> {
+    form: UseFormReturn<T>;
+    onSubmit: (values: T) => Promise<void>;
+    isSubmitting: boolean;
+}
+
 export default function ForgotPasswordForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -42,27 +54,33 @@ export default function ForgotPasswordForm() {
     const [otp, setOtp] = useState<string | null>(null);
     const [isRedirecting, setIsRedirecting] = useState(false);
 
-    const emailForm = useForm<z.infer<typeof emailSchema>>({
+    const emailForm = useForm<EmailValues>({
         resolver: zodResolver(emailSchema),
         defaultValues: { email: searchParams.get("email") ?? "" },
     });
-    const passwordForm = useForm<z.infer<typeof passwordSchema>>({
+    const passwordForm = useForm<PasswordValues>({
         resolver: zodResolver(passwordSchema),
         defaultValues: { password: "", confirmPassword: "" },
     });
 
-    async function requestCode({ email }: z.infer<typeof emailSchema>) {
-        const { error } = await authClient.emailOtp.requestPasswordReset({ email });
-        if (error) {
-            toast.error(error.message || "Couldn't send a reset code");
-            return;
+    async function requestCode({ email }: EmailValues) {
+        try {
+            const { error } = await authClient.emailOtp.requestPasswordReset({ email });
+            if (error) {
+                toast.error(error.message || "Couldn't send a reset code");
+                return;
+            }
+            setPendingEmail(email);
+        } catch {
+            toast.error(SERVER_UNREACHABLE);
         }
-        setPendingEmail(email);
     }
 
-    async function resetPassword({ password }: z.infer<typeof passwordSchema>) {
+    async function resetPassword({ password }: PasswordValues) {
         if (!pendingEmail || !otp) return;
-        const { error } = await authClient.emailOtp.resetPassword({ email: pendingEmail, otp, password });
+        const { error } = await authClient.emailOtp
+            .resetPassword({ email: pendingEmail, otp, password })
+            .catch(() => ({ error: { code: undefined, message: SERVER_UNREACHABLE } }));
         if (error) {
             // Code expired or was used up between steps
             if (["OTP_EXPIRED", "INVALID_OTP", "TOO_MANY_ATTEMPTS"].includes(error.code ?? "")) {
@@ -74,8 +92,8 @@ export default function ForgotPasswordForm() {
             return;
         }
         setIsRedirecting(true);
-        const signIn = await authClient.signIn.email({ email: pendingEmail, password });
-        if (signIn.error) {
+        const signIn = await authClient.signIn.email({ email: pendingEmail, password }).catch(() => null);
+        if (!signIn || signIn.error) {
             toast.success("Password reset. Log in with your new password.");
             router.push(loginUrl);
             return;
@@ -100,53 +118,11 @@ export default function ForgotPasswordForm() {
                 ) : undefined
             }>
             {step === "password" ? (
-                <Form {...passwordForm}>
-                    <form onSubmit={passwordForm.handleSubmit(resetPassword)} className="flex flex-col gap-6">
-                        <FormField
-                            control={passwordForm.control}
-                            name="password"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>New password</FormLabel>
-                                    <FormControl>
-                                        <PasswordInput
-                                            placeholder="At least 8 characters"
-                                            autoComplete="new-password"
-                                            autoFocus
-                                            {...field}
-                                        />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <FormField
-                            control={passwordForm.control}
-                            name="confirmPassword"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Confirm new password</FormLabel>
-                                    <FormControl>
-                                        <PasswordInput
-                                            placeholder="Re-enter your new password"
-                                            autoComplete="new-password"
-                                            {...field}
-                                        />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <Button
-                            type="submit"
-                            size="lg"
-                            className="w-full"
-                            disabled={passwordForm.formState.isSubmitting || isRedirecting}>
-                            {(passwordForm.formState.isSubmitting || isRedirecting) && <Spinner />}
-                            Reset password
-                        </Button>
-                    </form>
-                </Form>
+                <PasswordStep
+                    form={passwordForm}
+                    onSubmit={resetPassword}
+                    isSubmitting={passwordForm.formState.isSubmitting || isRedirecting}
+                />
             ) : step === "code" && pendingEmail ? (
                 <EmailOTPForm
                     email={pendingEmail}
@@ -156,35 +132,94 @@ export default function ForgotPasswordForm() {
                     onBack={() => setPendingEmail(null)}
                 />
             ) : (
-                <Form {...emailForm}>
-                    <form onSubmit={emailForm.handleSubmit(requestCode)} className="flex flex-col gap-6">
-                        <FormField
-                            control={emailForm.control}
-                            name="email"
-                            render={({ field }) => (
-                                <FormItem>
-                                    <FormLabel>Email</FormLabel>
-                                    <FormControl>
-                                        <Input type="email" placeholder="name@example.com" autoFocus {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                </FormItem>
-                            )}
-                        />
-                        <Button type="submit" size="lg" className="w-full" disabled={emailForm.formState.isSubmitting}>
-                            {emailForm.formState.isSubmitting ? "Sending code…" : "Send reset code"}
-                        </Button>
-                        <div className="text-center text-sm text-muted-foreground">
-                            Remembered it?{" "}
-                            <Link
-                                href={loginUrl}
-                                className="focus-ring rounded-sm text-foreground underline underline-offset-4">
-                                Back to sign in
-                            </Link>
-                        </div>
-                    </form>
-                </Form>
+                <EmailStep
+                    form={emailForm}
+                    onSubmit={requestCode}
+                    isSubmitting={emailForm.formState.isSubmitting}
+                    loginUrl={loginUrl}
+                />
             )}
         </AuthShell>
+    );
+}
+
+function EmailStep({ form, onSubmit, isSubmitting, loginUrl }: StepProps<EmailValues> & { loginUrl: string }) {
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
+                <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Email</FormLabel>
+                            <FormControl>
+                                <Input type="email" placeholder="name@example.com" autoFocus {...field} />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting ? "Sending code…" : "Send reset code"}
+                </Button>
+                <div className="text-center text-sm text-muted-foreground">
+                    Remembered it?{" "}
+                    <Link
+                        href={loginUrl}
+                        className="focus-ring rounded-sm text-foreground underline underline-offset-4">
+                        Back to sign in
+                    </Link>
+                </div>
+            </form>
+        </Form>
+    );
+}
+
+function PasswordStep({ form, onSubmit, isSubmitting }: StepProps<PasswordValues>) {
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
+                <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>New password</FormLabel>
+                            <FormControl>
+                                <PasswordInput
+                                    placeholder="At least 8 characters"
+                                    autoComplete="new-password"
+                                    autoFocus
+                                    {...field}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <FormField
+                    control={form.control}
+                    name="confirmPassword"
+                    render={({ field }) => (
+                        <FormItem>
+                            <FormLabel>Confirm new password</FormLabel>
+                            <FormControl>
+                                <PasswordInput
+                                    placeholder="Re-enter your new password"
+                                    autoComplete="new-password"
+                                    {...field}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
+                <Button type="submit" size="lg" className="w-full" disabled={isSubmitting}>
+                    {isSubmitting && <Spinner />}
+                    Reset password
+                </Button>
+            </form>
+        </Form>
     );
 }

@@ -10,7 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { cn } from "cn";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 // Sonner's own stylesheet is outside Tailwind's layers, so anything it also sets needs `!`
 const Toaster = (props: ToasterProps) => (

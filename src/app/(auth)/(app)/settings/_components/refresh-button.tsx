@@ -10,8 +10,7 @@ export function RefreshButton({ onRefresh }: { onRefresh: () => Promise<unknown>
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
-        await onRefresh();
-        setIsRefreshing(false);
+        await onRefresh().finally(() => setIsRefreshing(false));
     };
 
     return (

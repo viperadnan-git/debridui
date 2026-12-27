@@ -12,29 +12,33 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { invalidateTorrentQueries, removeTorrentWithCleanup } from "@/features/files/hooks/use-file-actions";
 import type { AddonSource } from "@/lib/addons/types";
+import type { DebridClient } from "@/lib/debrid/client";
 import { cn } from "@/lib/utils";
 import { type AddedSource, getAddedSourceKey, useAddedSourcesStore } from "@/stores/added-sources";
 
-function useAddSource({ magnet, url }: AddonSource) {
+async function addToAccount(client: DebridClient, { magnet, url }: AddonSource): Promise<AddedSource> {
+    if (magnet) {
+        const result = (await client.addTorrent([magnet]))[magnet];
+        if (!result.success) throw new Error(result.message);
+        return { status: result.is_cached ? "ready" : "downloading", fileId: result.id?.toString() };
+    }
+    // No hash to add directly — hitting the play url makes the addon resolve it into the account
+    const controller = new AbortController();
+    await fetch(url as string, { mode: "no-cors", signal: controller.signal });
+    controller.abort(); // headers are in, drop the body
+    return { status: "ready" };
+}
+
+function useAddSource(source: AddonSource) {
     const { client, currentAccount } = useAuthGuaranteed();
-    const key = getAddedSourceKey(currentAccount.id, magnet ?? url);
+    const key = getAddedSourceKey(currentAccount.id, source.magnet ?? source.url);
     const added = useAddedSourcesStore((state) => state[key]);
     const setAdded = (added?: AddedSource) => useAddedSourcesStore.setState({ [key]: added });
 
     const add = async () => {
         setAdded({ status: "adding" });
         try {
-            if (magnet) {
-                const result = (await client.addTorrent([magnet]))[magnet];
-                if (!result.success) throw new Error(result.message);
-                setAdded({ status: result.is_cached ? "ready" : "downloading", fileId: result.id?.toString() });
-            } else {
-                // No hash to add directly — hitting the play url makes the addon resolve it into the account
-                const controller = new AbortController();
-                await fetch(url as string, { mode: "no-cors", signal: controller.signal });
-                controller.abort(); // headers are in, drop the body
-                setAdded({ status: "ready" });
-            }
+            setAdded(await addToAccount(client, source));
             invalidateTorrentQueries(currentAccount.id);
         } catch (error) {
             toast.error("Could not add the source", {

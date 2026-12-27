@@ -7,7 +7,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { PageHeader } from "@/components/layout/page-header";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Card } from "@/components/ui/card";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { SiteLogo } from "@/features/media/components/site-logo";

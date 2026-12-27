@@ -14,6 +14,7 @@ import { MediaCard } from "@/features/media/components/media-card";
 import { MediaRow } from "@/features/media/components/media-row";
 import { MediaTileSkeleton } from "@/features/media/components/media-tile";
 import { useTraktMostSearched } from "@/features/media/hooks/use-trakt";
+import { mediaKey } from "@/features/media/utils/media-key";
 import { ClearHistoryButton } from "@/features/search/components/clear-history-button";
 import {
     useRecordSearchPick,
@@ -105,11 +106,7 @@ export function MostSearched() {
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     {items ? (
                         items.map((item, index) => (
-                            <BackdropTile
-                                key={(item.movie ?? item.show)?.ids?.slug ?? index}
-                                item={item}
-                                isLarge={index === 0}
-                            />
+                            <BackdropTile key={mediaKey(item)} item={item} isLarge={index === 0} />
                         ))
                     ) : (
                         <SkeletonRepeat count={TILES}>

@@ -74,8 +74,10 @@ const FileActionButton = memo(function FileActionButton({
         } else if (action === "download") {
             downloadLinks([link]);
         } else {
-            copyLinksToClipboard([link]);
-            toast.success("Links copied to clipboard");
+            return copyLinksToClipboard([link]).then(
+                () => toast.success("Link copied to clipboard"),
+                () => toast.error("Couldn’t copy the link. Try again.")
+            );
         }
     };
 
@@ -109,6 +111,34 @@ const FileActionButton = memo(function FileActionButton({
     );
 });
 
+function FileActions({
+    node,
+    allFileNodes,
+    fileId,
+}: {
+    node: DebridFileNode;
+    allFileNodes: DebridFileNode[];
+    fileId: string;
+}) {
+    const mediaPlayer = useSettingsStore((state) => state.get("mediaPlayer"));
+    const fileType = getFileType(node.name);
+    const isVideo = fileType === FileType.VIDEO;
+    const canPreview =
+        fileType === FileType.IMAGE || fileType === FileType.TEXT || (isVideo && mediaPlayer === MediaPlayer.BROWSER);
+
+    return (
+        <div className="-mr-1.5 flex shrink-0">
+            {canPreview ? (
+                <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />
+            ) : (
+                isVideo && <FileActionButton node={node} action="play" />
+            )}
+            <FileActionButton node={node} action="copy" />
+            <FileActionButton node={node} action="download" />
+        </div>
+    );
+}
+
 interface TreeNodeProps extends FlatNode {
     fileId: string;
     isMobile: boolean;
@@ -128,7 +158,6 @@ const TreeNode = memo(function TreeNode({
 }: TreeNodeProps) {
     const hasChildren = node.children.length > 0;
     const [tooltipOpen, setTooltipOpen] = useState(false);
-    const mediaPlayer = useSettingsStore((state) => state.get("mediaPlayer"));
 
     const nodeIds = useMemo(() => collectFileNodes(node).map(({ id }) => id), [node]);
     const selection = useNodeSelectionState(fileId, nodeIds);
@@ -146,9 +175,6 @@ const TreeNode = memo(function TreeNode({
     const touchSelect = useTouchSelect(toggleSelected);
 
     const isFile = node.type === "file";
-    const fileType = isFile ? getFileType(node.name) : null;
-    const canPreview = fileType === FileType.IMAGE || fileType === FileType.TEXT;
-    const isVideoWithBrowserPlayer = fileType === FileType.VIDEO && mediaPlayer === MediaPlayer.BROWSER;
 
     return (
         // biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button and Checkbox are the keyboard targets
@@ -231,17 +257,7 @@ const TreeNode = memo(function TreeNode({
                 </span>
             </div>
 
-            {isFile && (
-                <div className="-mr-1.5 flex shrink-0">
-                    {isVideoWithBrowserPlayer && <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />}
-                    {fileType === FileType.VIDEO && !isVideoWithBrowserPlayer && (
-                        <FileActionButton node={node} action="play" />
-                    )}
-                    {canPreview && <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />}
-                    <FileActionButton node={node} action="copy" />
-                    <FileActionButton node={node} action="download" />
-                </div>
-            )}
+            {isFile && <FileActions node={node} allFileNodes={allFileNodes} fileId={fileId} />}
         </div>
     );
 });

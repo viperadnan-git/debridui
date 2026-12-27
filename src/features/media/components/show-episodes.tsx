@@ -159,9 +159,10 @@ const EpisodesSection = memo(function EpisodesSection({
     );
 });
 
-export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowEpisodesProps) {
+/** The seasons as Trakt has them */
+function SeasonEpisodes({ media, mediaId }: ShowEpisodesProps) {
     const queryClient = useQueryClient();
-    const [{ season: seasonParam, group: selectedGroup, part: selectedGroupIndex }, setParams] = useQueryStates(PARAMS);
+    const [{ season: seasonParam }, setParams] = useQueryStates(PARAMS);
     const { data: seasons, isLoading: seasonsLoading } = useTraktShowSeasons(mediaId);
 
     const { data: history, isLoading: historyLoading } = usePlaybackHistory();
@@ -172,30 +173,119 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
     // Without a season in the URL, wait to know which one they are watching instead of jumping to it
     const isPicking = !seasonParam && historyLoading;
 
-    const { data: episodeGroups } = useTMDBSeriesEpisodeGroups(media?.ids?.tmdb ?? 0);
-    const { data: groupDetails } = useTMDBEpisodeGroupDetails(selectedGroup !== "default" ? selectedGroup : "");
-
-    const handleGroupChange = (group: string) => {
-        // The menu sits under the list, which starts over
-        document.getElementById("seasons")?.scrollIntoView();
-        setParams({ group, part: null });
-    };
-
-    // Filter out "specials" group (order 0)
-    const filteredGroups = useMemo(() => groupDetails?.groups.filter((g) => g.order !== 0), [groupDetails]);
-
-    // Pre-map TMDB episodes to TraktEpisode format for the selected group
-    const groupEpisodes = useMemo(() => {
-        const group = filteredGroups?.[selectedGroupIndex];
-        return group?.episodes.map((ep, i) => tmdbEpisodeToTrakt(ep, group.order, i));
-    }, [filteredGroups, selectedGroupIndex]);
-
     const prefetchSeason = (season: string) =>
         queryClient.prefetchQuery({
             queryKey: ["trakt", "season", "episodes", mediaId, Number(season)],
             queryFn: () => traktClient.getShowEpisodes(mediaId, Number(season)),
             staleTime: 24 * 60 * 60 * 1000,
         });
+
+    return (
+        <>
+            {seasonsLoading || isPicking ? (
+                <PillPickerSkeleton />
+            ) : (
+                !!seasons?.length && (
+                    <PillPicker
+                        label="Season"
+                        items={seasons.map(({ number }) => ({
+                            value: String(number),
+                            label: seasonName(number),
+                        }))}
+                        value={String(selectedSeason)}
+                        onValueChange={(season) => setParams({ season })}
+                        onPrefetch={prefetchSeason}
+                    />
+                )
+            )}
+            {media && !isPicking ? (
+                <EpisodesSection
+                    selectedSeason={selectedSeason}
+                    season={seasons?.find((s) => s.number === selectedSeason)}
+                    mediaId={mediaId}
+                    media={media}
+                />
+            ) : (
+                <>
+                    <EpisodesHeading isLoading />
+                    <EpisodeListSkeleton />
+                </>
+            )}
+        </>
+    );
+}
+
+/** Another order of the episodes, from TMDB */
+function GroupEpisodes({ groupId, media }: { groupId: string; media?: TraktMedia }) {
+    const [{ part }, setParams] = useQueryStates(PARAMS);
+    const { data: groupDetails, isLoading } = useTMDBEpisodeGroupDetails(groupId);
+
+    // Filter out "specials" group (order 0)
+    const groups = useMemo(() => groupDetails?.groups.filter((g) => g.order !== 0), [groupDetails]);
+
+    // Pre-map TMDB episodes to TraktEpisode format for the selected group
+    const episodes = useMemo(() => {
+        const group = groups?.[part];
+        return group?.episodes.map((ep, i) => tmdbEpisodeToTrakt(ep, group.order, i));
+    }, [groups, part]);
+
+    // Without a TMDB key it never loads
+    if (!groups && !isLoading) {
+        return (
+            <>
+                <EpisodesHeading />
+                <EmptyState
+                    icon={<WarningCircleIcon />}
+                    title="Could not load this episode order"
+                    description="It comes from TMDB. Check your TMDB key in Settings, or use the default order.">
+                    <Button
+                        variant="outline"
+                        className="h-11 sm:h-9"
+                        onClick={() => setParams({ group: null, part: null })}>
+                        Use default order
+                    </Button>
+                </EmptyState>
+            </>
+        );
+    }
+
+    if (!groups) {
+        return (
+            <>
+                <PillPickerSkeleton />
+                <EpisodesHeading isLoading />
+                <EpisodeListSkeleton />
+            </>
+        );
+    }
+
+    return (
+        <>
+            {groups.length > 1 && (
+                <PillPicker
+                    label="Season"
+                    items={groups.map((group, index) => ({ value: String(index), label: group.name }))}
+                    value={String(part)}
+                    onValueChange={(index) => setParams({ part: Number(index) })}
+                />
+            )}
+            <EpisodesHeading count={episodes?.length} />
+            {media && episodes && (
+                <EpisodeList key={part} episodes={episodes} imdbId={media.ids?.imdb} showMedia={media} />
+            )}
+        </>
+    );
+}
+
+export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowEpisodesProps) {
+    const [{ group: selectedGroup }, setParams] = useQueryStates(PARAMS);
+    const { data: episodeGroups } = useTMDBSeriesEpisodeGroups(media?.ids?.tmdb ?? 0);
+
+    const handleGroupChange = (group: string) => {
+        // The menu sits under the list, which starts over
+        document.getElementById("seasons")?.scrollIntoView();
+        setParams({ group, part: null });
+    };
 
     const groupItems = [
         { value: "default", label: "Default order" },
@@ -205,66 +295,9 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
     return (
         <section id="seasons" className="space-y-4 scroll-mt-16">
             {selectedGroup === "default" ? (
-                <>
-                    {seasonsLoading || isPicking ? (
-                        <PillPickerSkeleton />
-                    ) : (
-                        !!seasons?.length && (
-                            <PillPicker
-                                label="Season"
-                                items={seasons.map(({ number }) => ({
-                                    value: String(number),
-                                    label: seasonName(number),
-                                }))}
-                                value={String(selectedSeason)}
-                                onValueChange={(season) => setParams({ season })}
-                                onPrefetch={prefetchSeason}
-                            />
-                        )
-                    )}
-                    {media && !isPicking ? (
-                        <EpisodesSection
-                            selectedSeason={selectedSeason}
-                            season={seasons?.find((s) => s.number === selectedSeason)}
-                            mediaId={mediaId}
-                            media={media}
-                        />
-                    ) : (
-                        <>
-                            <EpisodesHeading isLoading />
-                            <EpisodeListSkeleton />
-                        </>
-                    )}
-                </>
-            ) : !filteredGroups ? (
-                <>
-                    <PillPickerSkeleton />
-                    <EpisodesHeading isLoading />
-                    <EpisodeListSkeleton />
-                </>
+                <SeasonEpisodes media={media} mediaId={mediaId} />
             ) : (
-                <>
-                    {filteredGroups.length > 1 && (
-                        <PillPicker
-                            label="Season"
-                            items={filteredGroups.map((group, index) => ({
-                                value: String(index),
-                                label: group.name,
-                            }))}
-                            value={String(selectedGroupIndex)}
-                            onValueChange={(index) => setParams({ part: Number(index) })}
-                        />
-                    )}
-                    <EpisodesHeading count={groupEpisodes?.length} />
-                    {media && groupEpisodes && (
-                        <EpisodeList
-                            key={selectedGroupIndex}
-                            episodes={groupEpisodes}
-                            imdbId={media.ids?.imdb}
-                            showMedia={media}
-                        />
-                    )}
-                </>
+                <GroupEpisodes groupId={selectedGroup} media={media} />
             )}
 
             {(selectedGroup !== "default" || !!episodeGroups?.results?.length) && (

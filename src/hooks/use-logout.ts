@@ -14,18 +14,23 @@ export function useLogout() {
     const logout = useCallback(async () => {
         setIsLoggingOut(true);
         const toastId = toast.loading("Logging out…");
-        try {
-            await clearAppCache();
-            await authClient.signOut();
-
-            toast.success("Logged out successfully", { id: toastId });
-            router.push("/login");
-        } catch (error) {
+        const fail = (error: unknown) => {
             toast.error("Failed to logout", { id: toastId });
             console.error("Error logging out:", error);
-        } finally {
-            setIsLoggingOut(false);
+        };
+        try {
+            await clearAppCache();
+            const { error } = await authClient.signOut();
+            if (error) {
+                fail(error);
+            } else {
+                toast.success("Logged out successfully", { id: toastId });
+                router.push("/login");
+            }
+        } catch (error) {
+            fail(error);
         }
+        setIsLoggingOut(false);
     }, [router]);
 
     return { logout, isLoggingOut };

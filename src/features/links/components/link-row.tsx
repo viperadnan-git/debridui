@@ -61,18 +61,48 @@ function IconAction({
     );
 }
 
-export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSelect }: LinkRowProps) {
-    const touchSelect = useTouchSelect(() => onToggleSelect(download.id));
+function LinkMeta({ download, showProgress }: { download: WebDownload; showProgress: boolean }) {
+    const { actions } = useLinkActions();
+    const host = download.host ?? hostOf(download.originalLink);
+
+    return (
+        <div className="col-start-1 flex items-center gap-1.5 min-w-0 text-xs text-muted-foreground">
+            <LinkStatusLabel status={download.status} />
+            {showProgress && (
+                <>
+                    <span className="text-muted-foreground/60">·</span>
+                    <span className="tabular-nums text-foreground/70">{Math.round(download.progress!)}%</span>
+                </>
+            )}
+            {download.size ? (
+                <>
+                    <span className="text-muted-foreground/60">·</span>
+                    <span className="tabular-nums shrink-0">{formatSize(download.size)}</span>
+                </>
+            ) : null}
+            {host && (
+                <>
+                    <span className="text-muted-foreground/60">·</span>
+                    <Button
+                        variant="link"
+                        onClick={() => actions.copyOriginal(download)}
+                        title={download.originalLink}
+                        className="h-auto min-w-0 shrink rounded-sm p-0 text-xs font-normal text-muted-foreground hover:text-foreground">
+                        <span className="truncate">{host}</span>
+                    </Button>
+                </>
+            )}
+        </div>
+    );
+}
+
+function LinkRowActions({ download }: { download: WebDownload }) {
     const [busy, setBusy] = useState<LinkAction | null>(null);
-    const [errorExpanded, setErrorExpanded] = useState(false);
-    const errorRef = useRef<HTMLSpanElement>(null);
     const { actions, supportsAirlock, canPreview, usesExternalPlayer } = useLinkActions();
 
     const isReady = download.status === "completed" || download.status === "cached";
-    const isFailed = download.status === "failed";
-    const showProgress = download.status === "processing" && download.progress !== undefined;
-    const host = download.host ?? hostOf(download.originalLink);
     const external = usesExternalPlayer(download);
+    const isFetchingLink = busy === "copy" || busy === "download" || busy === "preview";
 
     const run = (action: LinkAction) => async () => {
         setBusy(action);
@@ -80,7 +110,71 @@ export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSel
         setBusy(null);
     };
 
-    const isFetchingLink = busy === "copy" || busy === "download" || busy === "preview";
+    return (
+        <div className="row-start-2 col-start-2 sm:row-start-1 sm:row-span-2 flex items-center gap-0.5 -my-1 -mr-1.5">
+            {download.status === "failed" && download.originalLink && (
+                <IconAction
+                    icon={<ArrowClockwiseIcon weight="bold" />}
+                    label="Retry"
+                    busy={busy === "retry"}
+                    disabled={busy === "retry"}
+                    onClick={run("retry")}
+                />
+            )}
+            {isReady && (
+                <>
+                    {canPreview(download) && (
+                        <IconAction
+                            icon={external ? <PlayCircleIcon /> : <EyeIcon />}
+                            label={external ? "Play" : "Preview"}
+                            busy={busy === "preview"}
+                            disabled={isFetchingLink}
+                            onClick={run("preview")}
+                        />
+                    )}
+                    <IconAction
+                        icon={<CopyIcon />}
+                        label="Copy link"
+                        busy={busy === "copy"}
+                        disabled={isFetchingLink}
+                        onClick={run("copy")}
+                    />
+                    <IconAction
+                        icon={<DownloadSimpleIcon weight="bold" />}
+                        label="Download"
+                        busy={busy === "download"}
+                        disabled={isFetchingLink}
+                        onClick={run("download")}
+                    />
+                    {supportsAirlock && (
+                        <IconAction
+                            icon={download.airlocked ? <LockIcon /> : <LockOpenIcon />}
+                            label={download.airlocked ? "Remove from Airlock" : "Add to Airlock"}
+                            busy={busy === "airlock"}
+                            disabled={busy === "airlock"}
+                            onClick={run("airlock")}
+                            className={cn(download.airlocked && "text-foreground")}
+                        />
+                    )}
+                </>
+            )}
+            <IconAction
+                icon={<TrashIcon />}
+                label="Remove"
+                busy={busy === "delete"}
+                onClick={run("delete")}
+                className="hover:text-destructive"
+            />
+        </div>
+    );
+}
+
+export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSelect }: LinkRowProps) {
+    const touchSelect = useTouchSelect(() => onToggleSelect(download.id));
+    const [errorExpanded, setErrorExpanded] = useState(false);
+    const errorRef = useRef<HTMLSpanElement>(null);
+
+    const showProgress = download.status === "processing" && download.progress !== undefined;
 
     return (
         <Item
@@ -106,89 +200,8 @@ export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSel
                     {download.name}
                 </p>
 
-                <div className="col-start-1 flex items-center gap-1.5 min-w-0 text-xs text-muted-foreground">
-                    <LinkStatusLabel status={download.status} />
-                    {showProgress && (
-                        <>
-                            <span className="text-muted-foreground/60">·</span>
-                            <span className="tabular-nums text-foreground/70">{Math.round(download.progress!)}%</span>
-                        </>
-                    )}
-                    {download.size ? (
-                        <>
-                            <span className="text-muted-foreground/60">·</span>
-                            <span className="tabular-nums shrink-0">{formatSize(download.size)}</span>
-                        </>
-                    ) : null}
-                    {host && (
-                        <>
-                            <span className="text-muted-foreground/60">·</span>
-                            <Button
-                                variant="link"
-                                onClick={run("copyOriginal")}
-                                title={download.originalLink}
-                                className="h-auto min-w-0 shrink rounded-sm p-0 text-xs font-normal text-muted-foreground hover:text-foreground">
-                                <span className="truncate">{host}</span>
-                            </Button>
-                        </>
-                    )}
-                </div>
-
-                <div className="row-start-2 col-start-2 sm:row-start-1 sm:row-span-2 flex items-center gap-0.5 -my-1 -mr-1.5">
-                    {isFailed && download.originalLink && (
-                        <IconAction
-                            icon={<ArrowClockwiseIcon weight="bold" />}
-                            label="Retry"
-                            busy={busy === "retry"}
-                            disabled={busy === "retry"}
-                            onClick={run("retry")}
-                        />
-                    )}
-                    {isReady && (
-                        <>
-                            {canPreview(download) && (
-                                <IconAction
-                                    icon={external ? <PlayCircleIcon /> : <EyeIcon />}
-                                    label={external ? "Play" : "Preview"}
-                                    busy={busy === "preview"}
-                                    disabled={isFetchingLink}
-                                    onClick={run("preview")}
-                                />
-                            )}
-                            <IconAction
-                                icon={<CopyIcon />}
-                                label="Copy link"
-                                busy={busy === "copy"}
-                                disabled={isFetchingLink}
-                                onClick={run("copy")}
-                            />
-                            <IconAction
-                                icon={<DownloadSimpleIcon weight="bold" />}
-                                label="Download"
-                                busy={busy === "download"}
-                                disabled={isFetchingLink}
-                                onClick={run("download")}
-                            />
-                            {supportsAirlock && (
-                                <IconAction
-                                    icon={download.airlocked ? <LockIcon /> : <LockOpenIcon />}
-                                    label={download.airlocked ? "Remove from Airlock" : "Add to Airlock"}
-                                    busy={busy === "airlock"}
-                                    disabled={busy === "airlock"}
-                                    onClick={run("airlock")}
-                                    className={cn(download.airlocked && "text-foreground")}
-                                />
-                            )}
-                        </>
-                    )}
-                    <IconAction
-                        icon={<TrashIcon />}
-                        label="Remove"
-                        busy={busy === "delete"}
-                        onClick={run("delete")}
-                        className="hover:text-destructive"
-                    />
-                </div>
+                <LinkMeta download={download} showProgress={showProgress} />
+                <LinkRowActions download={download} />
 
                 {download.error && (
                     <Button

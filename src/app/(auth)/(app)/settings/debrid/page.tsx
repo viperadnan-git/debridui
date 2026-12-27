@@ -3,7 +3,7 @@
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { USER_ACCOUNTS_KEY } from "@/features/accounts/hooks/use-user-accounts";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { cn } from "@/lib/utils";

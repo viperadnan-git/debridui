@@ -52,7 +52,6 @@ interface SelectionBarProps {
  * md+ floats it above the content.
  */
 export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, actions }: SelectionBarProps) {
-    const { copy, download, playlist, retry, airlock, delete: remove } = actions;
     const parts = summary.filter((p) => p.count > 0);
     const visible = parts.length > 0;
     const summaryText = parts.map((p) => `${p.count} ${p.unit}${p.count === 1 ? "" : "s"}`);
@@ -111,52 +110,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                     />
 
                     <div className="mx-3 mb-2 flex md:contents">
-                        {copy && <SelectionBarAction text="Copy" label="Copy links" icon={<CopyIcon />} {...copy} />}
-                        {download && (
-                            <SelectionBarAction
-                                text="Download"
-                                label="Download"
-                                icon={<DownloadSimpleIcon weight="bold" />}
-                                {...download}
-                            />
-                        )}
-                        {playlist && (
-                            <SelectionBarAction
-                                text="Playlist"
-                                label="Download M3U playlist"
-                                icon={<PlaylistIcon />}
-                                {...playlist}
-                            />
-                        )}
-                        {retry && (
-                            <SelectionBarAction
-                                text="Retry"
-                                label="Retry failed"
-                                icon={<ArrowCounterClockwiseIcon weight="bold" />}
-                                {...retry}
-                            />
-                        )}
-                        {airlock && (
-                            <SelectionBarAction
-                                text={airlock.unlock ? "Unlock" : "Airlock"}
-                                label={airlock.unlock ? "Remove from Airlock" : "Add to Airlock"}
-                                icon={airlock.unlock ? <LockOpenIcon /> : <LockIcon />}
-                                onClick={airlock.onClick}
-                                isPending={airlock.isPending}
-                                disabled={airlock.disabled}
-                            />
-                        )}
-                        {remove && (
-                            <SelectionBarAction
-                                text={remove.text ?? "Delete"}
-                                label={remove.text ?? "Delete"}
-                                icon={<TrashIcon />}
-                                destructive
-                                onClick={remove.onClick}
-                                isPending={remove.isPending}
-                                disabled={remove.disabled}
-                            />
-                        )}
+                        <SelectionBarActions {...actions} />
                     </div>
 
                     <Separator
@@ -179,6 +133,66 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                     </Button>
                 </div>
             </TooltipProvider>
+        </>
+    );
+}
+
+function SelectionBarActions({
+    copy,
+    download,
+    playlist,
+    retry,
+    airlock,
+    delete: remove,
+}: SelectionBarProps["actions"]) {
+    return (
+        <>
+            {copy && <SelectionBarAction text="Copy" label="Copy links" icon={<CopyIcon />} {...copy} />}
+            {download && (
+                <SelectionBarAction
+                    text="Download"
+                    label="Download"
+                    icon={<DownloadSimpleIcon weight="bold" />}
+                    {...download}
+                />
+            )}
+            {playlist && (
+                <SelectionBarAction
+                    text="Playlist"
+                    label="Download M3U playlist"
+                    icon={<PlaylistIcon />}
+                    {...playlist}
+                />
+            )}
+            {retry && (
+                <SelectionBarAction
+                    text="Retry"
+                    label="Retry failed"
+                    icon={<ArrowCounterClockwiseIcon weight="bold" />}
+                    {...retry}
+                />
+            )}
+            {airlock && (
+                <SelectionBarAction
+                    text={airlock.unlock ? "Unlock" : "Airlock"}
+                    label={airlock.unlock ? "Remove from Airlock" : "Add to Airlock"}
+                    icon={airlock.unlock ? <LockOpenIcon /> : <LockIcon />}
+                    onClick={airlock.onClick}
+                    isPending={airlock.isPending}
+                    disabled={airlock.disabled}
+                />
+            )}
+            {remove && (
+                <SelectionBarAction
+                    text={remove.text ?? "Delete"}
+                    label={remove.text ?? "Delete"}
+                    icon={<TrashIcon />}
+                    destructive
+                    onClick={remove.onClick}
+                    isPending={remove.isPending}
+                    disabled={remove.disabled}
+                />
+            )}
         </>
     );
 }

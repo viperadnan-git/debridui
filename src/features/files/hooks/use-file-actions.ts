@@ -1,4 +1,3 @@
-import { askToConfirm } from "@/components/confirm-dialog";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { type FileSelection, useSelectionStore } from "@/features/files/stores/selection";
 import { downloadM3UPlaylist, fetchDownloadLinks } from "@/features/files/utils/file";
@@ -10,6 +9,7 @@ import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
 import { getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
 import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
 import { forgetAddedFile } from "@/stores/added-sources";
+import { askToConfirm } from "@/stores/confirm";
 
 export function invalidateTorrentQueries(accountId: string) {
     for (const key of ["getTorrentList", "findTorrents", "findTorrentById"]) {
@@ -47,7 +47,7 @@ export function useFileLinkActions(targets: [DebridFile, FileSelection][], optio
     const copyMutation = useToastMutation(
         async () => {
             const links = await fetchLinks();
-            copyLinksToClipboard(links);
+            await copyLinksToClipboard(links);
             return links;
         },
         {

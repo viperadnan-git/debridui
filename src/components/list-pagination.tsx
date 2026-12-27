@@ -34,8 +34,8 @@ export function ListPagination({ currentPage, totalPages, hasMore, onPageChange 
                 {/* As wide as five slots, so Next stays under the pointer from page to page */}
                 <PaginationItem className="sm:min-w-49 max-md:sm:min-w-59">
                     <PaginationContent className="justify-center gap-0.5 sm:gap-1">
-                        {pageSlots(currentPage, lastPage).map((page, index) => (
-                            <PaginationItem key={page ?? `gap-${index}`}>
+                        {pageSlots(currentPage, lastPage).map((page, index, slots) => (
+                            <PaginationItem key={page ?? `after-${slots[index - 1]}`}>
                                 {page === null ? (
                                     <PaginationEllipsis className="text-muted-foreground" />
                                 ) : (

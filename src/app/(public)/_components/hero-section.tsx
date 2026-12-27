@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { SiteLogo } from "@/features/media/components/site-logo";
 import { DISCORD_URL, REPO_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,9 @@ const WALL = [
     ["screen-agent", "screen-bunny", "home-tile", "screen-rows", "screen-wingit", "screen-sintel"],
 ];
 
+/** Each row runs twice, so its loop has no seam */
+const WALL_COPIES = ["first", "second"];
+
 export function HeroSection() {
     return (
         // Always dark: everything here sits on artwork
@@ -25,20 +28,21 @@ export function HeroSection() {
                     <div className="absolute -inset-x-[20%] top-1/2 flex -translate-y-[56%] -rotate-[11deg] flex-col gap-3 md:gap-5">
                         {WALL.map((row, rowIndex) => (
                             <div key={row.join()} className={cn("flex w-max", styles.row)}>
-                                {[...row, ...row].map((picture, index) => (
-                                    <img
-                                        // biome-ignore lint/suspicious/noArrayIndexKey: the same pictures twice, in a fixed order
-                                        key={index}
-                                        src={`https://res.cloudinary.com/viperadnan/image/upload/debridui-${picture}.webp`}
-                                        alt=""
-                                        width={800}
-                                        height={500}
-                                        decoding="async"
-                                        // The rows clear of the text hold the largest pictures people see first
-                                        fetchPriority={rowIndex === 1 || rowIndex === 2 ? "high" : "auto"}
-                                        className="mr-3 h-[max(9rem,17vw)] w-auto rounded-xl border border-hairline md:mr-5 md:rounded-2xl"
-                                    />
-                                ))}
+                                {WALL_COPIES.flatMap((copy) =>
+                                    row.map((picture) => (
+                                        <img
+                                            key={`${copy}-${picture}`}
+                                            src={`https://res.cloudinary.com/viperadnan/image/upload/debridui-${picture}.webp`}
+                                            alt=""
+                                            width={800}
+                                            height={500}
+                                            decoding="async"
+                                            // The rows clear of the text hold the largest pictures people see first
+                                            fetchPriority={rowIndex === 1 || rowIndex === 2 ? "high" : "auto"}
+                                            className="mr-3 h-[max(9rem,17vw)] w-auto rounded-xl border border-hairline md:mr-5 md:rounded-2xl"
+                                        />
+                                    ))
+                                )}
                             </div>
                         ))}
                     </div>

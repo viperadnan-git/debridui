@@ -4,8 +4,6 @@ import { type ReactElement, useRef } from "react";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
-export const getYouTubeId = (url?: string) => url?.match(/[?&]v=([\w-]{11})/)?.[1];
-
 export function VideoDialog({ videoId, title, children }: { videoId: string; title: string; children: ReactElement }) {
     const contentRef = useRef<HTMLDivElement>(null);
 

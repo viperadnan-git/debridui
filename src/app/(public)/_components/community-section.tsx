@@ -1,6 +1,6 @@
 import { DiscordLogoIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { SiteLogo } from "@/features/media/components/site-logo";
 import { DISCORD_URL, REPO_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";

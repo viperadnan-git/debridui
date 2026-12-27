@@ -67,9 +67,8 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
         } catch (error) {
             toast.error("Failed to upload files", { id: toastId });
             console.error(error);
-        } finally {
-            setIsUploadingFiles(false);
         }
+        setIsUploadingFiles(false);
     };
 
     const handleAddLinks = async () => {
@@ -91,9 +90,8 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
         } catch (error) {
             toast.error("Failed to add links", { id: toastId });
             console.error(error);
-        } finally {
-            setIsAddingLinks(false);
         }
+        setIsAddingLinks(false);
     };
 
     const appendLinks = (text: string) => setLinks((prev) => (prev ? `${prev.trimEnd()}\n${text}` : text));

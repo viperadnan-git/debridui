@@ -2,7 +2,7 @@
 
 import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,27 +19,11 @@ import { FileType } from "@/types";
 import { PreviewContent } from "./preview-content";
 import { VideoPreview } from "./renderers/video-preview";
 
-export function PreviewDialog() {
+/** The open file and its link, which a gallery has to ask for */
+function usePreviewFile() {
     const { client, currentAccount } = useAuthGuaranteed();
     const downloadLinkMaxAge = useSettingsStore((s) => s.settings.downloadLinkMaxAge);
-
-    const previousButtonRef = useRef<HTMLButtonElement>(null);
-    const nextButtonRef = useRef<HTMLButtonElement>(null);
-
-    const {
-        isOpen,
-        mode,
-        currentFile,
-        currentIndex,
-        previewableFiles,
-        directUrl,
-        directTitle,
-        fileType,
-        closePreview,
-        navigateNext,
-        navigatePrevious,
-    } = usePreviewStore();
-
+    const { isOpen, mode, currentFile, directUrl, directTitle, fileType } = usePreviewStore();
     const isSingleMode = mode === "single";
 
     // Single mode has only a link, so wrap it as a file
@@ -56,6 +40,116 @@ export function PreviewDialog() {
         enabled: isOpen && !isSingleMode && !!currentFile?.id,
         gcTime: downloadLinkMaxAge,
     });
+
+    if (isSingleMode) {
+        return {
+            file: singleFileNode,
+            url: directUrl,
+            fileType: fileType || getFileType(singleFileNode?.name ?? ""),
+            isLoading: false,
+        };
+    }
+    return {
+        file: currentFile,
+        url: linkInfo?.link,
+        fileType: getFileType(currentFile?.name ?? ""),
+        isLoading,
+        linkInfo,
+    };
+}
+
+interface PreviewHeaderProps {
+    file: DebridFileNode;
+    isVideo: boolean;
+    /** Size, place among the files, and the arrows of a video; a single link has none */
+    details?: ReactNode;
+    /** Left out for a single link */
+    download?: { onClick: () => void; disabled: boolean };
+    onClose: () => void;
+}
+
+function PreviewHeader({ file, isVideo, details, download, onClose }: PreviewHeaderProps) {
+    return (
+        <div
+            className={cn(
+                "flex shrink-0 items-start justify-between gap-3 p-3 sm:px-4",
+                isVideo
+                    ? "w-0 min-w-full short:col-start-2 short:flex-col-reverse short:pb-0"
+                    : "border-b bg-background"
+            )}>
+            <div className="min-w-0 flex-1 py-1.5 short:w-full short:py-0">
+                <DialogTitle className="line-clamp-2 text-base leading-snug font-semibold wrap-anywhere sm:text-lg sm:leading-snug md:line-clamp-1 short:line-clamp-2 short:text-sm">
+                    {file.name}
+                </DialogTitle>
+                {details && (
+                    <div className="mt-1 flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
+                        {details}
+                    </div>
+                )}
+            </div>
+
+            <div className="flex items-center gap-2 short:self-end">
+                {download && (
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="pointer-coarse:size-11"
+                        onClick={download.onClick}
+                        disabled={download.disabled}
+                        title="Download"
+                        aria-label="Download file">
+                        <DownloadSimpleIcon weight="bold" />
+                    </Button>
+                )}
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="pointer-coarse:size-11"
+                    onClick={onClose}
+                    title="Close (Esc)"
+                    aria-label="Close preview (Esc)">
+                    <XIcon weight="bold" />
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+interface PreviewFileProps {
+    file: DebridFileNode;
+    url?: string | null;
+    fileType: FileType;
+    isLoading: boolean;
+}
+
+function PreviewFile({ file, url, fileType, isLoading }: PreviewFileProps) {
+    if (isLoading) {
+        return (
+            <div className="flex h-full items-center justify-center">
+                <Spinner className="size-8" />
+            </div>
+        );
+    }
+    if (url) return <PreviewContent file={file} downloadUrl={url} fileType={fileType} />;
+    return (
+        <EmptyState
+            icon={<WarningCircleIcon />}
+            title="Couldn’t load this preview"
+            description="Close it, then try again."
+            className="h-full px-16"
+        />
+    );
+}
+
+export function PreviewDialog() {
+    const previousButtonRef = useRef<HTMLButtonElement>(null);
+    const nextButtonRef = useRef<HTMLButtonElement>(null);
+
+    const { isOpen, mode, currentIndex, previewableFiles, closePreview, navigateNext, navigatePrevious } =
+        usePreviewStore();
+    const { file: activeFile, url: activeUrl, fileType: activeFileType, isLoading, linkInfo } = usePreviewFile();
+
+    const isSingleMode = mode === "single";
 
     // Keyboard navigation
     useEffect(() => {
@@ -88,9 +182,6 @@ export function PreviewDialog() {
         }
     }, [linkInfo]);
 
-    const activeFile = isSingleMode ? singleFileNode : currentFile;
-    const activeUrl = isSingleMode ? directUrl : linkInfo?.link;
-    const activeFileType = (isSingleMode && fileType) || getFileType(activeFile?.name ?? "");
     const isVideo = activeFileType === FileType.VIDEO;
 
     const hasMultipleFiles = !isSingleMode && previewableFiles.length > 1;
@@ -121,6 +212,22 @@ export function PreviewDialog() {
         </Button>
     );
 
+    const positionLabel = isVideo ? (
+        <span className="flex items-center">
+            {previousButton}
+            {position}
+            {nextButton}
+        </span>
+    ) : (
+        <Badge variant="outline">{position}</Badge>
+    );
+    const details = !isSingleMode && (
+        <>
+            {!!activeFile?.size && formatSize(activeFile.size)}
+            {hasMultipleFiles && positionLabel}
+        </>
+    );
+
     return (
         // Always mounted: one that mounts already open skips its opening animation
         <Dialog open={isOpen} onOpenChange={closePreview}>
@@ -135,88 +242,31 @@ export function PreviewDialog() {
                     drawerOnMobile={false}
                     showCloseButton={false}>
                     <DialogDescription className="sr-only">Preview of {activeFile.name}</DialogDescription>
-                    <div
-                        className={cn(
-                            "flex shrink-0 items-start justify-between gap-3 p-3 sm:px-4",
-                            isVideo
-                                ? "w-0 min-w-full short:col-start-2 short:flex-col-reverse short:pb-0"
-                                : "border-b bg-background"
-                        )}>
-                        <div className="min-w-0 flex-1 py-1.5 short:w-full short:py-0">
-                            <DialogTitle className="line-clamp-2 text-base leading-snug font-semibold wrap-anywhere sm:text-lg sm:leading-snug md:line-clamp-1 short:line-clamp-2 short:text-sm">
-                                {activeFile.name}
-                            </DialogTitle>
-                            {!isSingleMode && (
-                                <div className="mt-1 flex items-center gap-2 text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                                    {!!activeFile.size && formatSize(activeFile.size)}
-                                    {hasMultipleFiles &&
-                                        (isVideo ? (
-                                            <span className="flex items-center">
-                                                {previousButton}
-                                                {position}
-                                                {nextButton}
-                                            </span>
-                                        ) : (
-                                            <Badge variant="outline">{position}</Badge>
-                                        ))}
-                                </div>
-                            )}
-                        </div>
-
-                        <div className="flex items-center gap-2 short:self-end">
-                            {!isSingleMode && (
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="pointer-coarse:size-11"
-                                    onClick={handleDownload}
-                                    disabled={!linkInfo}
-                                    title="Download"
-                                    aria-label="Download file">
-                                    <DownloadSimpleIcon weight="bold" />
-                                </Button>
-                            )}
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="pointer-coarse:size-11"
-                                onClick={closePreview}
-                                title="Close (Esc)"
-                                aria-label="Close preview (Esc)">
-                                <XIcon weight="bold" />
-                            </Button>
-                        </div>
-                    </div>
+                    <PreviewHeader
+                        file={activeFile}
+                        isVideo={isVideo}
+                        details={details}
+                        download={isSingleMode ? undefined : { onClick: handleDownload, disabled: !linkInfo }}
+                        onClose={closePreview}
+                    />
 
                     {isVideo ? (
                         <VideoPreview
                             key={activeFile.id}
                             name={activeFile.name}
                             url={activeUrl}
-                            isLoading={!isSingleMode && isLoading}
+                            isLoading={isLoading}
                             onClose={closePreview}
                         />
                     ) : (
                         <div className="relative min-h-0 flex-1 overflow-hidden">
                             <div className="h-full" key={activeFile.id}>
-                                {!isSingleMode && isLoading ? (
-                                    <div className="flex h-full items-center justify-center">
-                                        <Spinner className="size-8" />
-                                    </div>
-                                ) : activeUrl ? (
-                                    <PreviewContent
-                                        file={activeFile}
-                                        downloadUrl={activeUrl}
-                                        fileType={activeFileType}
-                                    />
-                                ) : (
-                                    <EmptyState
-                                        icon={<WarningCircleIcon />}
-                                        title="Couldn’t load this preview"
-                                        description="Close it, then try again."
-                                        className="h-full px-16"
-                                    />
-                                )}
+                                <PreviewFile
+                                    file={activeFile}
+                                    url={activeUrl}
+                                    fileType={activeFileType}
+                                    isLoading={isLoading}
+                                />
                             </div>
 
                             {/* Outside the keyed part, so they stay in place and keep focus from file to file */}

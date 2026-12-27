@@ -51,7 +51,7 @@ export const usePreviewStore = create<PreviewState>()((set, get) => ({
     openPreview: (file, allFiles, fileId) => {
         // Filter files by supported types using registry
         const previewableFiles = filterPreviewableFiles(allFiles);
-        const currentIndex = previewableFiles.findIndex((f) => f.id === file.id || f.name === file.name);
+        const currentIndex = previewableFiles.indexOf(file);
 
         set({
             isOpen: true,

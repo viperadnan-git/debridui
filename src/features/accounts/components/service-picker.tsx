@@ -1,10 +1,10 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { PosterCard } from "@/components/poster-card";
+import { SERVICE_COLORS } from "@/features/accounts/utils/service-colors";
 import { ACCOUNT_TYPE_LOGOS } from "@/lib/constants";
 import { AccountType } from "@/lib/schemas";
 import { formatAccountType } from "@/lib/utils";
-import { SERVICE_COLORS } from "./service-poster";
 
 const SERVICES = Object.values(AccountType);
 

@@ -131,9 +131,7 @@ export default class AllDebridClient extends BaseClient {
             throw new DebridError(`API request failed for ${path}: ${response.statusText}`, AccountType.ALLDEBRID);
         }
 
-        const data = await response.json();
-        AllDebridClient.validateResponse(data);
-        return data.data;
+        return AllDebridClient.readData(response);
     }
 
     static async getUser(apiKey: string): Promise<FullAccount> {
@@ -143,10 +141,7 @@ export default class AllDebridClient extends BaseClient {
             headers: { Authorization: `Bearer ${apiKey}` },
         });
 
-        const data = await response.json();
-        AllDebridClient.validateResponse(data);
-
-        const { user } = data.data;
+        const { user } = await AllDebridClient.readData(response);
 
         return {
             id: `${AccountType.ALLDEBRID}:${user.username}`,
@@ -166,15 +161,9 @@ export default class AllDebridClient extends BaseClient {
     }> {
         const url = `https://api.alldebrid.com/v4.1/pin/get?agent=${USER_AGENT}`;
         const response = await fetch(url);
-        const data = await response.json();
+        const { pin, check, user_url } = await AllDebridClient.readData(response);
 
-        AllDebridClient.validateResponse(data);
-
-        return {
-            pin: data.data.pin,
-            check: data.data.check,
-            redirect_url: data.data.user_url,
-        };
+        return { pin, check, redirect_url: user_url };
     }
 
     static async validateAuthPin(
@@ -198,13 +187,12 @@ export default class AllDebridClient extends BaseClient {
                 signal,
             });
 
-            const data = await response.json();
-            AllDebridClient.validateResponse(data);
+            const { activated, apikey } = await AllDebridClient.readData(response);
 
-            if (data.data.activated) {
+            if (activated) {
                 return {
                     success: true,
-                    apiKey: data.data.apikey,
+                    apiKey: apikey,
                 };
             }
 
@@ -645,7 +633,13 @@ export default class AllDebridClient extends BaseClient {
         return statusMap[statusCode] || "unknown";
     }
 
-    private static validateResponse(data: { status: string; error?: { message?: string; code?: string } }): void {
+    // biome-ignore lint/suspicious/noExplicitAny: each endpoint has its own payload
+    private static async readData(response: Response): Promise<any> {
+        // Its own errors are JSON; an outage page is not
+        const data = await response.json().catch((error) => {
+            if (!(error instanceof SyntaxError)) throw error;
+            throw new DebridError(`AllDebrid did not answer (${response.status})`, AccountType.ALLDEBRID);
+        });
         if (data.status !== "success") {
             const message = data.error?.message || "API request failed";
             const code = data.error?.code || "Unknown";
@@ -654,6 +648,7 @@ export default class AllDebridClient extends BaseClient {
             }
             throw new DebridError(message, AccountType.ALLDEBRID);
         }
+        return data.data;
     }
 
     private static delay(ms: number): Promise<void> {

@@ -3,7 +3,7 @@
 import { useRouter } from "@bprogress/next/app";
 import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/empty-state";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { CommandList } from "@/components/ui/command";
 import {
     useRecordSearchPick,

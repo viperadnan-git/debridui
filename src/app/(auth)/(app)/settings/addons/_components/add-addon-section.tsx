@@ -38,20 +38,20 @@ export function AddAddonSection() {
         }
 
         setAddingUrl(addonUrl);
+        let isAdded = false;
         try {
             const { name } = await new AddonClient({ url: addonUrl }).fetchManifest();
             // Reports its own failure
             const added = await addAddon({ name, url: addonUrl, enabled: true }).catch(() => null);
-            if (added) toast.success(`Added ${name}`);
-            return !!added;
+            isAdded = !!added;
+            if (isAdded) toast.success(`Added ${name}`);
         } catch (error) {
             toast.error("Could not read an addon at that link", {
                 description: error instanceof Error ? error.message : undefined,
             });
-            return false;
-        } finally {
-            setAddingUrl(null);
         }
+        setAddingUrl(null);
+        return isAdded;
     };
 
     const handleSubmit = async (event: SubmitEvent) => {

@@ -7,8 +7,9 @@ import { SkeletonRepeat, SkeletonText, SkeletonTile } from "@/components/skeleto
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
 import { useTraktVideos } from "@/features/media/hooks/use-trakt";
+import { getYouTubeId } from "@/features/media/utils/youtube";
 import { cn, formatLocalizedDate } from "@/lib/utils";
-import { getYouTubeId, VideoDialog } from "./video-dialog";
+import { VideoDialog } from "./video-dialog";
 
 const VIDEO_CARD = "my-1 w-56 flex-col items-stretch gap-2 sm:w-64";
 /** Always three lines tall, so the row keeps its height as titles arrive */

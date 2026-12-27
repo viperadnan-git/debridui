@@ -24,7 +24,9 @@ interface VideoPreviewProps {
 export function VideoPreview({ name, url, isLoading, onClose }: VideoPreviewProps) {
     const router = useRouter();
     const [ratio, setRatio] = useState(16 / 9);
-    const [hasFailed, setHasFailed] = useState(false);
+    // By link, as a fresh one can replace one that expired
+    const [failedUrl, setFailedUrl] = useState<string>();
+    const hasFailed = !!url && url === failedUrl;
     const [picked, setPicked] = useState<ExternalPlayer>();
     const [isConfirming, setIsConfirming] = useState(false);
     const players = getExternalPlayers();
@@ -63,7 +65,7 @@ export function VideoPreview({ name, url, isLoading, onClose }: VideoPreviewProp
                         onLoadedMetadata={({ currentTarget: { videoWidth, videoHeight } }) => {
                             if (videoWidth < videoHeight) setRatio(videoWidth / videoHeight);
                         }}
-                        onError={() => setHasFailed(true)}
+                        onError={() => setFailedUrl(url)}
                     />
                 ) : (
                     <EmptyState

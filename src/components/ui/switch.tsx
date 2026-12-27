@@ -6,7 +6,7 @@ import { cn } from "cn";
 function Switch({
     className,
     size = "default",
-    children = <SwitchThumb />,
+    children,
     ...props
 }: SwitchPrimitive.Root.Props & {
     size?: "sm" | "default";
@@ -20,7 +20,7 @@ function Switch({
                 className
             )}
             {...props}>
-            {children}
+            {children ?? <SwitchThumb />}
         </SwitchPrimitive.Root>
     );
 }

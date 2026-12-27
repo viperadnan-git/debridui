@@ -1,6 +1,6 @@
 import { InfoIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 

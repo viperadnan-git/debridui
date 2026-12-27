@@ -7,7 +7,7 @@ import { SectionDivider } from "@/components/layout/section-divider";
 import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { toggleVariants } from "@/components/ui/toggle";
+import { toggleVariants } from "@/components/ui/toggle-variants";
 import { useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
 import type { TraktMedia } from "@/lib/trakt";
 import { formatLocalizedDate } from "@/lib/utils";
@@ -30,7 +30,6 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
     const traktType = type === "movie" ? "movies" : "shows";
     const { data: ratings, isLoading: ratingsLoading } = useTraktRatings(mediaId, traktType);
     const { data: people, isPending: peoplePending } = useTraktPeople(mediaId, traktType);
-    const { ids } = media;
 
     const scores = [
         { label: "IMDb", logo: "imdb" as const, score: ratings?.imdb, format: (n: number) => n.toFixed(1) },
@@ -69,48 +68,6 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
             people: [...new Map(members?.map(({ person }) => [person.ids.trakt, person])).values()].slice(0, 4),
         }))
         .filter((credit) => credit.people.length || peoplePending);
-
-    const facts = [
-        ["Genres", media.genres?.join(", ").replaceAll("-", " ")],
-        [
-            type === "movie" ? "Released" : "First aired",
-            formatLocalizedDate(type === "movie" ? media.released : media.first_aired),
-        ],
-        ["Status", media.status],
-        ["Network", media.network],
-        ["Country", displayName("region", media.country)],
-        ["Language", displayName("language", media.language)],
-    ].filter(([, value]) => value);
-
-    const links: { label: string; icon: ReactNode; href?: string | 0 | false }[] = [
-        { label: "Website", icon: <GlobeIcon />, href: media.homepage },
-        {
-            label: "IMDb",
-            icon: <SiteLogo name="imdb" className="size-4" />,
-            // Its score is already a link
-            href: !ratingsLoading && !ratings?.imdb?.link && ids?.imdb && `https://www.imdb.com/title/${ids.imdb}`,
-        },
-        {
-            label: "TMDB",
-            icon: <SiteLogo name="tmdb" className="size-4" />,
-            href: ids?.tmdb && `https://www.themoviedb.org/${type === "movie" ? "movie" : "tv"}/${ids.tmdb}`,
-        },
-        {
-            label: "TVDB",
-            icon: <SiteLogo name="tvdb" className="size-4" />,
-            href: type === "show" && ids?.tvdb && `https://thetvdb.com/dereferrer/series/${ids.tvdb}`,
-        },
-        {
-            label: "Trakt",
-            icon: <SiteLogo name="trakt" className="size-4" />,
-            href: ids?.trakt && `https://trakt.tv/${traktType}/${ids.trakt}`,
-        },
-        {
-            label: "TV Charts",
-            icon: <ChartLineIcon weight="bold" />,
-            href: type === "show" && ids?.imdb && `https://tvcharts.co/show/${ids.imdb}`,
-        },
-    ];
 
     return (
         <section className="space-y-4">
@@ -181,33 +138,90 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
                 )}
 
                 <div className="space-y-6 p-4 sm:p-6">
-                    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-x-12">
-                        {facts.map(([label, value]) => (
-                            <div key={label} className="max-sm:first:col-span-2">
-                                <dt className="text-muted-foreground">{label}</dt>
-                                <dd className="font-medium first-letter:uppercase">{value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-
-                    <div className="flex flex-wrap gap-2">
-                        {links.map(
-                            ({ label, icon, href }) =>
-                                href && (
-                                    <a
-                                        key={label}
-                                        href={href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className={toggleVariants({ variant: "pill" })}>
-                                        {icon}
-                                        {label}
-                                    </a>
-                                )
-                        )}
-                    </div>
+                    <Facts media={media} type={type} />
+                    <ExternalLinks media={media} type={type} hidesImdb={ratingsLoading || !!ratings?.imdb?.link} />
                 </div>
             </Card>
         </section>
+    );
+}
+
+function Facts({ media, type }: Pick<MediaAboutProps, "media" | "type">) {
+    const facts = [
+        ["Genres", media.genres?.join(", ").replaceAll("-", " ")],
+        [
+            type === "movie" ? "Released" : "First aired",
+            formatLocalizedDate(type === "movie" ? media.released : media.first_aired),
+        ],
+        ["Status", media.status],
+        ["Network", media.network],
+        ["Country", displayName("region", media.country)],
+        ["Language", displayName("language", media.language)],
+    ].filter(([, value]) => value);
+
+    return (
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:flex lg:flex-wrap lg:gap-x-12">
+            {facts.map(([label, value]) => (
+                <div key={label} className="max-sm:first:col-span-2">
+                    <dt className="text-muted-foreground">{label}</dt>
+                    <dd className="font-medium first-letter:uppercase">{value}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+interface ExternalLinksProps extends Pick<MediaAboutProps, "media" | "type"> {
+    /** Its score is already a link */
+    hidesImdb: boolean;
+}
+
+function ExternalLinks({ media: { ids, homepage }, type, hidesImdb }: ExternalLinksProps) {
+    const links: { label: string; icon: ReactNode; href?: string | 0 | false }[] = [
+        { label: "Website", icon: <GlobeIcon />, href: homepage },
+        {
+            label: "IMDb",
+            icon: <SiteLogo name="imdb" className="size-4" />,
+            href: !hidesImdb && ids?.imdb && `https://www.imdb.com/title/${ids.imdb}`,
+        },
+        {
+            label: "TMDB",
+            icon: <SiteLogo name="tmdb" className="size-4" />,
+            href: ids?.tmdb && `https://www.themoviedb.org/${type === "movie" ? "movie" : "tv"}/${ids.tmdb}`,
+        },
+        {
+            label: "TVDB",
+            icon: <SiteLogo name="tvdb" className="size-4" />,
+            href: type === "show" && ids?.tvdb && `https://thetvdb.com/dereferrer/series/${ids.tvdb}`,
+        },
+        {
+            label: "Trakt",
+            icon: <SiteLogo name="trakt" className="size-4" />,
+            href: ids?.trakt && `https://trakt.tv/${type}s/${ids.trakt}`,
+        },
+        {
+            label: "TV Charts",
+            icon: <ChartLineIcon weight="bold" />,
+            href: type === "show" && ids?.imdb && `https://tvcharts.co/show/${ids.imdb}`,
+        },
+    ];
+
+    return (
+        <div className="flex flex-wrap gap-2">
+            {links.map(
+                ({ label, icon, href }) =>
+                    href && (
+                        <a
+                            key={label}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={toggleVariants({ variant: "pill" })}>
+                            {icon}
+                            {label}
+                        </a>
+                    )
+            )}
+        </div>
     );
 }

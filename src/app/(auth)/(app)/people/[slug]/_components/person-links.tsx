@@ -1,6 +1,6 @@
 import { GlobeIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SiteLogo } from "@/features/media/components/site-logo";
 import type { TraktPersonFull } from "@/lib/trakt";

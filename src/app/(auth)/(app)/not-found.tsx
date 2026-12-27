@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ErrorMessage } from "@/components/error-message";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 export default function PageNotFound() {
     return (

@@ -9,24 +9,19 @@ import { ACTIVE_REFETCH_INTERVAL, IDLE_REFETCH_INTERVAL, PAGE_SIZE } from "@/lib
 import type { DebridFile } from "@/lib/debrid/types";
 import { debridRetry } from "@/lib/query-client";
 
-/** One page of Files, or of the results while `?q=` holds a search */
-export function useFileExplorer() {
+/** Waits while there is a search */
+function useTorrentList(query: string) {
     const { client, currentAccount } = useAuthGuaranteed();
     const queryClient = useQueryClient();
-    const [q] = useQueryState("q", parseAsString.withDefault(""));
-    const query = q.trim();
-    const torrentId = query.startsWith("id:") ? query.slice(3).trim() : null;
-    const { currentPage: page, setPage } = usePageParam();
-    const { sortBy, sortOrder } = useFileSort();
-
+    const { currentPage, setPage } = usePageParam();
+    const enabled = !query;
     // During a search the page is that of its results
-    const listPage = query ? 1 : page;
-    const offset = (listPage - 1) * PAGE_SIZE;
+    const page = query ? 1 : currentPage;
 
     const list = useQuery({
-        queryKey: [currentAccount.id, "getTorrentList", listPage],
-        queryFn: () => client.getTorrentList({ offset, limit: PAGE_SIZE }),
-        enabled: !query,
+        queryKey: [currentAccount.id, "getTorrentList", page],
+        queryFn: () => client.getTorrentList({ offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE }),
+        enabled,
         staleTime: IDLE_REFETCH_INTERVAL,
         retry: debridRetry(),
         // Keeps the number of pages while the next one loads; its rows are not shown
@@ -36,7 +31,23 @@ export function useFileExplorer() {
             state.data?.files.every(isFinished) === false ? ACTIVE_REFETCH_INTERVAL : IDLE_REFETCH_INTERVAL,
     });
 
-    const search = useQuery<DebridFile[]>({
+    const { data, isFetching } = list;
+
+    // Deleting everything on the last page leaves it empty, so go back to one that exists
+    const isPastEnd = enabled && page > 1 && !isFetching && data?.files.length === 0 && !data.hasMore;
+    useEffect(() => {
+        if (!isPastEnd) return;
+        const isPreviousKnown = queryClient.getQueryData([currentAccount.id, "getTorrentList", page - 1]);
+        setPage(Math.min(data?.totalPages || (isPreviousKnown ? page - 1 : 1), page - 1), "replace");
+    }, [isPastEnd, data?.totalPages, page, setPage, queryClient, currentAccount.id]);
+
+    return list;
+}
+
+function useTorrentSearch(query: string, torrentId: string | null) {
+    const { client, currentAccount } = useAuthGuaranteed();
+
+    return useQuery<DebridFile[]>({
         queryKey: [currentAccount.id, torrentId === null ? "findTorrents" : "findTorrentById", query],
         queryFn: async () => {
             if (torrentId === null) return client.findTorrents(query);
@@ -53,16 +64,19 @@ export function useFileExplorer() {
             return previous?.length && (query.startsWith(last) || last.startsWith(query)) ? previous : undefined;
         },
     });
+}
 
-    const { data, isFetching, isPlaceholderData } = list;
+/** One page of Files, or of the results while `?q=` holds a search */
+export function useFileExplorer() {
+    const [q] = useQueryState("q", parseAsString.withDefault(""));
+    const query = q.trim();
+    const torrentId = query.startsWith("id:") ? query.slice(3).trim() : null;
+    const { currentPage: page, setPage } = usePageParam();
+    const { sortBy, sortOrder } = useFileSort();
 
-    // Deleting everything on the last page leaves it empty, so go back to one that exists
-    const isPastEnd = !query && page > 1 && !isFetching && data?.files.length === 0 && !data.hasMore;
-    useEffect(() => {
-        if (!isPastEnd) return;
-        const isPreviousKnown = queryClient.getQueryData([currentAccount.id, "getTorrentList", page - 1]);
-        setPage(Math.min(data?.totalPages || (isPreviousKnown ? page - 1 : 1), page - 1), "replace");
-    }, [isPastEnd, data?.totalPages, page, setPage, queryClient, currentAccount.id]);
+    const list = useTorrentList(query);
+    const search = useTorrentSearch(query, torrentId);
+    const { data, isPlaceholderData } = list;
 
     const active = query ? search : list;
     const found = query ? search.data : isPlaceholderData ? undefined : data?.files;

@@ -32,29 +32,12 @@ interface SearchResultsProps {
 }
 
 export function SearchResults({ query, search, people: peopleSearch, groups, filter, setFilter }: SearchResultsProps) {
-    const { titles, films, series, people, files, counts, isTitlesLoading } = groups;
-    const { isFileError, isTraktError, linkedResult, linkedSource, titles: otherTitles } = search;
+    const { titles, people, files, counts, isTitlesLoading } = groups;
+    const { isFileError, isTraktError, linkedSource } = search;
     const isLoading = isTitlesLoading || search.isFileSearching;
     const isFailed = isFileError || isTraktError || peopleSearch.isError;
-    const isPending = filter === "all" ? isLoading : counts[filter] === undefined;
-    const isEmpty =
-        !isPending && (filter === "all" ? titles.length + people.length + files.length === 0 : counts[filter] === 0);
-
-    const peopleRow = !!people.length && (
-        <SearchSection title="People">
-            {/* Takes back the room its cards keep for the focus ring */}
-            <ScrollCarousel aria-label="People" className="-my-1">
-                {people.map((person) => (
-                    <ScrollCarouselItem key={person.ids.trakt}>
-                        <div className="w-28 py-1 sm:w-32">
-                            <PersonCard person={person} caption={person.known_for_department} />
-                        </div>
-                    </ScrollCarouselItem>
-                ))}
-            </ScrollCarousel>
-        </SearchSection>
-    );
-    const personFirst = isPersonFirst(query, people[0], titles[0]?.movie ?? titles[0]?.show);
+    const total = isLoading ? undefined : titles.length + people.length + files.length;
+    const count = filter === "all" ? total : counts[filter];
 
     return (
         // A pasted link is not text to look for
@@ -74,81 +57,145 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
                     />
                 )}
 
-                {filter === "all" && (
-                    <div className="space-y-9 lg:space-y-12">
-                        {isTitlesLoading ? (
-                            <SearchSection title="Films and series">
-                                <TitlesSkeleton />
-                            </SearchSection>
-                        ) : (
-                            personFirst && peopleRow
-                        )}
-                        {!isTitlesLoading && linkedResult && (
-                            <SearchSection title={`From ${linkedSource}`}>
-                                <TitleList results={[linkedResult]} />
-                            </SearchSection>
-                        )}
-                        {!isTitlesLoading && (
-                            <>
-                                {otherTitles.length > 0 && (
-                                    <SearchSection title="Films and series">
-                                        <TitleList results={otherTitles} />
-                                    </SearchSection>
-                                )}
-                                {!personFirst && peopleRow}
-                                {files.length > 0 &&
-                                    (titles.length > 0 ? (
-                                        <Button
-                                            variant="secondary"
-                                            size="lg"
-                                            className="w-full"
-                                            onClick={() => {
-                                                setFilter("files");
-                                                window.scrollTo({ top: 0 });
-                                            }}>
-                                            Show {files.length} {files.length === 1 ? "match" : "matches"} in your files
-                                        </Button>
-                                    ) : (
-                                        <SearchSection title="Your files">
-                                            <FileList files={files} />
-                                        </SearchSection>
-                                    ))}
-                            </>
-                        )}
-                    </div>
+                {filter === "all" ? (
+                    <AllResults
+                        query={query}
+                        search={search}
+                        groups={groups}
+                        onShowFiles={() => {
+                            setFilter("files");
+                            window.scrollTo({ top: 0 });
+                        }}
+                    />
+                ) : (
+                    <FilteredResults filter={filter} groups={groups} isPending={count === undefined} />
                 )}
 
-                {filter !== "all" && isPending && <TitlesSkeleton />}
-
-                {(filter === "films" || filter === "series") && !isPending && (
-                    <TitleList results={filter === "films" ? films : series} />
-                )}
-
-                {filter === "people" && (
-                    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-                        {people.map((person) => (
-                            <PersonCard key={person.ids.trakt} person={person} caption={person.known_for_department} />
-                        ))}
-                    </div>
-                )}
-
-                {filter === "files" && files.length > 0 && <FileList files={files} />}
-
-                {isEmpty &&
-                    !isFailed &&
-                    (filter === "all" ? (
-                        <NothingFound query={query} />
-                    ) : (
-                        <EmptyState
-                            icon={<MagnifyingGlassIcon weight="bold" />}
-                            title={`No ${FILTERS[filter].toLowerCase()} found`}>
-                            <Button variant="secondary" size="sm" onClick={() => setFilter("all")}>
-                                Show all results
-                            </Button>
-                        </EmptyState>
-                    ))}
+                {count === 0 && !isFailed && <Empty query={query} filter={filter} onShowAll={() => setFilter("all")} />}
             </div>
         </HighlightProvider>
+    );
+}
+
+function Empty({ query, filter, onShowAll }: { query: string; filter: Filter; onShowAll: () => void }) {
+    if (filter === "all") return <NothingFound query={query} />;
+    return (
+        <EmptyState icon={<MagnifyingGlassIcon weight="bold" />} title={`No ${FILTERS[filter].toLowerCase()} found`}>
+            <Button variant="secondary" size="sm" onClick={onShowAll}>
+                Show all results
+            </Button>
+        </EmptyState>
+    );
+}
+
+interface AllResultsProps extends Pick<SearchResultsProps, "query" | "search" | "groups"> {
+    onShowFiles: () => void;
+}
+
+function AllResults({ query, search, groups, onShowFiles }: AllResultsProps) {
+    const { titles, people, files, isTitlesLoading } = groups;
+    const { linkedResult, linkedSource, titles: otherTitles } = search;
+
+    if (isTitlesLoading) {
+        return (
+            <SearchSection title="Films and series">
+                <TitlesSkeleton />
+            </SearchSection>
+        );
+    }
+
+    const peopleRow = !!people.length && <PeopleRow people={people} />;
+    const personFirst = isPersonFirst(query, people[0], titles[0]?.movie ?? titles[0]?.show);
+
+    return (
+        <div className="space-y-9 lg:space-y-12">
+            {personFirst && peopleRow}
+            {linkedResult && (
+                <SearchSection title={`From ${linkedSource}`}>
+                    <TitleList results={[linkedResult]} />
+                </SearchSection>
+            )}
+            {otherTitles.length > 0 && (
+                <SearchSection title="Films and series">
+                    <TitleList results={otherTitles} />
+                </SearchSection>
+            )}
+            {!personFirst && peopleRow}
+            {files.length > 0 && <FileResults files={files} hasTitles={titles.length > 0} onShowAll={onShowFiles} />}
+        </div>
+    );
+}
+
+function PeopleRow({ people }: { people: TraktPersonFull[] }) {
+    return (
+        <SearchSection title="People">
+            {/* Takes back the room its cards keep for the focus ring */}
+            <ScrollCarousel aria-label="People" className="-my-1">
+                {people.map((person) => (
+                    <ScrollCarouselItem key={person.ids.trakt}>
+                        <div className="w-28 py-1 sm:w-32">
+                            <PersonCard person={person} caption={person.known_for_department} />
+                        </div>
+                    </ScrollCarouselItem>
+                ))}
+            </ScrollCarousel>
+        </SearchSection>
+    );
+}
+
+/** Only a button when there are titles, which matter more */
+function FileResults({
+    files,
+    hasTitles,
+    onShowAll,
+}: {
+    files: DebridFile[];
+    hasTitles: boolean;
+    onShowAll: () => void;
+}) {
+    if (hasTitles) {
+        return (
+            <Button variant="secondary" size="lg" className="w-full" onClick={onShowAll}>
+                Show {files.length} {files.length === 1 ? "match" : "matches"} in your files
+            </Button>
+        );
+    }
+    return (
+        <SearchSection title="Your files">
+            <FileList files={files} />
+        </SearchSection>
+    );
+}
+
+function FilteredResults({
+    filter,
+    groups,
+    isPending,
+}: {
+    filter: Exclude<Filter, "all">;
+    groups: SearchGroups;
+    isPending: boolean;
+}) {
+    const { films, series, people, files } = groups;
+
+    return (
+        <>
+            {isPending && <TitlesSkeleton />}
+
+            {(filter === "films" || filter === "series") && !isPending && (
+                <TitleList results={filter === "films" ? films : series} />
+            )}
+
+            {filter === "people" && (
+                <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+                    {people.map((person) => (
+                        <PersonCard key={person.ids.trakt} person={person} caption={person.known_for_department} />
+                    ))}
+                </div>
+            )}
+
+            {filter === "files" && files.length > 0 && <FileList files={files} />}
+        </>
     );
 }
 

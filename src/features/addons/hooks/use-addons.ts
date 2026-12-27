@@ -268,12 +268,21 @@ async function fetchAddonSources(
 }
 
 /** Leaves out the title of an episode, as not everyone who asks knows it */
-export const sourcesQueryKey = (
-    addonId: string,
+const sourcesQueryKey = (addonId: string, imdbId: string, mediaType: "movie" | "show", tvParams?: TvSearchParams) =>
+    ["addon", addonId, "sources", imdbId, mediaType, tvParams?.season, tvParams?.episode] as const;
+
+/** Shared by useAddonSources and the streaming store */
+export const sourcesQueryOptions = (
+    addon: { id: string; name: string; url: string },
     imdbId: string,
     mediaType: "movie" | "show",
     tvParams?: TvSearchParams
-) => ["addon", addonId, "sources", imdbId, mediaType, tvParams?.season, tvParams?.episode] as const;
+) => ({
+    queryKey: sourcesQueryKey(addon.id, imdbId, mediaType, tvParams),
+    queryFn: () => fetchAddonSources(addon, imdbId, mediaType, tvParams),
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    gcTime: 24 * 60 * 60 * 1000, // 24 hours
+});
 
 /**
  * Hook to fetch sources from stream-capable addons only.
@@ -300,10 +309,7 @@ export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSources
     // Individual query per addon for progressive loading
     const { data, isLoading, failedAddons } = useQueries({
         queries: enabledAddons.map((addon) => ({
-            queryKey: sourcesQueryKey(addon.id, imdbId, mediaType, tvParams),
-            queryFn: () => fetchAddonSources(addon, imdbId, mediaType, tvParams),
-            staleTime: 5 * 60 * 1000, // 5 minutes
-            gcTime: 24 * 60 * 60 * 1000, // 24 hours
+            ...sourcesQueryOptions(addon, imdbId, mediaType, tvParams),
             retry: 1,
             retryDelay: 1000,
             refetchOnWindowFocus: false,

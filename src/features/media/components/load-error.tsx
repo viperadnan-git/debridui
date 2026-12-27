@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ErrorMessage } from "@/components/error-message";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { isTraktRefusal } from "@/lib/trakt";
 
 interface LoadErrorProps {

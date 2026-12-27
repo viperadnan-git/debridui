@@ -23,15 +23,20 @@ export function GoogleSignInButton({ callbackURL = "/dashboard", disabled }: Goo
 
     async function handleGoogleSignIn() {
         setIsLoading(true);
+        const fail = (error: unknown) => {
+            setIsLoading(false);
+            toast.error("Failed to sign in with Google");
+            console.error("Google sign-in error:", error);
+        };
         try {
-            await authClient.signIn.social({
+            const { error } = await authClient.signIn.social({
                 provider: "google",
                 callbackURL,
             });
+            // Without an error, stay disabled while the browser moves to Google
+            if (error) fail(error);
         } catch (error) {
-            toast.error("Failed to sign in with Google");
-            console.error("Google sign-in error:", error);
-            setIsLoading(false);
+            fail(error);
         }
     }
 

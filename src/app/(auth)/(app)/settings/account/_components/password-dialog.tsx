@@ -21,6 +21,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { PasswordInput } from "@/components/ui/password-input";
 import { setPassword } from "@/features/auth/actions/user";
 import { authClient } from "@/lib/auth-client";
+import { getErrorMessage } from "@/lib/utils/error-handling";
 import { AUTH_ACCOUNTS_KEY } from "./use-has-password";
 
 const passwordSchema = (hasPassword: boolean) =>
@@ -58,26 +59,30 @@ export function PasswordDialog({ hasPassword }: { hasPassword?: boolean }) {
 
     const handleSubmit = form.handleSubmit(async ({ currentPassword, newPassword }) => {
         const toastId = toast.loading("Saving password…");
-        if (hasPassword) {
-            const { error } = await authClient.changePassword({
-                currentPassword,
-                newPassword,
-                revokeOtherSessions: true,
-            });
-            if (error) {
-                toast.error(`Failed to change password: ${error.message}`, { id: toastId });
-                return;
+        try {
+            if (hasPassword) {
+                const { error } = await authClient.changePassword({
+                    currentPassword,
+                    newPassword,
+                    revokeOtherSessions: true,
+                });
+                if (error) {
+                    toast.error(`Failed to change password: ${error.message}`, { id: toastId });
+                    return;
+                }
+            } else {
+                const result = await setPassword(newPassword);
+                if (!result.success) {
+                    toast.error(`Failed to set password: ${result.error}`, { id: toastId });
+                    return;
+                }
+                queryClient.invalidateQueries({ queryKey: AUTH_ACCOUNTS_KEY });
             }
-        } else {
-            const result = await setPassword(newPassword);
-            if (!result.success) {
-                toast.error(`Failed to set password: ${result.error}`, { id: toastId });
-                return;
-            }
-            queryClient.invalidateQueries({ queryKey: AUTH_ACCOUNTS_KEY });
+            toast.success("Password saved", { id: toastId });
+            onOpenChange(false);
+        } catch (error) {
+            toast.error(`Failed to save password: ${getErrorMessage(error)}`, { id: toastId });
         }
-        toast.success("Password saved", { id: toastId });
-        onOpenChange(false);
     });
 
     return (

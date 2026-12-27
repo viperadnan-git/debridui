@@ -32,7 +32,7 @@ import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import type { AccountType } from "@/lib/schemas";
 import { cn, formatAccountType, getInitials } from "@/lib/utils";
-import { isTabActive, TABS } from "./bottom-tab-bar";
+import { isTabActive, TABS } from "./tabs";
 
 const RAIL_ITEM = "size-12 justify-center rounded-full p-0 text-muted-foreground data-active:text-foreground";
 

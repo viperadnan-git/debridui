@@ -12,45 +12,32 @@ import { getProxyUrl } from "@/lib/utils";
 interface TextPreviewProps {
     file: DebridFileNode;
     downloadUrl: string;
-    onLoad?: () => void;
-    onError?: (error: Error) => void;
 }
 
-export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) {
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
-    const [content, setContent] = useState<string>("");
+async function fetchText(url: string, signal: AbortSignal) {
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error(`Failed to fetch: ${response.status}`);
+    return response.text();
+}
+
+export function TextPreview({ downloadUrl }: TextPreviewProps) {
     const { currentAccount } = useAuthGuaranteed();
+    const url = currentAccount.type === AccountType.ALLDEBRID ? getProxyUrl(downloadUrl) : downloadUrl;
+    // Without content the file could not be loaded
+    const [result, setResult] = useState<{ url: string; content?: string }>();
 
     useEffect(() => {
-        const fetchContent = async () => {
-            try {
-                setLoading(true);
-                setError(false);
-
-                const useProxy = currentAccount.type === AccountType.ALLDEBRID;
-                const fetchUrl = useProxy ? getProxyUrl(downloadUrl) : downloadUrl;
-
-                const response = await fetch(fetchUrl);
-                if (!response.ok) {
-                    throw new Error(`Failed to fetch: ${response.statusText}`);
-                }
-
-                const text = await response.text();
-                setContent(text);
-                setLoading(false);
-                onLoad?.();
-            } catch (err) {
-                setError(true);
-                setLoading(false);
-                onError?.(err instanceof Error ? err : new Error("Failed to load file"));
-            }
+        const controller = new AbortController();
+        const show = (content?: string) => {
+            if (!controller.signal.aborted) setResult({ url, content });
         };
+        fetchText(url, controller.signal)
+            .then(show)
+            .catch(() => show());
+        return () => controller.abort();
+    }, [url]);
 
-        fetchContent();
-    }, [downloadUrl, currentAccount.type, onLoad, onError]);
-
-    if (loading) {
+    if (result?.url !== url) {
         return (
             <div className="w-full h-full flex items-center justify-center bg-background">
                 <Spinner className="h-8 w-8 text-muted-foreground" />
@@ -58,7 +45,7 @@ export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) 
         );
     }
 
-    if (error) {
+    if (result.content === undefined) {
         return (
             <EmptyState
                 icon={<WarningCircleIcon />}
@@ -72,7 +59,7 @@ export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) 
     return (
         <div className="w-full h-full overflow-auto bg-background">
             <pre className="whitespace-pre-wrap font-mono text-sm text-foreground bg-fill-strong min-h-full wrap-break-word p-6 max-w-4xl mx-auto">
-                {content}
+                {result.content}
             </pre>
         </div>
     );

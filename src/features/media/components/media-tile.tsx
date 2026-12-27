@@ -12,11 +12,6 @@ export interface MediaTileOptions<T extends MediaItem> {
     captionLines?: 1 | 2;
 }
 
-export const mediaKey = ({ movie, show }: MediaItem, index: number) => {
-    const ids = (movie ?? show)?.ids;
-    return `${movie ? "movie" : "show"}-${ids?.imdb || ids?.slug || index}`;
-};
-
 /** A poster with its caption, the same in rows and grids. Fills its parent, which sets the width */
 export function MediaTile<T extends MediaItem>({
     item,

@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef } from "react";
-import { create } from "zustand";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -12,18 +11,15 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { type ConfirmOptions, useConfirmStore } from "@/stores/confirm";
 
-interface ConfirmDialogProps {
+interface ConfirmDialogProps extends ConfirmOptions {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    title: string;
-    description: string;
-    confirmText?: string;
     cancelText?: string;
     /** Runs once the dialog has closed, as it may remove what holds the dialog */
     onConfirm: () => void;
     onCancel?: () => void;
-    variant?: "destructive" | "default";
 }
 
 export function ConfirmDialog({
@@ -71,16 +67,6 @@ export function ConfirmDialog({
         </AlertDialog>
     );
 }
-
-type ConfirmOptions = Pick<ConfirmDialogProps, "title" | "description" | "confirmText" | "variant">;
-
-const useConfirmStore = create<{ open: boolean; options: ConfirmOptions; answer: (confirmed: boolean) => void }>()(
-    () => ({ open: false, options: { title: "", description: "" }, answer: () => {} })
-);
-
-/** For actions started from several places, or from a menu that closes. Needs `ConfirmHost` in the layout. */
-export const askToConfirm = (options: ConfirmOptions) =>
-    new Promise<boolean>((answer) => useConfirmStore.setState({ open: true, options, answer }));
 
 export function ConfirmHost() {
     const { open, options, answer } = useConfirmStore();

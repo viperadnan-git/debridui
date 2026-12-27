@@ -41,27 +41,26 @@ export function TitlesSkeleton() {
 
 const FILTERS = { titles: "Films and series", files: "Files" };
 
-export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSelect }: SearchResultsProps) {
-    const {
-        linkedResult,
-        linkedSource,
-        fileResults: files = [],
-        titles,
-        isFileError,
-        isTraktError,
-        isTraktSearching,
-        isLinkResolving,
-        isSettled,
-        hasAnyResults,
-    } = search;
+/** Files show when asked for, or when no title matches */
+function useShownResults({ linkedResult, titles, fileResults, isTraktSearching, isLinkResolving }: SearchState) {
     const [filter, setFilter] = useState<keyof typeof FILTERS>("titles");
-
     const counts = {
         titles: isTraktSearching || isLinkResolving ? undefined : titles.length + (linkedResult ? 1 : 0),
-        files: files.length,
+        files: fileResults?.length ?? 0,
     };
-    // Files show when asked for, or when no title matches
-    const shown = files.length > 0 && (filter === "files" || counts.titles === 0) ? "files" : "titles";
+    const shown: keyof typeof FILTERS =
+        counts.files > 0 && (filter === "files" || counts.titles === 0) ? "files" : "titles";
+
+    return { counts, shown, setFilter };
+}
+
+interface TitleResultsProps {
+    search: SearchState;
+    onSelect: (result: TraktSearchResult) => void;
+}
+
+function TitleResults({ search, onSelect }: TitleResultsProps) {
+    const { linkedResult, linkedSource, titles, isTraktSearching } = search;
 
     // Rows are named by position, so the first stays highlighted when others take its place
     const titleRow = (result: TraktSearchResult, row: number) => {
@@ -73,11 +72,32 @@ export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSe
                     media={media}
                     type={result.movie ? "movie" : "show"}
                     value={`row-${row}`}
-                    onSelect={() => onMediaSelect(result)}
+                    onSelect={() => onSelect(result)}
                 />
             )
         );
     };
+
+    return (
+        <>
+            {linkedResult && (
+                <CommandGroup heading={groupHeading(`From ${linkedSource}`)} className="p-0 pb-3">
+                    {titleRow(linkedResult, 0)}
+                </CommandGroup>
+            )}
+            {isTraktSearching ? (
+                <TitlesSkeleton />
+            ) : (
+                titles.map((result, i) => titleRow(result, i + (linkedResult ? 1 : 0)))
+            )}
+        </>
+    );
+}
+
+export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSelect }: SearchResultsProps) {
+    const { linkedSource, fileResults: files = [], isFileError, isTraktError, isSettled, hasAnyResults } = search;
+    const { counts, shown, setFilter } = useShownResults(search);
+    const hasFailed = isFileError || isTraktError;
 
     return (
         // A pasted link is not text to look for
@@ -96,7 +116,7 @@ export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSe
                 </div>
             )}
 
-            {isSettled && (isFileError || isTraktError) && (
+            {isSettled && hasFailed && (
                 <SearchFailed
                     parts={[isTraktError && "Titles", isFileError && "Your files"]}
                     onRetry={search.retry}
@@ -115,22 +135,11 @@ export function SearchResults({ query, search, onFileSelect, onFilter, onMediaSe
                         </div>
                     </FileContextMenu>
                 ) : (
-                    <>
-                        {linkedResult && (
-                            <CommandGroup heading={groupHeading(`From ${linkedSource}`)} className="p-0 pb-3">
-                                {titleRow(linkedResult, 0)}
-                            </CommandGroup>
-                        )}
-                        {isTraktSearching ? (
-                            <TitlesSkeleton />
-                        ) : (
-                            titles.map((result, i) => titleRow(result, i + (linkedResult ? 1 : 0)))
-                        )}
-                    </>
+                    <TitleResults search={search} onSelect={onMediaSelect} />
                 )}
             </CommandList>
 
-            {isSettled && !hasAnyResults && !isFileError && !isTraktError && <NothingFound query={query} />}
+            {isSettled && !hasAnyResults && !hasFailed && <NothingFound query={query} />}
         </HighlightProvider>
     );
 }

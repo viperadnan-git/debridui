@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { authClient } from "@/lib/auth-client";
 import { clearAppCache } from "@/lib/utils";
+import { getErrorMessage } from "@/lib/utils/error-handling";
 
 export function DeleteAccountDialog({ disabled }: { disabled: boolean }) {
     const [open, setOpen] = useState(false);
@@ -27,18 +28,25 @@ export function DeleteAccountDialog({ disabled }: { disabled: boolean }) {
         e.preventDefault();
         setIsDeleting(true);
         const toastId = toast.loading("Deleting account…");
-
-        const { error } = await authClient.deleteUser({
-            password,
-            callbackURL: "/",
-        });
-
-        if (error) {
-            toast.error(`Failed to delete account: ${error.message}`, { id: toastId });
+        const fail = (error: unknown) => {
             setIsDeleting(false);
-        } else {
-            await clearAppCache();
+            toast.error(`Failed to delete account: ${getErrorMessage(error)}`, { id: toastId });
+        };
+
+        try {
+            const { error } = await authClient.deleteUser({
+                password,
+                callbackURL: "/",
+            });
+            if (error) {
+                fail(error.message);
+                return;
+            }
+            // The account is already gone, so a failed cleanup must not read as a failed delete
+            await clearAppCache().catch(console.error);
             toast.success("Account deleted", { id: toastId });
+        } catch (error) {
+            fail(error);
         }
     };
 

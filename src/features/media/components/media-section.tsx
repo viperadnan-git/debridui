@@ -1,7 +1,8 @@
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
+import { mediaKey } from "@/features/media/utils/media-key";
 import type { MediaItem } from "@/lib/trakt";
 import { MediaRow } from "./media-row";
-import { MediaTile, type MediaTileOptions, MediaTileSkeleton, mediaKey } from "./media-tile";
+import { MediaTile, type MediaTileOptions, MediaTileSkeleton } from "./media-tile";
 
 interface MediaSectionProps<T extends MediaItem> extends MediaTileOptions<T> {
     title: string;
@@ -31,8 +32,8 @@ export function MediaSection<T extends MediaItem>({
                 </div>
             }
             {...row}>
-            {items?.map((item, index) => (
-                <ScrollCarouselItem key={mediaKey(item, index)}>
+            {items?.map((item) => (
+                <ScrollCarouselItem key={mediaKey(item)}>
                     <div className="poster-width py-1">
                         <MediaTile item={item} caption={caption} hideRating={hideRating} />
                     </div>
