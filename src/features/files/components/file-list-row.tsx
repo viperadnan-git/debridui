@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { useFileSelectionState } from "@/features/files/stores/selection";
 import { isFinished } from "@/features/files/utils/file";
@@ -14,7 +14,7 @@ interface FileListRowProps {
     onToggleSelect: (id: string, selected: boolean, range: boolean) => void;
 }
 
-export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileListRowProps) {
+export const FileListRow = memo(function FileListRow({ file, autoExpand = false, onToggleSelect }: FileListRowProps) {
     const isSelected = useFileSelectionState(file.id);
     const canExpand = isFinished(file);
     const [isExpanded, setIsExpanded] = useState(autoExpand && canExpand);
@@ -37,4 +37,4 @@ export function FileListRow({ file, autoExpand = false, onToggleSelect }: FileLi
             )}
         </Collapsible>
     );
-}
+});

@@ -24,7 +24,7 @@ export function DeleteAccountDialog({ disabled }: { disabled: boolean }) {
     const [password, setPassword] = useState("");
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const handleDelete = async (e: React.FormEvent) => {
+    const handleDelete = async (e: React.SubmitEvent) => {
         e.preventDefault();
         setIsDeleting(true);
         const toastId = toast.loading("Deleting account…");

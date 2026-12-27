@@ -1,4 +1,4 @@
-import { type UseQueryResult, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, type UseQueryResult, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 import { addAddon, getUserAddons, removeAddon, toggleAddon, updateAddonOrders } from "@/features/addons/actions/addons";
 import { useToastMutation } from "@/hooks/use-toast-mutation";
@@ -25,8 +25,8 @@ export const userAddonsQueryOptions = {
     staleTime: 1 * 60 * 60 * 1000, // 1 hour
 };
 
-export function useUserAddons(enabled = true) {
-    return useQuery({ ...userAddonsQueryOptions, enabled });
+export function useUserAddons() {
+    return useQuery(userAddonsQueryOptions);
 }
 
 /**
@@ -156,7 +156,7 @@ export function useUpdateAddonOrders() {
 
 /**
  * Shared manifest query config. Used by useAddon, useAddonCatalogDefs,
- * useStreamAddons, and imperatively via queryClient.ensureQueryData in streaming store.
+ * useStreamAddons, and imperatively via getStreamCapableAddons in streaming store.
  */
 export function manifestQueryOptions(addon: { id: string; url: string }) {
     return {
@@ -222,20 +222,13 @@ function useStreamAddons() {
 
 /**
  * Imperative manifest filter for non-hook contexts (e.g. streaming store).
- * Uses queryClient.ensureQueryData for cache-first fetching in parallel.
+ * Fetches in parallel, cache first.
  * Skips addons that cannot be reached; throws only when that leaves none.
  */
-export async function getStreamCapableAddons(
-    addons: Addon[],
-    qc: {
-        ensureQueryData: <T>(opts: {
-            queryKey: readonly unknown[];
-            queryFn: () => Promise<T>;
-            staleTime: number;
-        }) => Promise<T>;
-    }
-): Promise<Addon[]> {
-    const manifests = await Promise.allSettled(addons.map((a) => qc.ensureQueryData(manifestQueryOptions(a))));
+export async function getStreamCapableAddons(addons: Addon[], qc: QueryClient): Promise<Addon[]> {
+    const manifests = await Promise.allSettled(
+        addons.map((a) => qc.query({ ...manifestQueryOptions(a), staleTime: "static" }))
+    );
     const capable = addons.filter((_, i) => {
         const manifest = manifests[i];
         return manifest.status === "fulfilled" && hasStreams(manifest.value);

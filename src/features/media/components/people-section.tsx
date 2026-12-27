@@ -1,6 +1,5 @@
 "use client";
 
-import { memo } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { ScrollCarousel, ScrollCarouselItem } from "@/components/scroll-carousel";
 import { SkeletonRepeat, SkeletonText, SkeletonTile } from "@/components/skeletons";
@@ -12,7 +11,7 @@ interface PeopleSectionProps {
     type: "movies" | "shows";
 }
 
-export const PeopleSection = memo(function PeopleSection({ mediaId, type }: PeopleSectionProps) {
+export function PeopleSection({ mediaId, type }: PeopleSectionProps) {
     const { data: people, isLoading } = useTraktPeople(mediaId, type);
 
     if (!isLoading && !people?.cast?.length) return null;
@@ -42,4 +41,4 @@ export const PeopleSection = memo(function PeopleSection({ mediaId, type }: Peop
             </ScrollCarousel>
         </section>
     );
-});
+}

@@ -6,7 +6,7 @@ import {
     WarningOctagonIcon,
     XCircleIcon,
 } from "@phosphor-icons/react/ssr";
-import { memo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { WebDownloadStatus } from "@/lib/debrid/types";
 import { cn } from "@/lib/utils";
 
@@ -23,7 +23,7 @@ const statusConfig: Record<WebDownloadStatus, { icon: ReactNode; label: string; 
     expired: { icon: <XCircleIcon weight="fill" />, label: "Expired", text: "text-gray-600 dark:text-gray-400" },
 };
 
-export const LinkStatusLabel = memo(function LinkStatusLabel({ status }: { status: WebDownloadStatus }) {
+export function LinkStatusLabel({ status }: { status: WebDownloadStatus }) {
     const config = statusConfig[status];
 
     return (
@@ -32,4 +32,4 @@ export const LinkStatusLabel = memo(function LinkStatusLabel({ status }: { statu
             {config.label}
         </span>
     );
-});
+}

@@ -11,7 +11,7 @@ export default function DashboardPage() {
     return (
         <>
             <h1 className="sr-only">Home</h1>
-            <HeroCarousel autoFocus />
+            <HeroCarousel />
 
             <div className="space-y-9 pb-6 lg:space-y-12 lg:pt-3 lg:px-6 lg:[--row-bleed:--spacing(10)]">
                 <ContinueWatching />

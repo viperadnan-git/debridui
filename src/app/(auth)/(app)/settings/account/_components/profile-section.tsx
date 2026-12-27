@@ -14,7 +14,7 @@ import { SettingsSection } from "../../_components/settings-list";
 // Schemas
 const profileSchema = z.object({
     name: z.string().min(1, "Name is required"),
-    image: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+    image: z.url("Must be a valid URL").optional().or(z.literal("")),
 });
 
 // Types

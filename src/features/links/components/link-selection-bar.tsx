@@ -7,7 +7,7 @@ import { confirmRemove } from "@/features/links/hooks/use-link-actions";
 import { canRetry, isReady } from "@/features/links/utils/link";
 import type { WebDownload } from "@/lib/debrid/types";
 import { copyLinksToClipboard, downloadLinks, plural } from "@/lib/utils";
-import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
+import { handleError, runEach, toastFailures } from "@/lib/utils/error-handling";
 import { useLinks } from "./links-provider";
 
 interface LinkSelectionBarProps {
@@ -37,11 +37,9 @@ export function LinkSelectionBar({
     // Failed lookups are skipped so one bad item doesn't block the rest
     const resolveLinks = async () => {
         const links: { link: string; name: string; size: number }[] = [];
-        for (const d of readyDownloads) {
-            try {
-                links.push({ link: await getDownloadLink(d), name: d.name, size: d.size ?? 0 });
-            } catch {}
-        }
+        await runEach(readyDownloads, async (d) => {
+            links.push({ link: await getDownloadLink(d), name: d.name, size: d.size ?? 0 });
+        });
         if (links.length === 0) toast.error("Failed to get any links");
         return links;
     };
@@ -51,7 +49,7 @@ export function LinkSelectionBar({
         try {
             await fn();
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Action failed");
+            handleError(error);
         }
         setLoading(null);
     };
@@ -69,57 +67,32 @@ export function LinkSelectionBar({
         toast.success(`Started ${plural(links.length, "download")}`);
     });
 
-    // Sequential: each retry re-adds the link, which providers may rate-limit
     const handleRetry = withLoading("retry", async () => {
-        const retried: string[] = [];
-        const failures: string[] = [];
-        for (const d of retryDownloads) {
-            try {
-                await retryDownload(d);
-                retried.push(d.id);
-            } catch (error) {
-                failures.push(getErrorMessage(error));
-            }
-        }
+        const { done, failures } = await runEach(retryDownloads, retryDownload);
         await refreshList();
         toastFailures("Couldn’t retry", "download", failures);
-        onDeselect(retried);
-        if (retried.length > 0) toast.success(`Retrying ${plural(retried.length, "download")}`);
+        onDeselect(done.map((d) => d.id));
+        if (done.length > 0) toast.success(`Retrying ${plural(done.length, "download")}`);
     });
 
     const handleAirlock = withLoading("airlock", async () => {
-        const failures: string[] = [];
-        for (const d of airlockTargets) {
-            try {
-                await setAirlocked?.({ id: d.id, airlocked: !isUnairlocking });
-            } catch (error) {
-                failures.push(getErrorMessage(error));
-            }
-        }
+        const { done, failures } = await runEach(airlockTargets, async (d) =>
+            setAirlocked?.({ id: d.id, airlocked: !isUnairlocking })
+        );
         await refreshList();
         toastFailures("Couldn’t update Airlock for", "download", failures);
-        const updated = airlockTargets.length - failures.length;
-        if (updated === 0) return;
+        if (done.length === 0) return;
         toast.success(
-            `${isUnairlocking ? "Removed" : "Added"} ${plural(updated, "download")} ${isUnairlocking ? "from" : "to"} Airlock`
+            `${isUnairlocking ? "Removed" : "Added"} ${plural(done.length, "download")} ${isUnairlocking ? "from" : "to"} Airlock`
         );
     });
 
     const handleDelete = withLoading("delete", async () => {
-        const deleted: string[] = [];
-        const failures: string[] = [];
-        for (const d of selectedDownloads) {
-            try {
-                await deleteDownload(d.id);
-                deleted.push(d.id);
-            } catch (error) {
-                failures.push(getErrorMessage(error));
-            }
-        }
+        const { done, failures } = await runEach(selectedDownloads, (d) => deleteDownload(d.id));
         await refreshList();
         toastFailures("Couldn’t remove", "download", failures);
-        onDeselect(deleted);
-        if (deleted.length > 0) toast.success(`Removed ${plural(deleted.length, "download")}`);
+        onDeselect(done.map((d) => d.id));
+        if (done.length > 0) toast.success(`Removed ${plural(done.length, "download")}`);
     });
 
     // One action at a time

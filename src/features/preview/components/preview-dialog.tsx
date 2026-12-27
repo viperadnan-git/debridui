@@ -2,7 +2,7 @@
 
 import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,36 +23,20 @@ import { VideoPreview } from "./renderers/video-preview";
 function usePreviewFile() {
     const { client, currentAccount } = useAuthGuaranteed();
     const downloadLinkMaxAge = useSettingsStore((s) => s.settings.downloadLinkMaxAge);
-    const { isOpen, mode, currentFile, directUrl, directTitle, fileType } = usePreviewStore();
-    const isSingleMode = mode === "single";
+    const { isOpen, currentFile, directUrl, fileType } = usePreviewStore();
 
-    // Single mode has only a link, so wrap it as a file
-    const singleFileNode = useMemo<DebridFileNode | null>(() => {
-        if (!isSingleMode || !directUrl || !directTitle) return null;
-        return { id: directUrl, name: directTitle, size: undefined, type: "file", children: [] };
-    }, [isSingleMode, directUrl, directTitle]);
-
-    // Fetch download link for current file (gallery mode only)
     const { data: linkInfo, isLoading } = useQuery({
         queryKey: getDownloadLinkCacheKey(currentAccount.id, currentFile?.id || "", true),
         queryFn: currentFile ? () => client.getDownloadLink({ fileNode: currentFile, resolve: true }) : skipToken,
         retry: debridRetry(),
-        enabled: isOpen && !isSingleMode && !!currentFile?.id,
+        enabled: isOpen && directUrl === null && !!currentFile?.id,
         gcTime: downloadLinkMaxAge,
     });
 
-    if (isSingleMode) {
-        return {
-            file: singleFileNode,
-            url: directUrl,
-            fileType: fileType || getFileType(singleFileNode?.name ?? ""),
-            isLoading: false,
-        };
-    }
     return {
         file: currentFile,
-        url: linkInfo?.link,
-        fileType: getFileType(currentFile?.name ?? ""),
+        url: directUrl ?? linkInfo?.link,
+        fileType: fileType ?? getFileType(currentFile?.name ?? ""),
         isLoading,
         linkInfo,
     };
@@ -145,11 +129,11 @@ export function PreviewDialog() {
     const previousButtonRef = useRef<HTMLButtonElement>(null);
     const nextButtonRef = useRef<HTMLButtonElement>(null);
 
-    const { isOpen, mode, currentIndex, previewableFiles, closePreview, navigateNext, navigatePrevious } =
+    const { isOpen, directUrl, currentIndex, previewableFiles, closePreview, navigateNext, navigatePrevious } =
         usePreviewStore();
     const { file: activeFile, url: activeUrl, fileType: activeFileType, isLoading, linkInfo } = usePreviewFile();
 
-    const isSingleMode = mode === "single";
+    const isSingleMode = directUrl !== null;
 
     // Keyboard navigation
     useEffect(() => {
@@ -176,11 +160,9 @@ export function PreviewDialog() {
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isOpen, isSingleMode, navigateNext, navigatePrevious]);
 
-    const handleDownload = useCallback(() => {
-        if (linkInfo) {
-            downloadLinks([linkInfo]);
-        }
-    }, [linkInfo]);
+    const handleDownload = () => {
+        if (linkInfo) downloadLinks([linkInfo]);
+    };
 
     const isVideo = activeFileType === FileType.VIDEO;
 

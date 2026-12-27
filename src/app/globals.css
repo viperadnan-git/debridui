@@ -74,6 +74,12 @@
     --ring: oklch(0.556 0 0);
 }
 
+/* Shared by the bars and whatever makes room for them */
+@theme static {
+    --spacing-sidebar: 4.5rem;
+    --spacing-tabbar: 3.5rem;
+}
+
 @theme inline {
     /* Scale for hover effects */
     --scale-hover: 1.03;
@@ -281,7 +287,7 @@
 
     /* Mobile bottom tab bar height incl. iOS safe-area inset */
     .pb-mobile-tabbar {
-        padding-bottom: calc(56px + env(safe-area-inset-bottom));
+        padding-bottom: calc(var(--spacing-tabbar) + env(safe-area-inset-bottom));
     }
     .pb-safe {
         padding-bottom: env(safe-area-inset-bottom);

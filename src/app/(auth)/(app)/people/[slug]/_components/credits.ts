@@ -1,3 +1,4 @@
+import { titleKey } from "@/features/media/utils/media-key";
 import type { TraktMediaItem, TraktPersonMovieCredits, TraktPersonShowCredits } from "@/lib/trakt";
 
 export interface Credit extends TraktMediaItem {
@@ -32,8 +33,6 @@ const isAppearance = (characters: string[] = []) =>
     );
 
 const mediaOf = (credit: Credit) => credit.movie ?? credit.show;
-// Movies and shows are numbered apart
-const keyOf = (credit: Credit) => `${credit.movie ? "movie" : "show"}-${mediaOf(credit)?.ids?.trakt}`;
 
 /** Everything someone worked on by department, their main one first. Newest first, each title once with all its roles */
 export function groupCredits(
@@ -46,9 +45,9 @@ export function groupCredits(
     const add = (department: string, credit: Credit) => {
         const id = department === "created by" ? "production" : department;
         const group = groups.get(id) ?? groups.get("crew");
-        const existing = group?.get(keyOf(credit));
+        const existing = group?.get(titleKey(credit));
         if (existing) existing.roles = [...new Set([...existing.roles, ...credit.roles])];
-        else group?.set(keyOf(credit), credit);
+        else group?.set(titleKey(credit), credit);
     };
 
     for (const { movie, characters } of movies.cast ?? [])
@@ -83,7 +82,7 @@ export function getKnownFor(groups: [department: string, credits: Credit[]][], k
             // One episode of a hit is not what someone is known for
             const share = Math.min(1, (credit.episodes ?? 10) / 10);
             const score = (mediaOf(credit)?.votes ?? 0) * share * (department === knownFor ? 1 : 0.5);
-            const key = keyOf(credit);
+            const key = titleKey(credit);
             if (score > (ranked.get(key)?.score ?? 0)) ranked.set(key, { credit, score });
         }
     }

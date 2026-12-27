@@ -1,14 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { parseAsString, useQueryState } from "nuqs";
-import { useMemo } from "react";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useFileSort } from "@/features/files/hooks/use-file-sort";
-import { isFinished, sortTorrentFiles } from "@/features/files/utils/file";
+import { sortTorrentFiles } from "@/features/files/utils/file";
 import { useLeaveEmptyPage } from "@/hooks/use-leave-empty-page";
 import { usePageParam } from "@/hooks/use-page-param";
 import { ACTIVE_REFETCH_INTERVAL, IDLE_REFETCH_INTERVAL, PAGE_SIZE } from "@/lib/constants";
-import type { DebridFile } from "@/lib/debrid/types";
+import type { DebridFile, DebridFileStatus } from "@/lib/debrid/types";
 import { debridRetry } from "@/lib/query-client";
+import { getFindTorrentsCacheKey } from "@/lib/utils/cache-keys";
+
+// `unknown` stays out: it may be a transfer in a state we have no name for
+const SETTLED = new Set<DebridFileStatus>(["completed", "seeding", "failed", "paused", "inactive"]);
 
 /** Waits while there is a search */
 function useTorrentList(query: string) {
@@ -28,7 +31,9 @@ function useTorrentList(query: string) {
         placeholderData: (previous, previousQuery) =>
             previousQuery?.queryKey[0] === currentAccount.id ? previous : undefined,
         refetchInterval: ({ state }) =>
-            state.data?.files.every(isFinished) === false ? ACTIVE_REFETCH_INTERVAL : IDLE_REFETCH_INTERVAL,
+            state.data?.files.some(({ status }) => !SETTLED.has(status))
+                ? ACTIVE_REFETCH_INTERVAL
+                : IDLE_REFETCH_INTERVAL,
     });
 
     const { data, isFetching } = list;
@@ -48,7 +53,10 @@ function useTorrentSearch(query: string, torrentId: string | null) {
     const { client, currentAccount } = useAuthGuaranteed();
 
     return useQuery<DebridFile[]>({
-        queryKey: [currentAccount.id, torrentId === null ? "findTorrents" : "findTorrentById", query],
+        queryKey:
+            torrentId === null
+                ? getFindTorrentsCacheKey(currentAccount.id, query)
+                : [currentAccount.id, "findTorrentById", query],
         queryFn: async () => {
             if (torrentId === null) return client.findTorrents(query);
             const file = await client.findTorrentById(torrentId);
@@ -56,7 +64,7 @@ function useTorrentSearch(query: string, torrentId: string | null) {
         },
         enabled: !!query,
         staleTime: 5_000,
-        // Each text searched may hold the whole library, too much to keep on the device
+        // May hold the whole library; `persistOptions` leaves it out too
         gcTime: 60_000,
         // Some services download the whole library to search it
         refetchOnWindowFocus: torrentId !== null,
@@ -85,17 +93,12 @@ export function useFileExplorer() {
     const active = query ? search : list;
     const found = query ? search.data : isPlaceholderData ? undefined : data?.files;
     // Services list the newest first, and searches the best match
-    const sorted = useMemo(() => {
-        if (!found || (sortBy === "date" && sortOrder === "desc")) return found ?? [];
-        return sortTorrentFiles(found, sortBy, sortOrder);
-    }, [found, sortBy, sortOrder]);
+    const isInOrder = sortBy === "date" && sortOrder === "desc";
+    const sorted = found && !isInOrder ? sortTorrentFiles(found, sortBy, sortOrder) : (found ?? []);
 
     const searchPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
     const currentPage = query ? Math.min(page, searchPages) : page;
-    const files = useMemo(
-        () => (query ? sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : sorted),
-        [query, sorted, currentPage]
-    );
+    const files = query ? sorted.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : sorted;
 
     return {
         files,

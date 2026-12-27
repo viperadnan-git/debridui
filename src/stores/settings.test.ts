@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { Resolution, SourceQuality } from "@/lib/addons/types";
+import { serverSettingsSchema } from "@/lib/schemas";
 import { normalizeSettings } from "./settings";
 
 const customRange = {
@@ -28,4 +29,13 @@ test("new settings load as they are, and new people get auto", () => {
     expect(normalizeSettings({}).streaming.quality).toBe("auto");
     const { streaming } = normalizeSettings({ streaming: { quality: "720p", custom: { gbPerHour: 8 } } });
     expect(streaming).toMatchObject({ quality: "720p", custom: { gbPerHour: 8 } });
+});
+
+test("a key saved by an older version is dropped", () => {
+    expect(normalizeSettings({ tmdbApiKey: "key", hideTrash: true })).not.toHaveProperty("tmdbApiKey");
+});
+
+test("a pasted key is saved without the spaces around it", () => {
+    expect(serverSettingsSchema.parse({ tmdb_api_key: " key\n" })).toEqual({ tmdb_api_key: "key" });
+    expect(serverSettingsSchema.parse({ tmdb_api_key: "" })).toEqual({ tmdb_api_key: "" });
 });

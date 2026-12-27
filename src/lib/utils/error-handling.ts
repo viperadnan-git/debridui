@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { plural } from "@/lib/utils";
 
 /**
  * Lightweight error message extraction
@@ -9,11 +10,23 @@ export function getErrorMessage(error: unknown): string {
     return "An unexpected error occurred";
 }
 
-/**
- * Show error toast with optional fallback
- */
-export function handleError(error: unknown, fallback?: string): void {
-    toast.error(fallback || getErrorMessage(error));
+export function handleError(error: unknown): void {
+    toast.error(getErrorMessage(error));
+}
+
+/** One at a time, as services limit the rate; a failure does not stop the rest */
+export async function runEach<T>(items: T[], run: (item: T) => Promise<unknown>) {
+    const done: T[] = [];
+    const failures: string[] = [];
+    for (const item of items) {
+        try {
+            await run(item);
+            done.push(item);
+        } catch (error) {
+            failures.push(getErrorMessage(error));
+        }
+    }
+    return { done, failures };
 }
 
 /**
@@ -22,7 +35,7 @@ export function handleError(error: unknown, fallback?: string): void {
 export function toastFailures(action: string, noun: string, reasons: string[], id?: string | number): void {
     if (reasons.length === 0) return;
     const [first, ...others] = new Set(reasons);
-    toast.error(`${action} ${reasons.length} ${noun}${reasons.length === 1 ? "" : "s"}`, {
+    toast.error(`${action} ${plural(reasons.length, noun)}`, {
         id,
         description: others.length ? `${first} (and ${others.length} more)` : first,
     });

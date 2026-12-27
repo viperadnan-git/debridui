@@ -1,7 +1,7 @@
 "use client";
 
 import { useRender } from "@base-ui/react/use-render";
-import { memo, type ReactElement, useCallback } from "react";
+import type { ReactElement } from "react";
 import { isRequestMatch, type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
 
 interface WatchButtonProps {
@@ -9,21 +9,18 @@ interface WatchButtonProps {
     children: ReactElement<{ onClick?: React.MouseEventHandler; disabled?: boolean; "data-loading"?: boolean }>;
 }
 
-export const WatchButton = memo(function WatchButton({ request, children }: WatchButtonProps) {
+export function WatchButton({ request, children }: WatchButtonProps) {
     const play = useStreamingStore((s) => s.play);
     const activeRequest = useStreamingStore((s) => s.activeRequest);
 
     const isLoading = isRequestMatch(activeRequest, request);
 
-    const handleClick = useCallback(
-        (e: React.MouseEvent) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (isLoading) return;
-            play(request);
-        },
-        [play, request, isLoading]
-    );
+    const handleClick = (e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isLoading) return;
+        play(request);
+    };
 
     return useRender({
         render: children,
@@ -33,4 +30,4 @@ export const WatchButton = memo(function WatchButton({ request, children }: Watc
             "data-disabled": isLoading || undefined,
         },
     });
-});
+}

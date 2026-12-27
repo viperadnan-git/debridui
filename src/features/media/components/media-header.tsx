@@ -1,7 +1,7 @@
 "use client";
 
 import { FilmSlateIcon } from "@phosphor-icons/react";
-import { memo, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ExpandableText } from "@/components/expandable-text";
 import { SkeletonText } from "@/components/skeletons";
@@ -13,7 +13,7 @@ import { getMakers, getPersonHref } from "@/features/media/utils/people";
 import { getYouTubeId } from "@/features/media/utils/youtube";
 import { getBackdropUrl, getPosterUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktPerson } from "@/lib/trakt";
-import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
+import { cn, formatLocalizedDate, formatRuntime, plural } from "@/lib/utils";
 import { CreditRoll } from "./credit-roll";
 import { HERO_FRAME } from "./hero-frame";
 import { HeroTextSkeleton } from "./hero-text-skeleton";
@@ -95,7 +95,7 @@ function HeaderArt({ media }: { media: TraktMedia }) {
                 <img
                     src={image}
                     alt=""
-                    className="w-full object-cover portrait:h-[round(down,150vw,1px)] portrait:object-top portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:h-[round(down,(100vw-4.5rem)*1.25,1px)] landscape:h-full landscape:object-[50%_20%]"
+                    className="w-full object-cover portrait:h-[round(down,150vw,1px)] portrait:object-top portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:h-[round(down,(100vw-var(--spacing-sidebar))*1.25,1px)] landscape:h-full landscape:object-[50%_20%]"
                     decoding="async"
                 />
             </picture>
@@ -133,7 +133,7 @@ function HeaderFacts({ media, type, ratings, isLoading }: HeaderFactsProps) {
                     {type === "movie" && <EndsAt minutes={media.runtime} />}
                 </span>
             )}
-            {type === "show" && !!media.aired_episodes && <span>{media.aired_episodes} episodes</span>}
+            {type === "show" && !!media.aired_episodes && <span>{plural(media.aired_episodes, "episode")}</span>}
             {media.certification && <Badge variant="outline">{media.certification}</Badge>}
         </div>
     );
@@ -166,7 +166,7 @@ function HeaderActions({ media, mediaId, type }: MediaHeaderProps) {
     );
 }
 
-export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: MediaHeaderProps) {
+export function MediaHeader({ media, mediaId, type }: MediaHeaderProps) {
     const { data: people, isPending: peoplePending } = useTraktPeople(mediaId, type === "movie" ? "movies" : "shows");
     const { data: ratings, isLoading: ratingsLoading } = useTraktRatings(
         mediaId,
@@ -213,7 +213,7 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
             </div>
         </HeroFrame>
     );
-});
+}
 
 export function MediaHeaderSkeleton({ type }: { type?: "movie" | "show" }) {
     return (

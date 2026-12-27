@@ -16,7 +16,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 const Toaster = (props: ToasterProps) => (
     <Sonner
         // Phones: clear of the notch and the tab bar
-        className="font-sans! max-md:data-[y-position=bottom]:bottom-[calc(68px+env(safe-area-inset-bottom))]! max-md:data-[y-position=top]:top-[calc(12px+env(safe-area-inset-top))]!"
+        className="font-sans! max-md:data-[y-position=bottom]:bottom-[calc(var(--spacing-tabbar)+12px+env(safe-area-inset-bottom))]! max-md:data-[y-position=top]:top-[calc(12px+env(safe-area-inset-top))]!"
         icons={{
             success: <CheckCircleIcon className="size-5 text-green-800 dark:text-green-400" />,
             info: <InfoIcon className="size-5 text-blue-700 dark:text-blue-400" />,

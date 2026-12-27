@@ -13,7 +13,6 @@ import {
     SignOutIcon,
     TagIcon,
 } from "@phosphor-icons/react";
-import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -23,8 +22,9 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import { UserAvatar } from "@/components/user-avatar";
 import { useUserAddons } from "@/features/addons/hooks/use-addons";
 import { useAuth } from "@/features/auth/components/auth-provider";
+import { useUserSettings } from "@/features/settings/hooks/use-user-settings";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { cn, formatAccountType } from "@/lib/utils";
+import { cn, formatAccountType, formatRelativeTime } from "@/lib/utils";
 import { settingsConfig, useSettingsStore } from "@/stores/settings";
 import { useShortcutsDialog } from "@/stores/shortcuts-dialog";
 import { AccountPicker } from "./account-picker";
@@ -46,7 +46,7 @@ export function SettingsMenu() {
     const { data: addons } = useUserAddons();
     const mediaPlayer = useSettingsStore((s) => s.settings.mediaPlayer);
     const players = settingsConfig.mediaPlayer.presets;
-    const hasTmdbKey = useSettingsStore((s) => !!s.settings.tmdbApiKey);
+    const { data: userSettings } = useUserSettings();
     const showShortcuts = useShortcutsDialog((s) => s.setOpen);
     const [confirmLogout, setConfirmLogout] = useState(false);
 
@@ -110,7 +110,7 @@ export function SettingsMenu() {
                     href="/settings/tmdb"
                     icon={TagIcon}
                     label="TMDB"
-                    value={hasTmdbKey ? "Key added" : "Not set up"}
+                    value={userSettings && (userSettings.tmdb_api_key ? "Key added" : "Not set up")}
                 />
                 <MenuLink href="/settings/data" icon={DatabaseIcon} label="Data & backup" />
             </div>
@@ -141,7 +141,7 @@ export function SettingsMenu() {
             </div>
 
             <p className="text-xs text-muted-foreground max-md:text-center md:px-3" title={BUILD_DATE.toLocaleString()}>
-                App updated {formatDistanceToNow(BUILD_DATE, { addSuffix: true })}
+                App updated {formatRelativeTime(BUILD_DATE)}
             </p>
 
             <ConfirmDialog

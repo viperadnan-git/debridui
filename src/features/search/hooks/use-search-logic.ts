@@ -1,9 +1,8 @@
 "use client";
 
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import { titleKey } from "@/features/search/lib/search-pick";
+import { titleKey } from "@/features/media/utils/media-key";
 import type { DebridFile } from "@/lib/debrid/types";
 import { parseMediaLink } from "@/lib/media/external-links";
 import { debridRetry } from "@/lib/query-client";
@@ -56,7 +55,7 @@ export function useSearchLogic(query: string): SearchState {
     const shouldSearch = trimmedQuery.length >= MIN_QUERY_LENGTH;
 
     // A pasted media-database URL resolves on its own track, so it never gates the searches below
-    const link = useMemo(() => parseMediaLink(trimmedQuery), [trimmedQuery]);
+    const link = parseMediaLink(trimmedQuery);
 
     const {
         data: linkMatches,

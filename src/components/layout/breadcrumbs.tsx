@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Fragment, memo, useMemo } from "react";
+import { Fragment } from "react";
 import {
     Breadcrumb,
     BreadcrumbEllipsis,
@@ -18,7 +18,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useIsMobile } from "@/hooks/use-mobile";
 
 // Routes with dynamic [slug] that should show singular label and hide the slug
 const DETAIL_ROUTES: Record<string, string> = {
@@ -50,53 +49,53 @@ const formatSegment = (segment: string): string => {
         .join(" ");
 };
 
-const ITEMS_TO_DISPLAY_MOBILE = 2;
-const ITEMS_TO_DISPLAY_DESKTOP = 3;
+const ITEMS_TO_DISPLAY = 3;
 
-export const Breadcrumbs = memo(function Breadcrumbs() {
-    const pathname = usePathname();
-    const isMobile = useIsMobile();
-    const ITEMS_TO_DISPLAY = isMobile ? ITEMS_TO_DISPLAY_MOBILE : ITEMS_TO_DISPLAY_DESKTOP;
+type Crumb = { label: string; href: string | null };
 
-    const items = useMemo(() => {
-        const segments = pathname.split("/").filter(Boolean);
+function getCrumbs(pathname: string): Crumb[] {
+    const segments = pathname.split("/").filter(Boolean);
 
-        if (segments.length === 0 || pathname === "/dashboard") {
-            return [{ label: "Home", href: null }];
-        }
+    if (segments.length === 0 || pathname === "/dashboard") {
+        return [{ label: "Home", href: null }];
+    }
 
-        const breadcrumbs: Array<{ label: string; href: string | null }> = [{ label: "Home", href: "/dashboard" }];
+    const breadcrumbs: Crumb[] = [{ label: "Home", href: "/dashboard" }];
 
-        // Detail pages: /movies/[slug] (len 2), /discover/addon/[slug] (len 3)
-        const isDetailPage =
-            (segments.length === 2 && segments[0] in DETAIL_ROUTES) ||
-            (segments[0] === "discover" && segments[1] === "addon" && segments.length === 3);
+    // Detail pages: /movies/[slug] (len 2), /discover/addon/[slug] (len 3)
+    const isDetailPage =
+        (segments.length === 2 && segments[0] in DETAIL_ROUTES) ||
+        (segments[0] === "discover" && segments[1] === "addon" && segments.length === 3);
 
-        for (let i = 0; i < segments.length; i++) {
-            const segment = segments[i];
+    for (let i = 0; i < segments.length; i++) {
+        const segment = segments[i];
 
-            // Skip dashboard in path
-            if (segment === "dashboard") continue;
+        // Skip dashboard in path
+        if (segment === "dashboard") continue;
 
-            // For detail pages, skip the slug segment and use singular label
-            if (isDetailPage) {
-                if (i === 0) {
-                    breadcrumbs.push({ label: DETAIL_ROUTES[segment], href: null });
-                }
-                // Skip the slug (i === 1)
-                continue;
+        // For detail pages, skip the slug segment and use singular label
+        if (isDetailPage) {
+            if (i === 0) {
+                breadcrumbs.push({ label: DETAIL_ROUTES[segment], href: null });
             }
-
-            // Regular segment
-            const href = `/${segments.slice(0, i + 1).join("/")}`;
-            const label = ROUTE_LABELS[segment] || formatSegment(segment);
-            const isLast = i === segments.length - 1;
-
-            breadcrumbs.push({ label, href: isLast ? null : href });
+            // Skip the slug (i === 1)
+            continue;
         }
 
-        return breadcrumbs;
-    }, [pathname]);
+        // Regular segment
+        const href = `/${segments.slice(0, i + 1).join("/")}`;
+        const label = ROUTE_LABELS[segment] || formatSegment(segment);
+        const isLast = i === segments.length - 1;
+
+        breadcrumbs.push({ label, href: isLast ? null : href });
+    }
+
+    return breadcrumbs;
+}
+
+export function Breadcrumbs() {
+    const pathname = usePathname();
+    const items = getCrumbs(pathname);
 
     const showEllipsis = items.length > ITEMS_TO_DISPLAY;
     const hiddenItems = showEllipsis ? items.slice(1, -(ITEMS_TO_DISPLAY - 1)) : [];
@@ -137,14 +136,9 @@ export const Breadcrumbs = memo(function Breadcrumbs() {
                     <Fragment key={item.href ?? item.label}>
                         <BreadcrumbItem>
                             {item.href ? (
-                                <BreadcrumbLink
-                                    className="max-w-40 truncate md:max-w-none"
-                                    render={<Link href={item.href}>{item.label}</Link>}
-                                />
+                                <BreadcrumbLink render={<Link href={item.href}>{item.label}</Link>} />
                             ) : (
-                                <BreadcrumbPage className="max-w-40 truncate md:max-w-none">
-                                    {item.label}
-                                </BreadcrumbPage>
+                                <BreadcrumbPage>{item.label}</BreadcrumbPage>
                             )}
                         </BreadcrumbItem>
                         {index < arr.length - 1 && <BreadcrumbSeparator />}
@@ -153,4 +147,4 @@ export const Breadcrumbs = memo(function Breadcrumbs() {
             </BreadcrumbList>
         </Breadcrumb>
     );
-});
+}

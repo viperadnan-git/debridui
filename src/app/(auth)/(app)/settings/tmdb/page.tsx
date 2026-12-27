@@ -1,23 +1,24 @@
 "use client";
 
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { RetryAlert } from "@/components/retry-alert";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { SiteLogo } from "@/features/media/components/site-logo";
-import { useSaveUserSettings } from "@/features/settings/hooks/use-user-settings";
-import { useSettingsStore } from "@/stores/settings";
+import { useSaveUserSettings, useUserSettings } from "@/features/settings/hooks/use-user-settings";
 import { SettingsPage, SettingsSection } from "../_components/settings-list";
 
 export default function TmdbPage() {
-    const set = useSettingsStore((s) => s.set);
-    const tmdbApiKey = useSettingsStore((s) => s.settings.tmdbApiKey);
+    const { data: userSettings, isLoadingError, refetch } = useUserSettings();
+    // Undefined until something is typed
+    const [draft, setDraft] = useState<string>();
     const { mutate: saveSettings, status } = useSaveUserSettings();
     const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
 
     const handleChange = (value: string) => {
-        set("tmdbApiKey", value);
+        setDraft(value);
         if (debounceRef.current) clearTimeout(debounceRef.current);
         debounceRef.current = setTimeout(() => saveSettings({ tmdb_api_key: value }), 500);
     };
@@ -25,6 +26,7 @@ export default function TmdbPage() {
     return (
         <SettingsPage title="TMDB" info="Use The Movie Database for extra series details.">
             <div className="space-y-3">
+                {isLoadingError && <RetryAlert title="Couldn’t load your key" onRetry={refetch} />}
                 <SettingsSection
                     title="API key"
                     description="Adds episode groups and richer series details, which helps most with anime. The key is free.">
@@ -36,7 +38,7 @@ export default function TmdbPage() {
                             id="tmdb-api-key"
                             placeholder="Paste your TMDB API key"
                             autoComplete="off"
-                            value={tmdbApiKey}
+                            value={draft ?? userSettings?.tmdb_api_key ?? ""}
                             onChange={(e) => handleChange(e.target.value)}
                         />
                         <div className="flex items-center justify-between gap-4">

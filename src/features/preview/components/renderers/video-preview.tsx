@@ -45,8 +45,6 @@ export function VideoPreview({ name, url, isLoading, onClose }: VideoPreviewProp
     return (
         <>
             <div
-                // The dialog is a swipeable drawer underneath, which would take drags on the seek bar
-                data-base-ui-swipe-ignore
                 style={{ "--ratio": ratio } as CSSProperties}
                 className="dark relative aspect-(--ratio) max-h-full w-[min(100vw-1rem,max(20rem,(100dvh-12rem)*var(--ratio)))] bg-black text-foreground short:col-start-1 short:row-span-2 short:row-start-1 short:aspect-auto short:h-dvh short:max-h-none short:w-full">
                 {isLoading ? (

@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { LinkBox } from "@/components/link-box";
 import { InputGroupButton } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
-import { getTextFromClipboard } from "@/lib/utils";
+import { getTextFromClipboard, plural } from "@/lib/utils";
 import { toastFailures } from "@/lib/utils/error-handling";
 import { useLinks } from "./links-provider";
 
@@ -41,7 +41,7 @@ export function AddLinksForm() {
                 failed.map((r) => r.error || "Unknown error")
             );
             if (successCount > 0) {
-                toast.success(`Unlocked ${successCount} link${successCount > 1 ? "s" : ""}`);
+                toast.success(`Unlocked ${plural(successCount, "link")}`);
                 setLinksText(failed.map((r) => r.link).join("\n"));
             }
         } catch (error) {
@@ -58,7 +58,7 @@ export function AddLinksForm() {
         }
         try {
             await saveLinks(links);
-            toast.success(`Saved ${links.length} link${links.length > 1 ? "s" : ""}`);
+            toast.success(`Saved ${plural(links.length, "link")}`);
             setLinksText("");
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Failed to save links");

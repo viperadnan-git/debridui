@@ -33,13 +33,10 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Spinner } from "@/components/ui/spinner";
-import { getUserAccounts } from "@/features/accounts/actions/user-accounts";
-import { USER_ACCOUNTS_KEY } from "@/features/accounts/hooks/use-user-accounts";
-import { getUserAddons } from "@/features/addons/actions/addons";
-import { USER_ADDONS_KEY } from "@/features/addons/hooks/use-addons";
+import { USER_ACCOUNTS_KEY, userAccountsQueryOptions } from "@/features/accounts/hooks/use-user-accounts";
+import { USER_ADDONS_KEY, userAddonsQueryOptions } from "@/features/addons/hooks/use-addons";
 import { restoreBackup } from "@/features/settings/actions/backup";
-import { getUserSettings } from "@/features/settings/actions/settings";
-import { hydrateSettingsFromServer, USER_SETTINGS_KEY } from "@/features/settings/hooks/use-user-settings";
+import { USER_SETTINGS_KEY, userSettingsQueryOptions } from "@/features/settings/hooks/use-user-settings";
 import {
     BACKUP_SECTIONS,
     type BackupData,
@@ -371,16 +368,18 @@ export function useBackup() {
     const prepareExport = useToastMutation(
         async (): Promise<BackupData> => {
             const [addons, accounts, serverSettings] = await Promise.all([
-                queryClient.ensureQueryData({ queryKey: USER_ADDONS_KEY, queryFn: () => getUserAddons() }),
-                queryClient.ensureQueryData({ queryKey: USER_ACCOUNTS_KEY, queryFn: () => getUserAccounts() }),
-                queryClient.ensureQueryData({ queryKey: USER_SETTINGS_KEY, queryFn: () => getUserSettings() }),
+                queryClient.query(userAddonsQueryOptions),
+                queryClient.query(userAccountsQueryOptions),
+                queryClient.query(userSettingsQueryOptions),
             ]);
-            const { tmdbApiKey: _, ...settings } = useSettingsStore.getState().settings;
             return {
-                preferences: { theme: backupSections.preferences.shape.theme.parse(theme), settings },
+                preferences: {
+                    theme: backupSections.preferences.shape.theme.parse(theme),
+                    settings: useSettingsStore.getState().settings,
+                },
                 addons: addons.map(({ name, url, enabled }) => ({ name, url, enabled })),
                 accounts: accounts.map(({ type, name, apiKey }) => ({ type, name, apiKey })),
-                integrations: serverSettings ?? {},
+                integrations: serverSettings,
             };
         },
         { error: "Failed to prepare backup" },
@@ -395,14 +394,9 @@ export function useBackup() {
                 : { addedAddons: 0, addedAccounts: 0 };
             // After the server call, so a failed restore changes nothing
             if (preferences) {
-                const { tmdbApiKey: _, ...settings } = normalizeSettings(
-                    preferences.settings,
-                    useSettingsStore.getState().settings
-                );
-                setMultiple(settings);
+                setMultiple(normalizeSettings(preferences.settings, useSettingsStore.getState().settings));
                 if (preferences.theme) setTheme(preferences.theme);
             }
-            if (data.integrations) hydrateSettingsFromServer(data.integrations);
             return result;
         },
         { error: "Failed to restore backup" },

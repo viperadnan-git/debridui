@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { isFinished, processFileNodes } from "@/features/files/utils/file";
@@ -35,10 +34,7 @@ export function ExpandedRow({ file }: ExpandedRowProps) {
     // Use files from DebridFile or fetched nodes
     const nodes = file.files || fetchedNodes;
 
-    const processedNodes = useMemo(() => {
-        if (!nodes) return [];
-        return processFileNodes({ fileNodes: nodes, hideTrash, smartOrder });
-    }, [nodes, hideTrash, smartOrder]);
+    const processedNodes = nodes ? processFileNodes({ fileNodes: nodes, hideTrash, smartOrder }) : [];
 
     // Show loading only if we're fetching and don't have files already
     if (isLoading && !file.files) {

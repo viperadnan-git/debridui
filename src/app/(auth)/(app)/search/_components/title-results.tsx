@@ -4,10 +4,11 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { SkeletonRepeat } from "@/components/skeletons";
 import { Item } from "@/components/ui/item";
+import { titleKey } from "@/features/media/utils/media-key";
 import { getTitleHref } from "@/features/media/utils/title-href";
 import { TitleDetails, TitleDetailsSkeleton } from "@/features/search/components/title-details";
 import { useRecordSearchPick } from "@/features/search/hooks/use-search-history";
-import { titleKey, toSearchPick } from "@/features/search/lib/search-pick";
+import { toSearchPick } from "@/features/search/lib/search-pick";
 import type { TraktSearchResult } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
 

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { SkeletonText, SkeletonTile } from "@/components/skeletons";
 import type { MediaItem } from "@/lib/trakt";
 import { MediaCard } from "./media-card";
@@ -12,8 +12,7 @@ export interface MediaTileOptions<T extends MediaItem> {
     captionLines?: 1 | 2;
 }
 
-/** A poster with its caption, the same in rows and grids. Fills its parent, which sets the width */
-export function MediaTile<T extends MediaItem>({
+function Tile<T extends MediaItem>({
     item,
     hideRating,
     caption,
@@ -28,6 +27,10 @@ export function MediaTile<T extends MediaItem>({
         </div>
     );
 }
+
+/** A poster with its caption, the same in rows and grids. Fills its parent, which sets the width */
+// The cast keeps the type of `item`, which `memo` drops
+export const MediaTile = memo(Tile) as typeof Tile;
 
 export function MediaTileSkeleton({ captionLines }: { captionLines?: 0 | 1 | 2 }) {
     return (

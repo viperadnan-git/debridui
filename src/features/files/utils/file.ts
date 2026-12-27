@@ -29,6 +29,9 @@ export const SORT_OPTIONS: SortOptionWithAccessor[] = [
     { value: "downloadSpeed", label: "Download Speed", accessor: (f) => f.downloadSpeed || 0 },
 ] as const;
 
+/** Opens Files at one file */
+export const getFileHref = (id: string) => `/files?q=${encodeURIComponent(`id:${id}`)}`;
+
 /** Finished files are the ones with items to list and links to get */
 export const isFinished = ({ status }: DebridFile) => status === "completed" || status === "seeding";
 
@@ -149,7 +152,7 @@ export const sortTorrentFiles = (files: DebridFile[], criteria: string, directio
 /** Links expire, so a saved one is used only as long as the setting allows */
 export function fetchDownloadLink(fileNode: DebridFileNode, client: DebridClient, accountId: string) {
     const maxAge = useSettingsStore.getState().get("downloadLinkMaxAge");
-    return queryClient.fetchQuery({
+    return queryClient.query({
         queryKey: getDownloadLinkCacheKey(accountId, fileNode.id),
         queryFn: () => client.getDownloadLink({ fileNode }),
         staleTime: maxAge,
@@ -161,7 +164,7 @@ export function fetchDownloadLink(fileNode: DebridFileNode, client: DebridClient
 async function getSelectedNodes(file: DebridFile, selection: FileSelection, client: DebridClient, accountId: string) {
     const fileNodes =
         file.files ??
-        (await queryClient.fetchQuery<DebridNode[]>({
+        (await queryClient.query<DebridNode[]>({
             queryKey: getTorrentFilesCacheKey(accountId, file.id),
             queryFn: () => client.getTorrentFiles(file.id),
         }));

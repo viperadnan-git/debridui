@@ -110,9 +110,10 @@ export const removeSearchPickSchema = z.object({
     providerId: z.string().min(1),
 });
 
-// User settings schema (snake_case for DB storage)
+// Settings of the account (snake_case for DB storage). Read them with `useUserSettings`; a copy in
+// `useSettingsStore`, which holds those of the device, would outlive the logout
 export const serverSettingsSchema = z.object({
-    tmdb_api_key: z.string().max(256).optional(),
+    tmdb_api_key: z.string().trim().max(256).optional(),
 });
 
 const rangeOf = <T extends z.ZodType>(value: T) => z.object({ min: value.nullable(), max: value.nullable() });
@@ -145,7 +146,6 @@ export const settingsSchema = z.object({
     mediaPlayer: z.enum(MediaPlayer),
     downloadLinkMaxAge: z.number().int().positive(),
     streaming: streamingSettingsSchema,
-    tmdbApiKey: serverSettingsSchema.shape.tmdb_api_key.unwrap(),
 });
 
 export type SettingsData = z.infer<typeof settingsSchema>;

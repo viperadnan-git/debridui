@@ -97,9 +97,6 @@ export const settingsConfig: SettingsConfig = {
             autoPlay: true,
         },
     },
-    tmdbApiKey: {
-        defaultValue: "",
-    },
 };
 
 interface SettingsStore {
@@ -120,7 +117,6 @@ const getDefaultSettings = (): SettingsData => {
         mediaPlayer: settingsConfig.mediaPlayer.defaultValue,
         downloadLinkMaxAge: settingsConfig.downloadLinkMaxAge.defaultValue,
         streaming: settingsConfig.streaming.defaultValue,
-        tmdbApiKey: settingsConfig.tmdbApiKey.defaultValue,
     };
 };
 
@@ -206,6 +202,8 @@ export const useSettingsStore = create<SettingsStore>()(
                 ...current,
                 settings: normalizeSettings((persisted as { settings?: unknown })?.settings),
             }),
+            // Saves what was loaded, or a setting that is gone would stay on the device, as the TMDB key did
+            onRehydrateStorage: () => (state) => state?.setMultiple({}),
         }
     )
 );

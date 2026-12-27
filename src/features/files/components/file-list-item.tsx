@@ -35,39 +35,28 @@ const TRANSFER_STYLES: Partial<Record<DebridFile["status"], typeof IDLE>> = {
     seeding: UPLOAD,
 };
 
-// Extracted sub-components for cleaner code and better readability
-const SizeDisplay = memo(function SizeDisplay({
+function SizeDisplay({
     status,
     size,
     downloaded,
     uploaded,
 }: Pick<DebridFile, "status" | "size" | "downloaded" | "uploaded">) {
-    const formattedSize = formatSize(size);
+    const moved = status === "downloading" ? downloaded : status === "uploading" ? uploaded : undefined;
 
-    if (status === "downloading" && downloaded !== undefined) {
-        return (
-            <>
-                <span>{formattedSize}</span>
-                <span className="text-muted-foreground/60">·</span>
-                <span>{formatSize(downloaded)}</span>
-            </>
-        );
-    }
+    return (
+        <>
+            <span>{formatSize(size)}</span>
+            {moved !== undefined && (
+                <>
+                    <span className="text-muted-foreground/60">·</span>
+                    <span>{formatSize(moved)}</span>
+                </>
+            )}
+        </>
+    );
+}
 
-    if (status === "uploading" && uploaded !== undefined) {
-        return (
-            <>
-                <span>{formattedSize}</span>
-                <span className="text-muted-foreground/60">·</span>
-                <span>{formatSize(uploaded)}</span>
-            </>
-        );
-    }
-
-    return <span>{formattedSize}</span>;
-});
-
-const TransferDetails = memo(function TransferDetails({
+function TransferDetails({
     status,
     peers,
     downloadSpeed,
@@ -116,13 +105,9 @@ const TransferDetails = memo(function TransferDetails({
             )}
         </>
     );
-});
+}
 
-const TimeDisplay = memo(function TimeDisplay({
-    status,
-    completedAt,
-    createdAt,
-}: Pick<DebridFile, "status" | "completedAt" | "createdAt">) {
+function TimeDisplay({ status, completedAt, createdAt }: Pick<DebridFile, "status" | "completedAt" | "createdAt">) {
     const date = completedAt || createdAt;
     const label = status === "completed" ? "Completed" : "Added";
 
@@ -142,7 +127,7 @@ const TimeDisplay = memo(function TimeDisplay({
             </TooltipContent>
         </Tooltip>
     );
-});
+}
 
 export const FileListItem = memo(function FileListItem({
     file,
@@ -158,128 +143,122 @@ export const FileListItem = memo(function FileListItem({
     const progressStyle = TRANSFER_STYLES[file.status] ?? IDLE;
 
     return (
-        <>
-            {/* biome-ignore lint/a11y/useKeyWithClickEvents: the expand button below is the keyboard target */}
-            {/* biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button below is the keyboard target, and its clicks land here */}
-            <div
-                data-file-id={file.id}
-                data-row={0}
-                className={cn(
-                    FILE_ROW,
-                    "relative isolate border-b border-hairline transition-colors duration-200 data-menu-open:bg-fill has-focus-visible:bg-fill max-md:select-none",
-                    canExpand && "cursor-pointer hover:bg-fill",
-                    isSelected === "indeterminate" && "mobile-touch:bg-brand/5",
-                    isSelected === true && "mobile-touch:bg-brand/10",
-                    className
-                )}
-                onMouseDown={(e) => {
-                    if (!e.shiftKey) return;
-                    // It would also select the text in between; without it the focus stays on the row before
-                    e.preventDefault();
-                    e.currentTarget.querySelector<HTMLElement>("[role=checkbox]")?.focus();
-                }}
-                onClick={(e) => {
-                    if (e.shiftKey) onToggleSelect(true);
-                    else if (canExpand) onToggleExpand();
-                }}
-                {...touchSelect}>
-                {showProgress && (file.progress ?? 0) < 100 && (
-                    <div
-                        aria-hidden
-                        className={cn(
-                            "absolute inset-y-0 left-0 -z-10 transition-[width] duration-500 ease-out",
-                            progressStyle.fill
-                        )}
-                        style={{ width: `${file.progress}%` }}
-                    />
-                )}
-                <div className="shrink-0 mobile-touch:not-focus-within:sr-only">
-                    <Checkbox
-                        checked={isSelected === true}
-                        indeterminate={isSelected === "indeterminate"}
-                        variant="brand"
-                        onCheckedChange={() => onToggleSelect(false)}
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (!e.shiftKey) return;
-                            e.preventBaseUIHandler();
-                            onToggleSelect(true);
-                        }}
-                        aria-label={`Select ${file.name}`}
-                    />
-                </div>
+        // biome-ignore lint/a11y/useKeyWithClickEvents: the expand button below is the keyboard target
+        // biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button below is the keyboard target, and its clicks land here
+        <div
+            data-file-id={file.id}
+            data-row={0}
+            className={cn(
+                FILE_ROW,
+                "relative isolate border-b border-hairline transition-colors duration-200 data-menu-open:bg-fill has-focus-visible:bg-fill max-md:select-none",
+                canExpand && "cursor-pointer hover:bg-fill",
+                isSelected === "indeterminate" && "mobile-touch:bg-brand/5",
+                isSelected === true && "mobile-touch:bg-brand/10",
+                className
+            )}
+            onMouseDown={(e) => {
+                if (!e.shiftKey) return;
+                // It would also select the text in between; without it the focus stays on the row before
+                e.preventDefault();
+                e.currentTarget.querySelector<HTMLElement>("[role=checkbox]")?.focus();
+            }}
+            onClick={(e) => {
+                if (e.shiftKey) onToggleSelect(true);
+                else if (canExpand) onToggleExpand();
+            }}
+            {...touchSelect}>
+            {showProgress && (file.progress ?? 0) < 100 && (
+                <div
+                    aria-hidden
+                    className={cn(
+                        "absolute inset-y-0 left-0 -z-10 transition-[width] duration-500 ease-out",
+                        progressStyle.fill
+                    )}
+                    style={{ width: `${file.progress}%` }}
+                />
+            )}
+            <div className="shrink-0 mobile-touch:not-focus-within:sr-only">
+                <Checkbox
+                    checked={isSelected === true}
+                    indeterminate={isSelected === "indeterminate"}
+                    variant="brand"
+                    onCheckedChange={() => onToggleSelect(false)}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        if (!e.shiftKey) return;
+                        e.preventBaseUIHandler();
+                        onToggleSelect(true);
+                    }}
+                    aria-label={`Select ${file.name}`}
+                />
+            </div>
 
-                <div className="flex-1 min-w-0">
-                    <div className="flex flex-col gap-0.5">
-                        <div className="flex min-h-5 justify-between gap-2">
-                            {canExpand ? (
-                                <CollapsibleTrigger
-                                    data-row-open
-                                    title={file.name}
-                                    className="truncate text-start text-sm/5 font-medium md:text-[15px]/5">
-                                    <Highlight>{file.name}</Highlight>
-                                </CollapsibleTrigger>
-                            ) : (
-                                <div title={file.name} className="truncate text-sm/5 font-medium md:text-[15px]/5">
-                                    <Highlight>{file.name}</Highlight>
-                                </div>
-                            )}
-                            <div className="flex h-5 shrink-0 items-center gap-2">
-                                {file.airlocked && (
-                                    <Tooltip>
-                                        <TooltipTrigger
-                                            render={<LockIcon className="size-3.5 shrink-0 text-muted-foreground" />}
-                                        />
-                                        <TooltipContent>In Airlock — never removed for inactivity</TooltipContent>
-                                    </Tooltip>
-                                )}
-                                {showProgress && (
-                                    <span className={cn("text-xs font-medium tabular-nums", progressStyle.text)}>
-                                        {Math.floor(file.progress ?? 0)}%
-                                    </span>
-                                )}
-                                <FileStatusBadge status={file.status} hide="completed" />
+            <div className="flex-1 min-w-0">
+                <div className="flex flex-col gap-0.5">
+                    <div className="flex min-h-5 justify-between gap-2">
+                        {canExpand ? (
+                            <CollapsibleTrigger
+                                data-row-open
+                                title={file.name}
+                                className="truncate text-start text-sm/5 font-medium md:text-[15px]/5">
+                                <Highlight>{file.name}</Highlight>
+                            </CollapsibleTrigger>
+                        ) : (
+                            <div title={file.name} className="truncate text-sm/5 font-medium md:text-[15px]/5">
+                                <Highlight>{file.name}</Highlight>
                             </div>
-                        </div>
-
-                        <div className="flex h-4 items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-muted-foreground tabular-nums md:gap-2 md:text-[13px]/4">
-                            <SizeDisplay
-                                status={file.status}
-                                size={file.size}
-                                downloaded={file.downloaded}
-                                uploaded={file.uploaded}
-                            />
-                            <TransferDetails
-                                status={file.status}
-                                peers={file.peers}
-                                downloadSpeed={file.downloadSpeed}
-                                uploadSpeed={file.uploadSpeed}
-                                error={file.error}
-                            />
-                            <span className="ml-auto" />
-                            <TimeDisplay
-                                status={file.status}
-                                completedAt={file.completedAt}
-                                createdAt={file.createdAt}
-                            />
+                        )}
+                        <div className="flex h-5 shrink-0 items-center gap-2">
+                            {file.airlocked && (
+                                <Tooltip>
+                                    <TooltipTrigger
+                                        render={<LockIcon className="size-3.5 shrink-0 text-muted-foreground" />}
+                                    />
+                                    <TooltipContent>In Airlock — never removed for inactivity</TooltipContent>
+                                </Tooltip>
+                            )}
+                            {showProgress && (
+                                <span className={cn("text-xs font-medium tabular-nums", progressStyle.text)}>
+                                    {Math.floor(file.progress ?? 0)}%
+                                </span>
+                            )}
+                            {file.status !== "completed" && <FileStatusBadge status={file.status} />}
                         </div>
                     </div>
-                </div>
 
-                {/* While taps select, this is what opens the row */}
-                {selecting && canExpand && (
-                    <CollapsibleTrigger
-                        data-tap-through
-                        aria-label={`Files in ${file.name}`}
-                        className="-my-1.5 -mr-3 md:-mr-4 -ml-2.5 hidden w-11 shrink-0 items-center justify-center self-stretch text-muted-foreground mobile-touch:flex">
-                        <CaretDownIcon
-                            weight="bold"
-                            className="size-4 transition-transform duration-200 in-data-panel-open:rotate-180"
+                    <div className="flex h-4 items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-muted-foreground tabular-nums md:gap-2 md:text-[13px]/4">
+                        <SizeDisplay
+                            status={file.status}
+                            size={file.size}
+                            downloaded={file.downloaded}
+                            uploaded={file.uploaded}
                         />
-                    </CollapsibleTrigger>
-                )}
+                        <TransferDetails
+                            status={file.status}
+                            peers={file.peers}
+                            downloadSpeed={file.downloadSpeed}
+                            uploadSpeed={file.uploadSpeed}
+                            error={file.error}
+                        />
+                        <span className="ml-auto" />
+                        <TimeDisplay status={file.status} completedAt={file.completedAt} createdAt={file.createdAt} />
+                    </div>
+                </div>
             </div>
-        </>
+
+            {/* While taps select, this is what opens the row */}
+            {selecting && canExpand && (
+                <CollapsibleTrigger
+                    data-tap-through
+                    aria-label={`Files in ${file.name}`}
+                    className="-my-1.5 -mr-3 md:-mr-4 -ml-2.5 hidden w-11 shrink-0 items-center justify-center self-stretch text-muted-foreground mobile-touch:flex">
+                    <CaretDownIcon
+                        weight="bold"
+                        className="size-4 transition-transform duration-200 in-data-panel-open:rotate-180"
+                    />
+                </CollapsibleTrigger>
+            )}
+        </div>
     );
 });
 

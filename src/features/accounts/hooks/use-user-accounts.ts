@@ -9,12 +9,14 @@ import type { AccountType } from "@/lib/schemas";
 export const USER_ACCOUNTS_KEY = ["user-accounts"];
 
 // Server layout gates access; the action re-validates session and redirects on miss.
+export const userAccountsQueryOptions = {
+    queryKey: USER_ACCOUNTS_KEY,
+    queryFn: () => getUserAccounts(),
+    staleTime: 1 * 60 * 60 * 1000, // 1 hour
+};
+
 export function useUserAccounts() {
-    return useQuery({
-        queryKey: USER_ACCOUNTS_KEY,
-        queryFn: () => getUserAccounts(),
-        staleTime: 1 * 60 * 60 * 1000, // 1 hour
-    });
+    return useQuery(userAccountsQueryOptions);
 }
 
 // Add a new user account
@@ -72,25 +74,10 @@ export function useRemoveUserAccount() {
     );
 }
 
-// Get debrid user info for an account
-async function getDebridUserInfo(account: UserAccount) {
-    return await getClient({ type: account.type }).getUser(account.apiKey);
-}
-
-// Cache debrid user info with React Query
-// `rerender-dependencies` - Use primitive ID instead of object
-export function useDebridUserInfo(account: UserAccount | null) {
-    const accountId = account?.id ?? null;
-    const accountType = account?.type;
-    const accountApiKey = account?.apiKey;
-
+export function useDebridUserInfo({ id, type, apiKey }: UserAccount) {
     return useQuery({
-        queryKey: [accountId, "getUser"],
-        queryFn: () => {
-            if (!account) throw new Error("No debrid provided");
-            return getDebridUserInfo(account);
-        },
-        enabled: !!accountId && !!accountType && !!accountApiKey,
+        queryKey: [id, "getUser"],
+        queryFn: () => getClient({ type }).getUser(apiKey),
         staleTime: 24 * 60 * 60 * 1000, // 24 hours
         retry: debridRetry(1),
         refetchOnWindowFocus: false,

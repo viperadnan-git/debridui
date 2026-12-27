@@ -55,9 +55,7 @@ export function ConfirmDialog({
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                        onClick={() => close(true)}
-                        variant={variant === "destructive" ? "destructive" : "default"}>
+                    <AlertDialogAction onClick={() => close(true)} variant={variant}>
                         {confirmText}
                     </AlertDialogAction>
                 </AlertDialogFooter>

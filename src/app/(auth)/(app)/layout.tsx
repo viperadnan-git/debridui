@@ -38,7 +38,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     Skip to content
                 </a>
                 <AppSidebar />
-                <main id="main" className="relative flex min-h-svh flex-col overflow-x-clip md:ml-18">
+                <main id="main" className="relative flex min-h-svh flex-col overflow-x-clip md:ml-sidebar">
                     <AppHeader />
                     {/* Page titles start after the phone back button by --title-inset */}
                     {/* Artwork pulls itself up by these, to run behind the header or the status bar */}

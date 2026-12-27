@@ -8,11 +8,11 @@ import { authClient } from "@/lib/auth-client";
 import { GOOGLE_CLIENT_ID } from "@/lib/constants";
 
 interface GoogleSignInButtonProps {
-    callbackURL?: string;
+    callbackURL: string;
     disabled?: boolean;
 }
 
-export function GoogleSignInButton({ callbackURL = "/dashboard", disabled }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({ callbackURL, disabled }: GoogleSignInButtonProps) {
     const [isLoading, setIsLoading] = useState(false);
 
     // Runtime comparison for Docker env injection support

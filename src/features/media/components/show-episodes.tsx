@@ -1,9 +1,9 @@
 "use client";
 
 import { CalendarBlankIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { noop, useQueryClient } from "@tanstack/react-query";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
-import { memo, useMemo } from "react";
+import { useMemo } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { SkeletonRepeat } from "@/components/skeletons";
@@ -112,7 +112,7 @@ function tmdbEpisodeToTrakt(episode: TMDBEpisodeGroupEpisode, seasonOrder: numbe
     };
 }
 
-const EpisodesSection = memo(function EpisodesSection({
+function EpisodesSection({
     selectedSeason,
     season,
     mediaId,
@@ -157,7 +157,7 @@ const EpisodesSection = memo(function EpisodesSection({
             )}
         </>
     );
-});
+}
 
 /** The seasons as Trakt has them */
 function SeasonEpisodes({ media, mediaId }: ShowEpisodesProps) {
@@ -173,7 +173,8 @@ function SeasonEpisodes({ media, mediaId }: ShowEpisodesProps) {
     // Without a season in the URL, wait to know which one they are watching instead of jumping to it
     const isPicking = !seasonParam && historyLoading;
 
-    const prefetchSeason = (season: string) => queryClient.prefetchQuery(seasonEpisodesQuery(mediaId, Number(season)));
+    const prefetchSeason = (season: string) =>
+        queryClient.query(seasonEpisodesQuery(mediaId, Number(season))).catch(noop);
 
     return (
         <>
@@ -272,7 +273,7 @@ function GroupEpisodes({ groupId, media }: { groupId: string; media?: TraktMedia
     );
 }
 
-export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowEpisodesProps) {
+export function ShowEpisodes({ media, mediaId }: ShowEpisodesProps) {
     const [{ group: selectedGroup }, setParams] = useQueryStates(PARAMS);
     const { data: episodeGroups } = useTMDBSeriesEpisodeGroups(media?.ids?.tmdb ?? 0);
 
@@ -316,4 +317,4 @@ export const ShowEpisodes = memo(function ShowEpisodes({ media, mediaId }: ShowE
             )}
         </section>
     );
-});
+}

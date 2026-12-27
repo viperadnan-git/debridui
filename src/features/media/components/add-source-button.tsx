@@ -11,6 +11,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { invalidateTorrentQueries, removeTorrentWithCleanup } from "@/features/files/hooks/use-file-actions";
+import { getFileHref } from "@/features/files/utils/file";
 import type { AddonSource } from "@/lib/addons/types";
 import type { DebridClient } from "@/lib/debrid/client";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ export function AddSourceButton({ source, label }: { source: AddonSource; label:
                     <CaretDownIcon weight="bold" className="size-3 text-muted-foreground" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem render={<Link href={`/files?q=id:${added.fileId}`} />}>
+                    <DropdownMenuItem render={<Link href={getFileHref(added.fileId)} />}>
                         <FolderIcon />
                         {isReady ? "Open in files" : "Follow the download"}
                     </DropdownMenuItem>

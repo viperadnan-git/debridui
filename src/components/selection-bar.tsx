@@ -34,8 +34,8 @@ interface SelectionBarProps {
     summary: { count: number; unit: string }[];
     onClear: () => void;
     /** Mobile only; md+ selects all from the list header */
-    onToggleAll?: () => void;
-    isAllSelected?: boolean;
+    onToggleAll: () => void;
+    isAllSelected: boolean;
     /** Leave out what the selection cannot do */
     actions: {
         copy?: SelectionAction;
@@ -94,8 +94,8 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                         "dark:bg-secondary dark:inset-shadow-[0_1px_rgb(255_255_255/0.14)]",
                         "max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-4xl max-md:pb-[env(safe-area-inset-bottom)]",
                         "md:bottom-6 md:left-1/2 md:flex md:h-11 md:items-center md:gap-0.5 md:rounded-full md:pr-1 md:pl-5",
-                        // Centered in the page, which starts after the sidebar (w-18)
-                        "md:translate-x-[calc(-50%+--spacing(9))]",
+                        // Centered in the page, which starts after the sidebar
+                        "md:translate-x-[calc(-50%+var(--spacing-sidebar)/2)]",
                         visible
                             ? "translate-y-0 opacity-100"
                             : "pointer-events-none translate-y-full opacity-0 md:translate-y-3"
@@ -112,18 +112,16 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                                 <span className="text-xs text-foreground/70">{summaryText[0]}</span>
                             )}
                         </p>
-                        {onToggleAll && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={onToggleAll}
-                                className={cn(
-                                    "relative ml-auto bg-fill-strong after:absolute after:-inset-y-1.5 after:inset-x-0 md:hidden",
-                                    ON_BAR
-                                )}>
-                                {isAllSelected ? "Deselect all" : "Select all"}
-                            </Button>
-                        )}
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onToggleAll}
+                            className={cn(
+                                "relative ml-auto bg-fill-strong after:absolute after:-inset-y-1.5 after:inset-x-0 md:hidden",
+                                ON_BAR
+                            )}>
+                            {isAllSelected ? "Deselect all" : "Select all"}
+                        </Button>
                     </div>
 
                     <Separator

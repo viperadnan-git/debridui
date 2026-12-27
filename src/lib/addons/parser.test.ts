@@ -65,6 +65,13 @@ test("a full disc is told apart from a season pack or an encode", () => {
     for (const [title, disc] of cases) expect([title, isFullDisc({ title })]).toEqual([title, disc]);
 });
 
+test("the size is read wherever the addon wrote it", () => {
+    const size = (stream: object) => parseStream({ name: "Addon", ...stream }, "a", "A").size;
+    expect(size({ title: "Movie.2024.1080p\n👤 12 💾 4.2 GB" })).toBe("4.2 GB");
+    expect(size({ title: "1 GB", description: "Size: 2 GB" })).toBe("2 GB");
+    expect(size({ title: "Movie" })).toBeUndefined();
+});
+
 test("only web pages are kept as links to open", () => {
     const link = (externalUrl?: string) => parseStream({ name: "Service", externalUrl }, "a", "A").externalUrl;
     expect(link("https://www.example.com/title/1")).toBe("https://www.example.com/title/1");

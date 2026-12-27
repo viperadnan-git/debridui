@@ -8,18 +8,16 @@ import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { getTitleHref } from "@/features/media/utils/title-href";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media } from "@/lib/trakt";
-import { cn } from "@/lib/utils";
 import { Rating } from "./rating";
 
 interface MediaCardProps {
     media: Media;
     type: "movie" | "show";
     hideRating?: boolean;
-    className?: string;
     onClick?: () => void;
 }
 
-export const MediaCard = memo(function MediaCard({ media, type, hideRating, className, onClick }: MediaCardProps) {
+export const MediaCard = memo(function MediaCard({ media, type, hideRating, onClick }: MediaCardProps) {
     const [imgError, setImgError] = useState(false);
     const posterUrl = getPosterUrl(media.images);
 
@@ -30,10 +28,7 @@ export const MediaCard = memo(function MediaCard({ media, type, hideRating, clas
             className="group block rounded-lg outline-none focus-ring">
             <AspectRatio
                 ratio={2 / 3}
-                className={cn(
-                    "overflow-hidden rounded-lg bg-muted/30 transition-transform duration-300 ease-out hover:scale-hover active:scale-[0.97] [content-visibility:auto]",
-                    className
-                )}>
+                className="overflow-hidden rounded-lg bg-muted/30 transition-transform duration-300 ease-out hover:scale-hover active:scale-[0.97] [content-visibility:auto]">
                 {posterUrl && !imgError ? (
                     <Image
                         src={posterUrl}

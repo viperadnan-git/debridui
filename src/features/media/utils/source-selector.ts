@@ -1,11 +1,4 @@
-import {
-    getFormats,
-    getResolutionIndex,
-    getSize,
-    getSourceQualityIndex,
-    getText,
-    isFullDisc,
-} from "@/lib/addons/parser";
+import { getFormats, getResolutionIndex, getSourceQualityIndex, getText, isFullDisc } from "@/lib/addons/parser";
 import { type AddonSource, SourceQuality, type TvSearchParams } from "@/lib/addons/types";
 import type { QualityLimits } from "@/lib/schemas";
 
@@ -27,7 +20,7 @@ function namesEpisode(source: AddonSource, { season, episode }: TvSearchParams):
 }
 
 function getGbPerHour(source: AddonSource, { type, runtime, tvParams }: Title): number | undefined {
-    const match = getSize(source)?.match(/([\d.]+)\s*([KMGT])i?B/i);
+    const match = source.size?.match(/([\d.]+)\s*([KMGT])i?B/i);
     // The size of a season says little about the one file in it that plays
     if (!match || (tvParams && !namesEpisode(source, tvParams))) return undefined;
     const gb = Number(match[1]) * 1024 ** (SIZE_UNITS.indexOf(match[2].toUpperCase()) - 2);
@@ -144,7 +137,7 @@ function getRank(source: AddonSource, title: Title, limits: QualityLimits): numb
         Number(isOtherTitle(source, title)),
         Number(isLastResort(source)),
         // Without a size there is no telling whether it is any good
-        Number(!getSize(source)),
+        Number(!source.size),
         wait,
         misses,
         // Rounded, so a difference nobody sees does not decide over size

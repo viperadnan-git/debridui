@@ -12,6 +12,7 @@ import { PillPickerSkeleton } from "@/features/media/components/pill-picker";
 import { useTraktPersonMovies, useTraktPersonShows } from "@/features/media/hooks/use-trakt";
 import { SearchFilters } from "@/features/search/components/search-filters";
 import type { TraktPersonFull } from "@/lib/trakt";
+import { plural } from "@/lib/utils";
 import { type Credit, DEPARTMENTS, getKnownFor, groupCredits } from "./credits";
 
 function creditCaption({ movie, show, roles, episodes }: Credit) {
@@ -20,7 +21,7 @@ function creditCaption({ movie, show, roles, episodes }: Credit) {
             {roles.length > 0 && <p className="truncate font-medium text-foreground">{roles.join(", ")}</p>}
             <p className="truncate tabular-nums">
                 {(movie ?? show)?.year ?? "Year unknown"}
-                {!!episodes && `, ${episodes} ${episodes === 1 ? "episode" : "episodes"}`}
+                {!!episodes && `, ${plural(episodes, "episode")}`}
             </p>
         </>
     );
@@ -38,6 +39,7 @@ export function Filmography({ slug, person }: FilmographyProps) {
     const [chosen, setDepartment] = useQueryState("department");
 
     const knownFor = person?.known_for_department;
+    // Not left to React Compiler, which would run these again for each department picked
     const groups = useMemo(() => groupCredits(movies.data, shows.data, knownFor), [movies.data, shows.data, knownFor]);
     const highlights = useMemo(() => getKnownFor(groups, knownFor), [groups, knownFor]);
 

@@ -1,3 +1,5 @@
+import { SiteLogo } from "./site-logo";
+
 export function MediaFooter() {
     return (
         <footer className="flex justify-center pb-3">
@@ -7,10 +9,8 @@ export function MediaFooter() {
                 rel="noopener noreferrer"
                 className="group flex h-11 items-center gap-1.5 rounded-sm px-2 text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring">
                 Powered by
-                <img
-                    src="https://cdn.simpleicons.org/trakt"
-                    alt=""
-                    loading="lazy"
+                <SiteLogo
+                    name="trakt"
                     className="size-3.5 opacity-60 grayscale transition-[filter,opacity] group-hover:opacity-100 group-hover:grayscale-0"
                 />
                 Trakt

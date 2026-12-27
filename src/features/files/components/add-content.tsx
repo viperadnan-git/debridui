@@ -172,7 +172,7 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
                 {children}
             </ExplorerPage>
             {isDragActive && (
-                <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center gap-2 rounded-4xl border-2 border-dashed border-brand bg-background/90 text-sm font-medium md:left-21">
+                <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center gap-2 rounded-4xl border-2 border-dashed border-brand bg-background/90 text-sm font-medium md:left-[calc(var(--spacing-sidebar)+--spacing(3))]">
                     <FileArrowUpIcon className="size-5 text-brand-text" />
                     Drop .torrent files to upload
                 </div>

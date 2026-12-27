@@ -1,7 +1,6 @@
 "use client";
 
 import { EyeIcon, PlayCircleIcon } from "@phosphor-icons/react";
-import { memo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { usePreviewStore } from "@/features/preview/stores/preview";
 import type { DebridFileNode } from "@/lib/debrid/types";
@@ -13,16 +12,13 @@ interface PreviewButtonProps {
     allNodes: DebridFileNode[];
 }
 
-export const PreviewButton = memo(function PreviewButton({ node, allNodes }: PreviewButtonProps) {
+export function PreviewButton({ node, allNodes }: PreviewButtonProps) {
     const openPreview = usePreviewStore((state) => state.openPreview);
 
-    const handleClick = useCallback(
-        (e: React.MouseEvent) => {
-            e.stopPropagation();
-            openPreview(node, allNodes);
-        },
-        [node, allNodes, openPreview]
-    );
+    const handleClick = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        openPreview(node, allNodes);
+    };
 
     const isVideo = getFileType(node.name) === FileType.VIDEO;
     const label = isVideo ? "Play" : "Preview";
@@ -40,4 +36,4 @@ export const PreviewButton = memo(function PreviewButton({ node, allNodes }: Pre
             <Icon className="size-4" />
         </Button>
     );
-});
+}

@@ -160,8 +160,8 @@ export const isSupportedPlayer = (player: MediaPlayer, platform?: Platform): boo
 };
 
 /** The apps that can open a video on this device */
-export const getExternalPlayers = (platform?: Platform): ExternalPlayer[] =>
-    (Object.keys(PLAYER_URLS) as ExternalPlayer[]).filter((player) => isSupportedPlayer(player, platform));
+export const getExternalPlayers = (): ExternalPlayer[] =>
+    (Object.keys(PLAYER_URLS) as ExternalPlayer[]).filter((player) => isSupportedPlayer(player));
 
 const generateVlcUrl = (url: string, fileName: string): string => {
     if (detectPlatform() === Platform.ANDROID) {

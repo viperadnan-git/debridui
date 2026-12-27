@@ -1,12 +1,12 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useLeaveEmptyPage } from "@/hooks/use-leave-empty-page";
 import { usePageParam } from "@/hooks/use-page-param";
-import { WEB_DOWNLOADS_PAGE_SIZE } from "@/lib/constants";
+import { IDLE_REFETCH_INTERVAL, WEB_DOWNLOADS_PAGE_SIZE } from "@/lib/constants";
 import type { WebDownload, WebDownloadAddResult } from "@/lib/debrid/types";
 import { debridRetry } from "@/lib/query-client";
 
@@ -53,19 +53,20 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         // Keeps the number of pages while the next one loads; its rows are not shown
         placeholderData: (previous, previousQuery) =>
             previousQuery?.queryKey[0] === currentAccount.id ? previous : undefined,
-        refetchInterval: client.refreshInterval,
+        refetchInterval: ({ state }) => {
+            const isActive = state.data?.downloads.some((d) => d.status === "pending" || d.status === "processing");
+            return client.refreshInterval && (isActive ? client.refreshInterval : IDLE_REFETCH_INTERVAL);
+        },
     });
     const { data, isFetching, isPlaceholderData } = listQuery;
 
     // Merge API list with ephemeral links (if client supports them)
-    const downloads = useMemo(() => {
-        const apiDownloads = (isPlaceholderData ? undefined : data?.downloads) ?? [];
-        if (!client.supportsEphemeralLinks) return apiDownloads;
-        // Only show ephemeral links on first page
-        if (currentPage !== 1) return apiDownloads;
-        const apiIds = new Set(apiDownloads.map((d) => d.id));
-        return [...ephemeralLinks.filter((d) => !apiIds.has(d.id)), ...apiDownloads];
-    }, [client.supportsEphemeralLinks, ephemeralLinks, data, isPlaceholderData, currentPage]);
+    let downloads = (isPlaceholderData ? undefined : data?.downloads) ?? [];
+    // Only show ephemeral links on first page
+    if (client.supportsEphemeralLinks && currentPage === 1) {
+        const apiIds = new Set(downloads.map((d) => d.id));
+        downloads = [...ephemeralLinks.filter((d) => !apiIds.has(d.id)), ...downloads];
+    }
 
     const totalPages = data?.totalPages;
     const hasMore = !isPlaceholderData && !!data?.hasMore;

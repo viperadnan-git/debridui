@@ -177,7 +177,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     );
 });
 
-export const ContinueWatching = memo(function ContinueWatching() {
+export function ContinueWatching() {
     const { data: entries = [], isPending: isHistoryLoading } = usePlaybackHistory();
     const activeRequest = useStreamingStore((s) => s.activeRequest);
     const play = useStreamingStore((s) => s.play);
@@ -222,4 +222,4 @@ export const ContinueWatching = memo(function ContinueWatching() {
             ))}
         </MediaRow>
     );
-});
+}

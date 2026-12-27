@@ -47,7 +47,7 @@ export function BottomTabBar() {
         <nav
             aria-label="Primary"
             className="md:hidden fixed inset-x-0 bottom-0 z-40 touch-manipulation [-webkit-tap-highlight-color:transparent] border-t bg-card/95 px-2 backdrop-blur-xl supports-backdrop-filter:bg-card/85 pb-safe">
-            <ul className="relative grid h-14 grid-cols-5 items-center">
+            <ul className="relative grid h-tabbar grid-cols-5 items-center">
                 <li
                     aria-hidden
                     className="pointer-events-none absolute inset-y-0 left-0 flex w-1/5 items-center justify-center transition-transform duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]"

@@ -19,7 +19,7 @@ import { GoogleSignInButton } from "@/features/auth/components/google-signin-but
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
 import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
 import { authClient } from "@/lib/auth-client";
-import { DISABLE_EMAIL_SIGNUP, GOOGLE_CLIENT_ID } from "@/lib/constants";
+import { DISABLE_EMAIL_SIGNUP, GOOGLE_CLIENT_ID, REPO_URL } from "@/lib/constants";
 
 const signupSchema = z.object({
     name: z.string().min(1, "Name is required"),
@@ -176,10 +176,7 @@ function Disclaimer() {
     return (
         <div className="text-muted-foreground *:[a]:hover:text-foreground text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
             By signing up, you acknowledge our{" "}
-            <a
-                href="https://github.com/viperadnan-git/debridui/blob/main/DISCLAIMER.md"
-                target="_blank"
-                rel="noopener noreferrer">
+            <a href={`${REPO_URL}/blob/main/DISCLAIMER.md`} target="_blank" rel="noopener noreferrer">
                 disclaimer
             </a>
             .

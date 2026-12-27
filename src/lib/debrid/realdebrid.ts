@@ -429,7 +429,7 @@ export default class RealDebridClient extends BaseClient {
         }
 
         try {
-            const patterns = await queryClient.fetchQuery({
+            const patterns = await queryClient.query({
                 queryKey: RealDebridClient.FOLDER_PATTERNS_KEY,
                 queryFn: async () => {
                     const response = await fetch(getProxyUrl("https://api.real-debrid.com/rest/1.0/hosts/regexFolder"));

@@ -45,8 +45,9 @@ export const QUALITY_PRESETS: Record<PresetId, QualityPreset> = {
 };
 
 /** Kodi mostly runs on TVs. Phones, tablets and the browser gain little from 4K */
-export function getAutoPreset(player: MediaPlayer, platform: Platform = detectPlatform()): PresetId {
+export function getAutoPreset(player: MediaPlayer): PresetId {
     if (player === MediaPlayer.KODI) return "4k";
+    const platform = detectPlatform();
     const isHandheld = platform === Platform.ANDROID || platform === Platform.IOS;
     return isHandheld || player === MediaPlayer.BROWSER ? "1080p" : "4k";
 }

@@ -185,10 +185,7 @@ export function ImagePreview({ file, downloadUrl }: ImagePreviewProps) {
     };
 
     return (
-        <div
-            // The dialog is a swipeable drawer underneath, which would take every drag
-            data-base-ui-swipe-ignore
-            className="@container-size relative h-full w-full overflow-hidden bg-black">
+        <div className="@container-size relative h-full w-full overflow-hidden bg-black">
             {loading && (
                 <div className="absolute inset-0 z-10 flex items-center justify-center">
                     <Spinner className="h-8 w-8 text-white" />

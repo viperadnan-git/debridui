@@ -7,7 +7,7 @@ import type { DebridFile } from "@/lib/debrid/types";
 import { queryClient } from "@/lib/query-client";
 import { copyLinksToClipboard, downloadLinks, plural } from "@/lib/utils";
 import { getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
-import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
+import { runEach, toastFailures } from "@/lib/utils/error-handling";
 import { forgetAddedFile } from "@/stores/added-sources";
 import { askToConfirm } from "@/stores/confirm";
 
@@ -83,17 +83,12 @@ export function useFileMutationActions() {
 
     const deleteMutation = useToastMutation(
         async (fileIds: string[]) => {
-            const failures: string[] = [];
-            for (const id of fileIds) {
-                try {
-                    await removeTorrentWithCleanup(client, currentAccount.id, id);
-                } catch (error) {
-                    failures.push(getErrorMessage(error));
-                }
-            }
+            const { done, failures } = await runEach(fileIds, (id) =>
+                removeTorrentWithCleanup(client, currentAccount.id, id)
+            );
             toastFailures("Couldn’t delete", "file", failures);
             invalidateTorrentQueries(currentAccount.id);
-            return fileIds.length - failures.length;
+            return done.length;
         },
         {
             loading: "Deleting files…",
@@ -114,17 +109,12 @@ export function useFileMutationActions() {
 
     const airlockMutation = useToastMutation(
         async ({ fileIds, airlocked }: { fileIds: string[]; airlocked: boolean }) => {
-            const failures: string[] = [];
-            for (const id of fileIds) {
-                try {
-                    await client.setAirlocked?.({ id, target: "torrent", airlocked });
-                } catch (error) {
-                    failures.push(getErrorMessage(error));
-                }
-            }
+            const { done, failures } = await runEach(fileIds, async (id) =>
+                client.setAirlocked?.({ id, target: "torrent", airlocked })
+            );
             toastFailures("Couldn’t update Airlock for", "file", failures);
             invalidateTorrentQueries(currentAccount.id);
-            return { success: fileIds.length - failures.length, airlocked };
+            return { success: done.length, airlocked };
         },
         {
             loading: "Updating Airlock…",

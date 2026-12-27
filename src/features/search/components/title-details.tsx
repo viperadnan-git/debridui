@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media, TraktMedia } from "@/lib/trakt";
-import { cn } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 import { TitleMeta } from "./title-meta";
 
 const TITLE_POSTER = "relative aspect-2/3 w-20 shrink-0 overflow-hidden rounded-lg sm:w-24";
@@ -24,7 +24,7 @@ export function TitleDetails({ media, type }: { media: TitleMedia; type: "movie"
     const details = [
         certification,
         network,
-        episodes ? `${episodes} ${episodes === 1 ? "episode" : "episodes"}` : undefined,
+        episodes ? plural(episodes, "episode") : undefined,
         // Nearly every film is released, so only the others say where they are
         status === "released" ? undefined : status,
     ].filter((detail) => !!detail);

@@ -148,24 +148,13 @@ function extractSize(stream: AddonStream): string | undefined {
     if (stream.behaviorHints?.videoSize) {
         return formatSize(stream.behaviorHints.videoSize);
     }
-    if (stream.description) {
-        const sizeMatch = stream.description.match(FILE_SIZE_REGEX);
-        if (sizeMatch) {
-            return sizeMatch[0];
-        }
-    }
-    if (stream.name) {
-        const sizeMatch = stream.name.match(FILE_SIZE_REGEX);
-        if (sizeMatch) {
-            return sizeMatch[0];
-        }
+    // Torrentio has it in the title
+    for (const text of [stream.description, stream.name, stream.title]) {
+        const size = text?.match(FILE_SIZE_REGEX)?.[0];
+        if (size) return size;
     }
     return undefined;
 }
-
-/** Torrentio has the size in its title, which `extractSize` leaves out */
-export const getSize = ({ size, description }: AddonSource): string | undefined =>
-    size ?? description?.match(FILE_SIZE_REGEX)?.[0];
 
 const RESOLUTION_ALIASES: Record<string, string> = { "4k": Resolution.UHD_4K, "8k": "4320p" };
 

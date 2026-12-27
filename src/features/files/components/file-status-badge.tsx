@@ -9,7 +9,6 @@ import {
     XCircleIcon,
 } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
-import { memo } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { DebridFileStatus } from "@/lib/debrid/types";
 
@@ -47,16 +46,8 @@ const statusConfig: Record<DebridFileStatus, StatusConfig> = {
     unknown: { icon: <InfoIcon weight="fill" />, color: "slate", name: "Unknown" },
 };
 
-export const FileStatusBadge = memo(function FileStatusBadge({
-    status,
-    hide,
-}: {
-    status: DebridFileStatus;
-    hide?: DebridFileStatus;
-}) {
+export function FileStatusBadge({ status }: { status: DebridFileStatus }) {
     const config = statusConfig[status];
-    if (!config) return null;
-    if (hide && status === hide) return null;
 
     return (
         <Badge className={statusStyles[config.color]}>
@@ -64,4 +55,4 @@ export const FileStatusBadge = memo(function FileStatusBadge({
             <span className="max-sm:sr-only">{config.name}</span>
         </Badge>
     );
-});
+}

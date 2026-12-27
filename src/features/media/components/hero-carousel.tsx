@@ -14,7 +14,7 @@ import { mediaKey } from "@/features/media/utils/media-key";
 import { getTitleHref } from "@/features/media/utils/title-href";
 import { getBackdropUrl, getPosterUrl, resolveImageUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktMediaItem } from "@/lib/trakt";
-import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
+import { cn, formatLocalizedDate, formatRuntime, plural } from "@/lib/utils";
 import { CreditRoll } from "./credit-roll";
 import {
     HERO_CONTENT,
@@ -75,11 +75,7 @@ function HeroFacts({ media, type }: HeroMediaProps) {
             <Rating imdb={media.imdbRating} fallback={media.rating} />
             {type === "movie"
                 ? !!media.runtime && <span>{formatRuntime(media.runtime)}</span>
-                : !!media.aired_episodes && (
-                      <span>
-                          {media.aired_episodes} {media.aired_episodes === 1 ? "episode" : "episodes"}
-                      </span>
-                  )}
+                : !!media.aired_episodes && <span>{plural(media.aired_episodes, "episode")}</span>}
             {media.certification && <Badge variant="outline">{media.certification}</Badge>}
         </div>
     );
@@ -188,11 +184,7 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
     );
 });
 
-interface HeroCarouselProps {
-    autoFocus?: boolean;
-}
-
-export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: HeroCarouselProps) {
+export function HeroCarousel() {
     const scrollerRef = useRef<HTMLDivElement>(null);
     const [current, setCurrent] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
@@ -201,8 +193,8 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
     const hasItems = !!items?.length;
 
     useEffect(() => {
-        if (autoFocus && hasItems) scrollerRef.current?.focus({ preventScroll: true, focusVisible: false });
-    }, [autoFocus, hasItems]);
+        if (hasItems) scrollerRef.current?.focus({ preventScroll: true, focusVisible: false });
+    }, [hasItems]);
 
     if (isLoading) return <HeroCarouselSkeleton />;
 
@@ -335,4 +327,4 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
             </div>
         </section>
     );
-});
+}

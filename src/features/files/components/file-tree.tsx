@@ -1,7 +1,7 @@
 "use client";
 
 import { CaretRightIcon, CopyIcon, DownloadSimpleIcon, PlayCircleIcon } from "@phosphor-icons/react";
-import { memo, useCallback, useMemo, useState } from "react";
+import { memo, useState } from "react";
 import { List, type RowComponentProps } from "react-window";
 import { toast } from "sonner";
 import { Highlight } from "@/components/highlight";
@@ -13,12 +13,13 @@ import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useNodeSelectionState, useSelectionStore } from "@/features/files/stores/selection";
 import { collectFileNodes, fetchDownloadLink } from "@/features/files/utils/file";
 import { PreviewButton } from "@/features/preview/components/preview-button";
+import { canPreviewFile } from "@/features/preview/utils/previewable";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTouchSelect } from "@/hooks/use-touch-select";
 import type { DebridFileNode, DebridLinkInfo, DebridNode } from "@/lib/debrid/types";
 import { openInPlayer } from "@/lib/media/player";
 import { MediaPlayer } from "@/lib/schemas";
-import { cn, copyLinksToClipboard, downloadLinks, formatSize, getFileType } from "@/lib/utils";
+import { cn, copyLinksToClipboard, downloadLinks, formatSize, getFileType, plural } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
 import { FileType } from "@/types";
 
@@ -58,13 +59,7 @@ function flattenNodes(
     return flat;
 }
 
-const FileActionButton = memo(function FileActionButton({
-    node,
-    action,
-}: {
-    node: DebridFileNode;
-    action: "copy" | "download" | "play";
-}) {
+function FileActionButton({ node, action }: { node: DebridFileNode; action: "copy" | "download" | "play" }) {
     const { client, currentAccount } = useAuthGuaranteed();
     const [isLoading, setIsLoading] = useState(false);
 
@@ -107,14 +102,13 @@ const FileActionButton = memo(function FileActionButton({
             )}
         </Button>
     );
-});
+}
 
 function FileActions({ node, allFileNodes }: { node: DebridFileNode; allFileNodes: DebridFileNode[] }) {
     const mediaPlayer = useSettingsStore((state) => state.get("mediaPlayer"));
     const fileType = getFileType(node.name);
     const isVideo = fileType === FileType.VIDEO;
-    const canPreview =
-        fileType === FileType.IMAGE || fileType === FileType.TEXT || (isVideo && mediaPlayer === MediaPlayer.BROWSER);
+    const canPreview = canPreviewFile(fileType) && (!isVideo || mediaPlayer === MediaPlayer.BROWSER);
 
     return (
         <div className="-mr-1.5 flex shrink-0">
@@ -149,7 +143,7 @@ const TreeNode = memo(function TreeNode({
     const hasChildren = node.children.length > 0;
     const [tooltipOpen, setTooltipOpen] = useState(false);
 
-    const nodeIds = useMemo(() => collectFileNodes(node).map(({ id }) => id), [node]);
+    const nodeIds = collectFileNodes(node).map(({ id }) => id);
     const selection = useNodeSelectionState(fileId, nodeIds);
     const isSelected = selection === true;
     const isIndeterminate = selection === "indeterminate";
@@ -245,9 +239,7 @@ const TreeNode = memo(function TreeNode({
                     </TooltipContent>
                 </Tooltip>
                 <span className="shrink-0 text-[11px]/3.5 text-muted-foreground tabular-nums md:text-[13px]/4">
-                    {node.type === "file"
-                        ? formatSize(node.size)
-                        : `${node.children.length} ${node.children.length === 1 ? "item" : "items"}`}
+                    {node.type === "file" ? formatSize(node.size) : plural(node.children.length, "item")}
                 </span>
             </div>
 
@@ -274,16 +266,16 @@ export function FileTree({ nodes, fileId }: FileTreeProps) {
     // A folder that is the only top-level item starts open
     const [expandedPaths, setExpandedPaths] = useState(() => new Set(nodes.length === 1 ? [`/${nodes[0].name}`] : []));
 
-    const flatNodes = useMemo(() => flattenNodes(nodes, expandedPaths), [nodes, expandedPaths]);
-    const allFileNodes = useMemo(() => collectFileNodes(nodes), [nodes]);
+    const flatNodes = flattenNodes(nodes, expandedPaths);
+    const allFileNodes = collectFileNodes(nodes);
 
-    const toggleExpanded = useCallback((path: string) => {
+    const toggleExpanded = (path: string) => {
         setExpandedPaths((prev) => {
             const next = new Set(prev);
             if (!next.delete(path)) next.add(path);
             return next;
         });
-    }, []);
+    };
 
     const nodeProps = { fileId, isMobile, onToggleExpand: toggleExpanded, allFileNodes };
 

@@ -128,15 +128,10 @@ export default class TorBoxClient extends BaseClient {
         super({ account });
     }
 
-    private buildDownloadUrl(
-        type: "torrent" | "webdl",
-        id: string | number,
-        fileId: string | number,
-        redirect: boolean = true
-    ): string {
+    private buildDownloadUrl(type: "torrent" | "webdl", id: string | number, fileId: string | number): string {
         const endpoint = type === "torrent" ? "torrents/requestdl" : "webdl/requestdl";
         const idParam = type === "torrent" ? "torrent_id" : "web_id";
-        return `${this.apiBaseUrl}/${endpoint}?token=${this.account.apiKey}&${idParam}=${id}&file_id=${fileId}&redirect=${redirect}`;
+        return `${this.apiBaseUrl}/${endpoint}?token=${this.account.apiKey}&${idParam}=${id}&file_id=${fileId}&redirect=true`;
     }
 
     private async makeRequest<T>(

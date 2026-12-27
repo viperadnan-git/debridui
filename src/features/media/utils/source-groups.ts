@@ -1,4 +1,4 @@
-import { getResolutionIndex, getSize, isFullDisc } from "@/lib/addons/parser";
+import { getResolutionIndex, isFullDisc } from "@/lib/addons/parser";
 import type { AddonSource } from "@/lib/addons/types";
 import { QUALITY_PRESETS } from "@/lib/media/quality";
 import type { QualityLimits } from "@/lib/schemas";
@@ -17,8 +17,7 @@ export const isFile = ({ url, magnet }: AddonSource) => !!(url || magnet);
 
 /** Files that agree on this are the same choice, whichever addon served them */
 const variantKey = (source: AddonSource) => {
-    const { title, description, resolution, quality, isCached } = source;
-    const size = getSize(source);
+    const { title, description, resolution, quality, size, isCached } = source;
     return size ? [resolution, quality, size, !!isCached].join() : `${title} ${description}`;
 };
 

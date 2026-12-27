@@ -2,13 +2,6 @@ import type { SearchHistory } from "@/lib/db/schema";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media, TraktSearchResult } from "@/lib/trakt";
 
-/** Tells results apart: a film and a series can share an id */
-export const titleKey = ({ movie, show }: TraktSearchResult) =>
-    movie ? `movie-${movie.ids?.trakt}` : `show-${show?.ids?.trakt}`;
-
-/** Opens Files at one file */
-export const getFileHref = (id: string) => `/files?q=${encodeURIComponent(`id:${id}`)}`;
-
 /** What the search history keeps of an opened title */
 export function toSearchPick(result: TraktSearchResult) {
     const media = result.movie ?? result.show;

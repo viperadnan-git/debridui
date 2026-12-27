@@ -3,24 +3,20 @@ import { filterPreviewableFiles } from "@/features/preview/utils/previewable";
 import type { DebridFileNode } from "@/lib/debrid/types";
 import type { FileType } from "@/types";
 
-type PreviewMode = "gallery" | "single";
-
 interface SinglePreviewOptions {
     url: string;
     title: string;
-    fileType?: FileType;
+    fileType: FileType;
 }
 
 interface PreviewState {
     // State
     isOpen: boolean;
-    mode: PreviewMode;
     currentFile: DebridFileNode | null;
     currentIndex: number;
     previewableFiles: DebridFileNode[];
-    // Single mode state (direct URL, no API fetch)
+    /** Set for a single link, which has no file on the debrid to ask for */
     directUrl: string | null;
-    directTitle: string | null;
     fileType: FileType | null;
 
     // Actions
@@ -33,12 +29,10 @@ interface PreviewState {
 
 const initialState = {
     isOpen: false,
-    mode: "gallery" as PreviewMode,
     currentFile: null,
     currentIndex: 0,
     previewableFiles: [],
     directUrl: null,
-    directTitle: null,
     fileType: null,
 };
 
@@ -63,10 +57,9 @@ export const usePreviewStore = create<PreviewState>()((set, get) => ({
         set({
             ...initialState,
             isOpen: true,
-            mode: "single",
+            currentFile: { id: url, name: title, size: undefined, type: "file", children: [] },
             directUrl: url,
-            directTitle: title,
-            fileType: fileType ?? null,
+            fileType,
         });
     },
 

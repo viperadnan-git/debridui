@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
 import { getResolutionLabel } from "@/features/media/utils/source-groups";
-import { getFormats, getSize, isFullDisc } from "@/lib/addons/parser";
+import { getFormats, isFullDisc } from "@/lib/addons/parser";
 import type { AddonSource } from "@/lib/addons/types";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
@@ -59,7 +59,7 @@ export function SmartChip({ files, request }: SmartChipProps) {
                             aria-label="Cached"
                         />
                     )}
-                    {getSize(file)}
+                    {file.size}
                 </span>
             </button>
 
@@ -100,7 +100,7 @@ export function SmartChip({ files, request }: SmartChipProps) {
                                     <span className="min-w-0 flex-1 space-y-0.5">
                                         <span className="flex justify-between gap-3">
                                             {source.quality ?? "Other"}
-                                            <span className="tabular-nums">{getSize(source)}</span>
+                                            <span className="tabular-nums">{source.size}</span>
                                         </span>
                                         <span className="flex flex-wrap gap-x-2 text-xs font-normal text-muted-foreground empty:hidden">
                                             {source.isCached && (

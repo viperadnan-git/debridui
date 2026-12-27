@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -59,31 +59,27 @@ export function SettingsHeading({
 export function SettingsSection({
     title,
     description,
-    action,
     children,
 }: {
     title?: string;
     description?: ReactNode;
-    action?: ReactNode;
     children: ReactNode;
 }) {
     return (
         <section className="space-y-3">
-            {title && <SettingsHeading title={title} description={description} action={action} />}
+            {title && <SettingsHeading title={title} description={description} />}
             <Card className="gap-0 py-0">{children}</Card>
         </section>
     );
 }
 
 export function SettingsRow({
-    media,
     label,
     htmlFor,
     description,
     children,
     className,
 }: {
-    media?: ReactNode;
     label: ReactNode;
     /** Id of the control, so the label describes it and tapping it works */
     htmlFor?: string;
@@ -93,7 +89,6 @@ export function SettingsRow({
 }) {
     return (
         <Item variant="row" className={cn("min-h-15", className)}>
-            {media && <ItemMedia>{media}</ItemMedia>}
             <ItemContent className="min-w-0">
                 <ItemTitle className="whitespace-normal">
                     {htmlFor ? (

@@ -2,7 +2,7 @@
 
 import { useIsRestoring } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ErrorScreen } from "@/components/error-screen";
 import { SplashScreen } from "@/components/splash-screen";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,6 @@ import { useUserAccounts } from "@/features/accounts/hooks/use-user-accounts";
 import { useLogout } from "@/features/auth/hooks/use-logout";
 import { getCallbackUrl, getLoginUrl } from "@/features/auth/utils/callback-url";
 import { useSelectionStore } from "@/features/files/stores/selection";
-import { hydrateSettingsFromServer, useUserSettings } from "@/features/settings/hooks/use-user-settings";
 import { authClient } from "@/lib/auth-client";
 import type { UserAccount } from "@/lib/db/schema";
 import type { DebridClient } from "@/lib/debrid/client";
@@ -60,7 +59,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const { data: session, isPending: isSessionPending, error: sessionError } = authClient.useSession();
     const { data: userAccounts = [], isLoading: isAccountsLoading } = useUserAccounts();
     const isRestoring = useIsRestoring();
-    const { data: serverSettings } = useUserSettings();
 
     const accountsLength = userAccounts.length;
 
@@ -108,15 +106,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const dest = getCallbackUrl(searchParams) ?? "/dashboard";
         router.push(hasAccounts ? dest : "/onboarding");
     }, [session, accountsNotReady, needsRouting, hasAccounts, searchParams, router]);
-
-    // Hydrate settings from server (once on load, non-blocking)
-    const hasHydrated = useRef(false);
-    useEffect(() => {
-        if (serverSettings && !hasHydrated.current) {
-            hasHydrated.current = true;
-            hydrateSettingsFromServer(serverSettings);
-        }
-    }, [serverSettings]);
 
     useEffect(() => {
         if (currentAccountId) {

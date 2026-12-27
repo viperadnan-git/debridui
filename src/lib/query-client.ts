@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { defaultShouldDehydrateQuery, type Query, QueryClient } from "@tanstack/react-query";
 import type { PersistedClient, Persister } from "@tanstack/react-query-persist-client";
 import { del, get, set } from "idb-keyval";
 import { QUERY_CACHE_GC_TIME, QUERY_CACHE_IDB_MAX_AGE, QUERY_CACHE_STALE_TIME } from "./constants";
@@ -6,7 +6,7 @@ import { DebridAuthError, DebridRateLimitError } from "./debrid/types";
 
 const MAX_RETRY_AFTER_SECONDS = 60;
 
-/** For debrid queries only: as a client default it would also turn on retries for fetchQuery and ensureQueryData. */
+/** For debrid queries only: as a client default it would also turn on retries for `queryClient.query`. */
 export const debridRetry =
     (limit = 3) =>
     (failureCount: number, error: Error) =>
@@ -57,4 +57,12 @@ export const queryClient = new QueryClient({
 });
 
 const persister = createIDBPersister("DEBRIDUI_CACHE");
-export const persistOptions = { persister, maxAge: QUERY_CACHE_IDB_MAX_AGE };
+export const persistOptions = {
+    persister,
+    maxAge: QUERY_CACHE_IDB_MAX_AGE,
+    dehydrateOptions: {
+        // Each text searched may hold the whole library, too much to keep on the device
+        shouldDehydrateQuery: (query: Query) =>
+            defaultShouldDehydrateQuery(query) && query.queryKey[1] !== "findTorrents",
+    },
+};

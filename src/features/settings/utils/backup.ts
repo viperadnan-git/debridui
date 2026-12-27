@@ -7,12 +7,10 @@ const BACKUP_VERSION = 1;
 // Never edit a shipped migration; add one and bump BACKUP_VERSION
 const MIGRATIONS: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {};
 
-const preferenceSettingsSchema = settingsSchema.omit({ tmdbApiKey: true });
-
 export const backupSections = {
     preferences: z.object({
         theme: z.enum(["light", "dark", "system"]).optional().catch(undefined),
-        settings: z.unknown().transform((value) => pickValid(preferenceSettingsSchema, value)),
+        settings: z.unknown().transform((value) => pickValid(settingsSchema, value)),
     }),
     addons: z.array(addonSchema).max(500, "Too many addons"),
     accounts: z.array(createAccountSchema).max(100, "Too many debrids"),
