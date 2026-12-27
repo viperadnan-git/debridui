@@ -73,7 +73,7 @@ export function useRemoveUserAccount() {
 }
 
 // Get debrid user info for an account
-export async function getDebridUserInfo(account: UserAccount) {
+async function getDebridUserInfo(account: UserAccount) {
     return await getClient({ type: account.type }).getUser(account.apiKey);
 }
 

@@ -68,7 +68,6 @@ function extractTargetUrl(requestUrl) {
     return decodeURIComponent(requestUrl.substring(start, end));
 }
 
-// eslint-disable-next-line import/no-anonymous-default-export
 export default {
     async fetch(request) {
         const method = request.method;

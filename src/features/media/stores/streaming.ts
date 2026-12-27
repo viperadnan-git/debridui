@@ -6,6 +6,7 @@ import {
     userAddonsQueryOptions,
 } from "@/features/addons/hooks/use-addons";
 import { recordPlayback } from "@/features/media/actions/playback-history";
+import { PLAYBACK_HISTORY_KEY } from "@/features/media/hooks/use-playback-history";
 import { selectBestSource } from "@/features/media/utils/source-selector";
 import { usePreviewStore } from "@/features/preview/stores/preview";
 import { getSize } from "@/lib/addons/parser";
@@ -26,6 +27,15 @@ export interface StreamingRequest {
     /** Minutes, to tell how good a file of some size can be */
     runtime?: number;
 }
+
+export const isRequestMatch = (
+    active: StreamingRequest | null,
+    request: Pick<StreamingRequest, "imdbId" | "type" | "tvParams">
+) =>
+    active?.imdbId === request.imdbId &&
+    active.type === request.type &&
+    active.tvParams?.season === request.tvParams?.season &&
+    active.tvParams?.episode === request.tvParams?.episode;
 
 interface StreamingState {
     activeRequest: StreamingRequest | null;
@@ -127,11 +137,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
 
         const { imdbId, type, media, tvParams } = request;
         recordPlayback({ imdbId, type, media, tvParams })
-            .then(() =>
-                queryClient.invalidateQueries({
-                    queryKey: ["playback-history"],
-                })
-            )
+            .then(() => queryClient.invalidateQueries({ queryKey: PLAYBACK_HISTORY_KEY }))
             .catch((error) => console.error("Failed to record playback:", error));
 
         const mediaPlayer = useSettingsStore.getState().get("mediaPlayer");
@@ -172,7 +178,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
         try {
             const addons = await queryClient.ensureQueryData(userAddonsQueryOptions);
             // Filter to enabled addons, then to stream-capable via manifest check (cache-first)
-            const enabled = addons.filter((a) => a.enabled).sort((a, b) => a.order - b.order);
+            const enabled = addons.filter((a) => a.enabled);
             const enabledAddons = await getStreamCapableAddons(enabled, queryClient);
             if (currentRequestId !== requestId) return;
 

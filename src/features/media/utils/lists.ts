@@ -14,7 +14,7 @@ export const releaseDate = (item: TraktMediaItem) =>
     formatLocalizedDate(getReleaseDate(item)) ?? "Date to be announced";
 
 /** Each has its own page at `/discover/<id>` */
-export const TRAKT_LISTS = {
+const TRAKT_LISTS = {
     "watched-series": {
         title: "Most watched series this week",
         fetch: (limit, page) => traktClient.getMostWatchedShows("weekly", limit, page),

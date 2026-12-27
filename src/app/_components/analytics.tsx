@@ -6,5 +6,6 @@ export function Analytics() {
         return null;
     }
 
+    // biome-ignore lint/security/noDangerouslySetInnerHtml: the tag comes from whoever runs the server
     return <div dangerouslySetInnerHTML={{ __html: scriptTag }} />;
 }

@@ -1,9 +1,10 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { parseAsString, useQueryState } from "nuqs";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useFileSort } from "@/features/files/hooks/use-file-sort";
 import { isFinished, sortTorrentFiles } from "@/features/files/utils/file";
+import { useLeaveEmptyPage } from "@/hooks/use-leave-empty-page";
 import { usePageParam } from "@/hooks/use-page-param";
 import { ACTIVE_REFETCH_INTERVAL, IDLE_REFETCH_INTERVAL, PAGE_SIZE } from "@/lib/constants";
 import type { DebridFile } from "@/lib/debrid/types";
@@ -12,7 +13,6 @@ import { debridRetry } from "@/lib/query-client";
 /** Waits while there is a search */
 function useTorrentList(query: string) {
     const { client, currentAccount } = useAuthGuaranteed();
-    const queryClient = useQueryClient();
     const { currentPage, setPage } = usePageParam();
     const enabled = !query;
     // During a search the page is that of its results
@@ -33,13 +33,13 @@ function useTorrentList(query: string) {
 
     const { data, isFetching } = list;
 
-    // Deleting everything on the last page leaves it empty, so go back to one that exists
-    const isPastEnd = enabled && page > 1 && !isFetching && data?.files.length === 0 && !data.hasMore;
-    useEffect(() => {
-        if (!isPastEnd) return;
-        const isPreviousKnown = queryClient.getQueryData([currentAccount.id, "getTorrentList", page - 1]);
-        setPage(Math.min(data?.totalPages || (isPreviousKnown ? page - 1 : 1), page - 1), "replace");
-    }, [isPastEnd, data?.totalPages, page, setPage, queryClient, currentAccount.id]);
+    useLeaveEmptyPage({
+        isPastEnd: enabled && page > 1 && !isFetching && data?.files.length === 0 && !data.hasMore,
+        page,
+        totalPages: data?.totalPages,
+        previousKey: [currentAccount.id, "getTorrentList", page - 1],
+        setPage,
+    });
 
     return list;
 }
@@ -56,6 +56,10 @@ function useTorrentSearch(query: string, torrentId: string | null) {
         },
         enabled: !!query,
         staleTime: 5_000,
+        // Each text searched may hold the whole library, too much to keep on the device
+        gcTime: 60_000,
+        // Some services download the whole library to search it
+        refetchOnWindowFocus: torrentId !== null,
         retry: debridRetry(),
         // While a search is typed or shortened, its last results stay until the new ones are in
         placeholderData: (previous, previousQuery) => {

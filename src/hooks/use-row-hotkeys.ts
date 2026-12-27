@@ -27,7 +27,8 @@ export function useRowHotkeys(list: RefObject<HTMLElement | null>, onSelectAll: 
 
     const move = (step: 1 | -1) => {
         const rows = getRows();
-        const from = rows.indexOf((focusedRow() ?? lastRow.current)!);
+        const current = focusedRow() ?? lastRow.current;
+        const from = current ? rows.indexOf(current) : -1;
         const next = rows[from < 0 ? 0 : from + step];
         if (!next) return;
         lastRow.current = next;

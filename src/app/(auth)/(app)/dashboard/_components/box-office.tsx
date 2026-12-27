@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MediaRow } from "@/features/media/components/media-row";
 import { useTraktBoxOfficeMovies } from "@/features/media/hooks/use-trakt";
 import { mediaKey } from "@/features/media/utils/media-key";
+import { getTitleHref } from "@/features/media/utils/title-href";
 import { useInView } from "@/hooks/use-in-view";
 import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
 import { cn } from "@/lib/utils";
@@ -55,7 +56,7 @@ export function BoxOffice() {
                     return (
                         <ScrollCarouselItem key={mediaKey({ movie })} className="py-1">
                             <Link
-                                href={`/movies/${movie.ids?.slug}`}
+                                href={getTitleHref({ movie })}
                                 className="group block w-60 rounded-xl transition-transform outline-none focus-ring active:scale-[0.97] sm:w-72 lg:w-80">
                                 <div className={TICKET}>
                                     <AspectRatio ratio={16 / 9} className="overflow-hidden bg-card">

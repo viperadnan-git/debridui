@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { addonSchema, createAccountSchema, pickValid, serverSettingsSchema, settingsSchema } from "@/lib/schemas";
 
-export const BACKUP_FORMAT = "debridui-backup";
-export const BACKUP_VERSION = 1;
+const BACKUP_FORMAT = "debridui-backup";
+const BACKUP_VERSION = 1;
 
 // Never edit a shipped migration; add one and bump BACKUP_VERSION
 const MIGRATIONS: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {};

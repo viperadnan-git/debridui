@@ -38,7 +38,7 @@ export function SearchView() {
         if (debouncedQuery !== q) setParams({ q: debouncedQuery, show: null });
     }, [debouncedQuery, q, setParams]);
 
-    const search = useSearchLogic({ query: debouncedQuery });
+    const search = useSearchLogic(debouncedQuery);
     const people = usePeopleSearch(debouncedQuery);
     const isSearch = debouncedQuery.length >= MIN_QUERY_LENGTH;
     const groups = groupResults(search, people);

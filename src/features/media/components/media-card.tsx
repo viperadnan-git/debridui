@@ -5,6 +5,7 @@ import Link from "next/link";
 import { memo, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { getTitleHref } from "@/features/media/utils/title-href";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
@@ -20,12 +21,13 @@ interface MediaCardProps {
 
 export const MediaCard = memo(function MediaCard({ media, type, hideRating, className, onClick }: MediaCardProps) {
     const [imgError, setImgError] = useState(false);
-    const slug = media.ids?.slug || media.ids?.imdb;
-    const linkHref = slug ? `/${type}s/${slug}` : "#";
     const posterUrl = getPosterUrl(media.images);
 
     return (
-        <Link href={linkHref} onClick={onClick} className="group block rounded-lg outline-none focus-ring">
+        <Link
+            href={getTitleHref({ [type]: media })}
+            onClick={onClick}
+            className="group block rounded-lg outline-none focus-ring">
             <AspectRatio
                 ratio={2 / 3}
                 className={cn(

@@ -1,7 +1,6 @@
-import { MagnifyingGlassIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/empty-state";
-import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { RetryAlert } from "@/components/retry-alert";
 
 interface SearchFailedProps {
     /** The parts of the search that failed */
@@ -12,15 +11,11 @@ interface SearchFailedProps {
 
 export function SearchFailed({ parts, onRetry, className }: SearchFailedProps) {
     return (
-        <Alert className={className}>
-            <WarningCircleIcon weight="fill" />
-            <AlertTitle>{parts.filter(Boolean).join(" and ")} could not be searched</AlertTitle>
-            <AlertAction>
-                <Button variant="secondary" size="sm" onClick={onRetry}>
-                    Try again
-                </Button>
-            </AlertAction>
-        </Alert>
+        <RetryAlert
+            title={`${parts.filter(Boolean).join(" and ")} could not be searched`}
+            onRetry={onRetry}
+            className={className}
+        />
     );
 }
 

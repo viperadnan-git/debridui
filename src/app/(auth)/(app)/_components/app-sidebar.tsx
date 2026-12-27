@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ShortcutKeys } from "@/components/shortcut-keys";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -28,13 +27,13 @@ import {
     SidebarMenuItem,
     SidebarProvider,
 } from "@/components/ui/sidebar";
+import { UserAvatar } from "@/components/user-avatar";
 import { PremiumMark } from "@/features/accounts/components/premium-mark";
 import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { haptic } from "@/lib/haptics";
-import type { AccountType } from "@/lib/schemas";
-import { cn, formatAccountType, getInitials } from "@/lib/utils";
-import { isTabActive, TABS } from "./tabs";
+import { cn, formatAccountType } from "@/lib/utils";
+import { isTabActive, SETTINGS_TAB, TABS } from "./tabs";
 
 const RAIL_ITEM = "size-12 justify-center rounded-full p-0 text-muted-foreground data-active:text-foreground";
 
@@ -42,7 +41,6 @@ const RAIL_ITEM = "size-12 justify-center rounded-full p-0 text-muted-foreground
 export function AppSidebar() {
     const pathname = usePathname();
     const { session } = useAuth();
-    const settings = TABS.find((tab) => !tab.icon)!;
 
     return (
         // Always collapsed, which is what makes the buttons show their names as tooltips
@@ -82,16 +80,11 @@ export function AppSidebar() {
                     <SidebarMenu className="gap-1.5">
                         <AccountMenu />
                         <RailLink
-                            href={settings.href}
-                            label={settings.label}
-                            shortcut={settings.key}
-                            active={isTabActive(settings, pathname)}>
-                            <Avatar>
-                                <AvatarImage src={session?.user?.image || ""} alt="" />
-                                <AvatarFallback className="text-xs text-foreground">
-                                    {getInitials(session?.user?.name || session?.user?.email || "User")}
-                                </AvatarFallback>
-                            </Avatar>
+                            href={SETTINGS_TAB.href}
+                            label={SETTINGS_TAB.label}
+                            shortcut={SETTINGS_TAB.key}
+                            active={isTabActive(SETTINGS_TAB, pathname)}>
+                            <UserAvatar user={session?.user} fallbackClassName="text-xs text-foreground" />
                         </RailLink>
                     </SidebarMenu>
                 </SidebarFooter>
@@ -153,7 +146,7 @@ function AccountMenu() {
                             tooltip={label}
                             aria-label={label}
                             className={cn(RAIL_ITEM, "[&_svg]:size-7")}>
-                            <ServiceIcon type={currentAccount.type as AccountType} />
+                            <ServiceIcon type={currentAccount.type} />
                         </SidebarMenuButton>
                     }
                 />
@@ -172,7 +165,7 @@ function AccountMenu() {
                                     key={account.id}
                                     value={account.id}
                                     className="gap-3">
-                                    <ServiceIcon type={account.type as AccountType} className="size-5" />
+                                    <ServiceIcon type={account.type} className="size-5" />
                                     <span className="grid min-w-0">
                                         <span className="flex items-center gap-1.5">
                                             <span className="truncate">{formatAccountType(account.type)}</span>

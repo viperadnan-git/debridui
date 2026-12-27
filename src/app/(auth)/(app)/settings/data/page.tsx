@@ -1,20 +1,18 @@
 "use client";
 
-import { del } from "idb-keyval";
-import { useState } from "react";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import { useClearPlaybackHistory } from "@/features/media/hooks/use-playback-history";
+import { confirmClearPlaybackHistory, useClearPlaybackHistory } from "@/features/media/hooks/use-playback-history";
 import { useClearSearchHistory } from "@/features/search/hooks/use-search-history";
 import { useBackup } from "@/features/settings/hooks/use-backup";
 import { haptic } from "@/lib/haptics";
 import { queryClient } from "@/lib/query-client";
-import { cn } from "@/lib/utils";
-import { useSettingsStore } from "@/stores/settings";
+import { clearAppCache, cn } from "@/lib/utils";
+import { askToConfirm } from "@/stores/confirm";
+import { settingsConfig, useSettingsStore } from "@/stores/settings";
 import { SettingsPage, SettingsRow, SettingsSection } from "../_components/settings-list";
 
 async function clearCache(key?: string[]) {
@@ -23,9 +21,7 @@ async function clearCache(key?: string[]) {
         if (key) {
             queryClient.removeQueries({ queryKey: key });
         } else {
-            // First, so a save still waiting has nothing left to write
-            queryClient.clear();
-            await del("DEBRIDUI_CACHE");
+            await clearAppCache();
         }
         toast.success("Cache cleared", { id: toastId });
     } catch (error) {
@@ -39,10 +35,9 @@ export default function DataPage() {
     const { exportBackup, isExporting, dropzone, dialog } = useBackup();
     const { mutate: clearPlayback } = useClearPlaybackHistory();
     const { mutate: clearSearch } = useClearSearchHistory();
-    const [confirming, setConfirming] = useState<"playback" | "search" | null>(null);
     const set = useSettingsStore((s) => s.set);
     const linkMaxAge = useSettingsStore((s) => s.settings.downloadLinkMaxAge);
-    const linkMaxAgePresets = useSettingsStore((s) => s.getPresets)("downloadLinkMaxAge") ?? [];
+    const linkMaxAgePresets = settingsConfig.downloadLinkMaxAge.presets ?? [];
 
     return (
         <SettingsPage title="Data & backup" info="Back up your setup, or clear what DebridUI has saved.">
@@ -76,12 +71,26 @@ export default function DataPage() {
 
             <SettingsSection title="History">
                 <SettingsRow label="Watch history" description="Everything in Continue watching">
-                    <Button size="sm" variant="destructive" onClick={() => setConfirming("playback")}>
+                    <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={async () => (await confirmClearPlaybackHistory()) && clearPlayback()}>
                         Clear
                     </Button>
                 </SettingsRow>
                 <SettingsRow label="Search history" description="Your recent searches">
-                    <Button size="sm" variant="destructive" onClick={() => setConfirming("search")}>
+                    <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={async () => {
+                            const confirmed = await askToConfirm({
+                                title: "Clear search history?",
+                                description: "This removes all your recent searches. It can’t be undone.",
+                                confirmText: "Clear",
+                                variant: "destructive",
+                            });
+                            if (confirmed) clearSearch();
+                        }}>
                         Clear
                     </Button>
                 </SettingsRow>
@@ -131,25 +140,6 @@ export default function DataPage() {
             </SettingsSection>
 
             {dialog}
-
-            <ConfirmDialog
-                open={confirming === "playback"}
-                onOpenChange={() => setConfirming(null)}
-                title="Clear watch history?"
-                description="This removes every title from Continue watching. It can't be undone."
-                confirmText="Clear"
-                variant="destructive"
-                onConfirm={() => clearPlayback()}
-            />
-            <ConfirmDialog
-                open={confirming === "search"}
-                onOpenChange={() => setConfirming(null)}
-                title="Clear search history?"
-                description="This removes all your recent searches. It can't be undone."
-                confirmText="Clear"
-                variant="destructive"
-                onConfirm={() => clearSearch({})}
-            />
         </SettingsPage>
     );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { CaretLeftIcon, CaretRightIcon, DownloadSimpleIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +35,7 @@ function usePreviewFile() {
     // Fetch download link for current file (gallery mode only)
     const { data: linkInfo, isLoading } = useQuery({
         queryKey: getDownloadLinkCacheKey(currentAccount.id, currentFile?.id || "", true),
-        queryFn: () => client.getDownloadLink({ fileNode: currentFile!, resolve: true }),
+        queryFn: currentFile ? () => client.getDownloadLink({ fileNode: currentFile, resolve: true }) : skipToken,
         retry: debridRetry(),
         enabled: isOpen && !isSingleMode && !!currentFile?.id,
         gcTime: downloadLinkMaxAge,

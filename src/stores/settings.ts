@@ -17,7 +17,7 @@ type SettingConfig<T> = {
 
 type SettingsConfig = { [K in keyof SettingsData]: SettingConfig<SettingsData[K]> };
 
-const settingsConfig: SettingsConfig = {
+export const settingsConfig: SettingsConfig = {
     smartOrder: {
         defaultValue: false,
     },
@@ -107,10 +107,7 @@ interface SettingsStore {
     get: <K extends keyof SettingsData>(key: K) => SettingsData[K];
     set: <K extends keyof SettingsData>(key: K, value: SettingsData[K]) => void;
     setMultiple: (updates: Partial<SettingsData>) => void;
-    reset: () => void;
     resetKey: <K extends keyof SettingsData>(key: K) => void;
-    getPresets: <K extends keyof SettingsConfig>(key: K) => SettingsConfig[K]["presets"];
-    getConfig: () => SettingsConfig;
 }
 
 const getDefaultSettings = (): SettingsData => {
@@ -194,11 +191,6 @@ export const useSettingsStore = create<SettingsStore>()(
                     },
                 })),
 
-            reset: () =>
-                set({
-                    settings: getDefaultSettings(),
-                }),
-
             resetKey: (key) =>
                 set((state) => ({
                     settings: {
@@ -206,10 +198,6 @@ export const useSettingsStore = create<SettingsStore>()(
                         [key]: settingsConfig[key].defaultValue,
                     },
                 })),
-
-            getPresets: (key) => settingsConfig[key].presets,
-
-            getConfig: () => settingsConfig,
         }),
         {
             name: "debridui-settings",

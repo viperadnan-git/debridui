@@ -19,13 +19,13 @@ import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { type ReactNode, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { UserAvatar } from "@/components/user-avatar";
 import { useUserAddons } from "@/features/addons/hooks/use-addons";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { cn, formatAccountType, getInitials } from "@/lib/utils";
-import { useSettingsStore } from "@/stores/settings";
+import { cn, formatAccountType } from "@/lib/utils";
+import { settingsConfig, useSettingsStore } from "@/stores/settings";
 import { useShortcutsDialog } from "@/stores/shortcuts-dialog";
 import { AccountPicker } from "./account-picker";
 
@@ -45,7 +45,7 @@ export function SettingsMenu() {
     const { session, currentAccount, logout, isLoggingOut } = useAuth();
     const { data: addons } = useUserAddons();
     const mediaPlayer = useSettingsStore((s) => s.settings.mediaPlayer);
-    const players = useSettingsStore((s) => s.getPresets)("mediaPlayer");
+    const players = settingsConfig.mediaPlayer.presets;
     const hasTmdbKey = useSettingsStore((s) => !!s.settings.tmdbApiKey);
     const showShortcuts = useShortcutsDialog((s) => s.setOpen);
     const [confirmLogout, setConfirmLogout] = useState(false);
@@ -66,10 +66,7 @@ export function SettingsMenu() {
                         <Link
                             href="/settings/account"
                             aria-current={pathname === "/settings/account" ? "page" : undefined}>
-                            <Avatar className="size-9">
-                                <AvatarImage src={session?.user?.image || ""} alt="" />
-                                <AvatarFallback className="text-xs">{getInitials(name)}</AvatarFallback>
-                            </Avatar>
+                            <UserAvatar user={session?.user} className="size-9" />
                             <ItemContent className="min-w-0 gap-0">
                                 <ItemTitle>{name}</ItemTitle>
                                 <ItemDescription>Profile & security</ItemDescription>

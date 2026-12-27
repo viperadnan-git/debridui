@@ -66,7 +66,7 @@ export interface CatalogResponse {
 }
 
 // Capability detection helpers
-export function hasResource(manifest: AddonManifest, name: string): boolean {
+function hasResource(manifest: AddonManifest, name: string): boolean {
     return manifest.resources.some((r) => (typeof r === "string" ? r : r.name) === name);
 }
 
@@ -133,8 +133,7 @@ export interface TvSearchParams {
 export class AddonError extends Error {
     constructor(
         message: string,
-        public readonly statusCode?: number,
-        public readonly addonId?: string
+        public readonly statusCode?: number
     ) {
         super(message);
         this.name = "AddonError";

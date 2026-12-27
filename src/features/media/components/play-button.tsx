@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useAddonSources } from "@/features/addons/hooks/use-addons";
 import { usePlaybackHistory } from "@/features/media/hooks/use-playback-history";
-import { useTraktShowEpisodes } from "@/features/media/hooks/use-trakt";
+import { useTraktSeasonEpisodes } from "@/features/media/hooks/use-trakt";
 import type { StreamingRequest } from "@/features/media/stores/streaming";
 import { getResolutionLabel } from "@/features/media/utils/source-groups";
 import { selectBestSource } from "@/features/media/utils/source-selector";
@@ -80,7 +80,7 @@ export function ShowPlayButton({ media, mediaId, imdbId }: PlayButtonProps) {
     const resumes = !!(last?.season && last.episode);
     const season = (resumes && last?.season) || 1;
     const episode = (resumes && last?.episode) || 1;
-    const { data: episodes } = useTraktShowEpisodes(mediaId, season);
+    const { data: episodes } = useTraktSeasonEpisodes(mediaId, season);
     const runtime = episodes?.find((e) => e.number === episode)?.runtime;
     const request = { imdbId, type: "show", media, tvParams: { season, episode }, runtime } as const;
 

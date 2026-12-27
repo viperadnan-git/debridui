@@ -15,7 +15,6 @@ import { authClient } from "@/lib/auth-client";
 import type { UserAccount } from "@/lib/db/schema";
 import type { DebridClient } from "@/lib/debrid/client";
 import { getClientInstance } from "@/lib/debrid/client";
-import type { AccountType } from "@/lib/schemas";
 
 interface AuthContextType {
     session: ReturnType<typeof authClient.useSession>["data"];
@@ -131,7 +130,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Memoize client instance - only needs account (apiKey + type)
     const client = useMemo(() => {
         if (!currentAccount) return null;
-        return getClientInstance({ type: currentAccount.type as AccountType, apiKey: currentAccount.apiKey });
+        return getClientInstance({ type: currentAccount.type, apiKey: currentAccount.apiKey });
     }, [currentAccount]);
 
     // `rerender-defer-reads` - Stable callback for switching accounts

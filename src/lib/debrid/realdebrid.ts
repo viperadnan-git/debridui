@@ -160,12 +160,7 @@ export default class RealDebridClient extends BaseClient {
         }
 
         if (response.status === 429) {
-            const retryAfter = response.headers.get("Retry-After");
-            throw new DebridRateLimitError(
-                "Rate limit exceeded",
-                AccountType.REALDEBRID,
-                retryAfter ? parseInt(retryAfter, 10) : undefined
-            );
+            throw DebridRateLimitError.fromResponse(response, AccountType.REALDEBRID);
         }
 
         let data: T | RDApiError;
@@ -226,30 +221,6 @@ export default class RealDebridClient extends BaseClient {
             // `expiration` is now + 1h on free accounts
             premiumExpiresAt: data.premium > 0 ? new Date(Date.now() + data.premium * 1000) : null,
         };
-    }
-
-    static async getAuthPin(): Promise<{
-        pin: string;
-        check: string;
-        redirect_url: string;
-    }> {
-        return {
-            pin: "REALDEBRID_API_KEY",
-            check: "direct_api_key",
-            redirect_url: "https://real-debrid.com/apitoken",
-        };
-    }
-
-    static async validateAuthPin(pin: string, check: string): Promise<{ success: boolean; apiKey?: string }> {
-        if (check === "direct_api_key") {
-            try {
-                await RealDebridClient.getUser(pin);
-                return { success: true, apiKey: pin };
-            } catch {
-                return { success: false };
-            }
-        }
-        return { success: false };
     }
 
     async getTorrentList({

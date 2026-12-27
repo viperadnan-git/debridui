@@ -45,6 +45,7 @@ export default async function Home() {
 
     return (
         <>
+            {/* biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD built from constants, as Next.js recommends */}
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: STRUCTURED_DATA }} />
             <main>
                 <HeroSection />

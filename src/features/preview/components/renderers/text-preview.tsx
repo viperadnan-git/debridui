@@ -5,12 +5,9 @@ import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import type { DebridFileNode } from "@/lib/debrid/types";
-import { AccountType } from "@/lib/schemas";
 import { getProxyUrl } from "@/lib/utils";
 
 interface TextPreviewProps {
-    file: DebridFileNode;
     downloadUrl: string;
 }
 
@@ -20,12 +17,9 @@ async function fetchText(url: string, signal: AbortSignal) {
     return response.text();
 }
 
-/** Their file servers don't let a browser read the file */
-const NEEDS_PROXY: string[] = [AccountType.ALLDEBRID, AccountType.DEBRIDLINK];
-
 export function TextPreview({ downloadUrl }: TextPreviewProps) {
-    const { currentAccount } = useAuthGuaranteed();
-    const url = NEEDS_PROXY.includes(currentAccount.type) ? getProxyUrl(downloadUrl) : downloadUrl;
+    const { client } = useAuthGuaranteed();
+    const url = client.proxiesFileReads ? getProxyUrl(downloadUrl) : downloadUrl;
     // Without content the file could not be loaded
     const [result, setResult] = useState<{ url: string; content?: string }>();
 

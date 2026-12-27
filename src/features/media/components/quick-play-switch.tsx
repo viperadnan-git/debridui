@@ -1,6 +1,5 @@
 import { RowsIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { Switch, SwitchThumb } from "@/components/ui/switch";
-import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
 
@@ -19,10 +18,7 @@ export function QuickPlaySwitch() {
     return (
         <Switch
             checked={quickPlay}
-            onCheckedChange={(checked) => {
-                haptic("tick");
-                setSetting("quickPlay", checked);
-            }}
+            onCheckedChange={(checked) => setSetting("quickPlay", checked)}
             aria-label="Quick play"
             title="Quick play"
             // The icons say which mode is on, so the track keeps its colour

@@ -117,7 +117,7 @@ export function isFullDisc(source: SourceText): boolean {
  * Looks for "Instant", "+" in name, or "✅", "⚡️" in name/description
  */
 
-export function detectCached(stream: AddonStream): boolean {
+function detectCached(stream: AddonStream): boolean {
     return CACHED_NAME_REGEX.test(stream.name || "") || CACHED_DESC_REGEX.test(stream.description || "");
 }
 
@@ -125,7 +125,7 @@ export function detectCached(stream: AddonStream): boolean {
  * Extract hash from stream (priority: infoHash > bingeGroup)
  * Note: videoHash is a content identifier, not a torrent hash
  */
-export function extractHash(stream: AddonStream): string | undefined {
+function extractHash(stream: AddonStream): string | undefined {
     // Priority 1: Direct infoHash field (standard Torrentio format)
     if (stream.infoHash) {
         return stream.infoHash.toLowerCase();
@@ -144,7 +144,7 @@ export function extractHash(stream: AddonStream): string | undefined {
     return undefined;
 }
 
-export function extractSize(stream: AddonStream): string | undefined {
+function extractSize(stream: AddonStream): string | undefined {
     if (stream.behaviorHints?.videoSize) {
         return formatSize(stream.behaviorHints.videoSize);
     }
@@ -181,7 +181,7 @@ export function extractResolution({ name, title, description, behaviorHints }: A
 /**
  * Construct magnet link from hash
  */
-export function constructMagnet(hash: string, title: string): string {
+function constructMagnet(hash: string, title: string): string {
     return `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(title)}`;
 }
 

@@ -101,6 +101,7 @@ export default class DebridLinkClient extends BaseClient {
     // Download URLs ship inline with the torrent list and stay valid
     readonly refreshInterval = false as const;
     readonly supportsEphemeralLinks = false;
+    readonly proxiesFileReads = true;
 
     constructor(account: Account) {
         super({ account });
@@ -119,12 +120,7 @@ export default class DebridLinkClient extends BaseClient {
         });
 
         if (response.status === 429) {
-            const retryAfter = response.headers.get("Retry-After");
-            throw new DebridRateLimitError(
-                "Rate limit exceeded",
-                AccountType.DEBRIDLINK,
-                retryAfter ? parseInt(retryAfter, 10) : undefined
-            );
+            throw DebridRateLimitError.fromResponse(response, AccountType.DEBRIDLINK);
         }
 
         const data: ApiResponse<T> = await response.json().catch(() => ({

@@ -1,16 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { UserAvatar } from "@/components/user-avatar";
+import { useToastMutation } from "@/hooks/use-toast-mutation";
 import { authClient } from "@/lib/auth-client";
-import { getInitials } from "@/lib/utils";
 import { SettingsSection } from "../../_components/settings-list";
 
 // Schemas
@@ -34,25 +32,21 @@ export function ProfileSection({ session }: { session: Session | null }) {
         },
     });
 
-    const mutation = useMutation({
-        mutationFn: async (values: z.infer<typeof profileSchema>) => {
+    const mutation = useToastMutation(
+        async (values: z.infer<typeof profileSchema>) => {
             const { error } = await authClient.updateUser({
                 name: values.name,
                 image: values.image || null,
             });
             if (error) throw new Error(error.message || "Failed to save profile");
         },
-        onSuccess: () => toast.success("Profile saved"),
-        onError: (error: Error) => toast.error(`Failed to save profile: ${error.message}`),
-    });
+        { success: "Profile saved", error: "Failed to save profile" }
+    );
 
     return (
         <SettingsSection>
             <div className="flex items-center gap-4 p-4">
-                <Avatar className="size-14">
-                    <AvatarImage src={session?.user?.image || undefined} alt="" />
-                    <AvatarFallback className="text-lg">{getInitials(name)}</AvatarFallback>
-                </Avatar>
+                <UserAvatar user={session?.user} className="size-14" fallbackClassName="text-lg" />
                 <div className="min-w-0">
                     <p className="truncate text-lg font-semibold">{name}</p>
                     <p className="truncate text-sm text-muted-foreground">{session?.user?.email}</p>

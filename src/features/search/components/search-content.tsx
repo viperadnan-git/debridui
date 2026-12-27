@@ -6,10 +6,11 @@ import { Command as CommandPrimitive } from "cmdk";
 import { useRef } from "react";
 import { InputGroupInput } from "@/components/ui/input-group";
 import { Kbd } from "@/components/ui/kbd";
+import { getTitleHref } from "@/features/media/utils/title-href";
 import { useRecordSearchPick, useSearchHistory } from "@/features/search/hooks/use-search-history";
 import { MIN_QUERY_LENGTH, useSearchLogic } from "@/features/search/hooks/use-search-logic";
 import { useSearchQuery } from "@/features/search/hooks/use-search-query";
-import { getFileHref, getTitleHref, toSearchPick } from "@/features/search/lib/search-pick";
+import { getFileHref, toSearchPick } from "@/features/search/lib/search-pick";
 import type { DebridFile } from "@/lib/debrid/types";
 import type { TraktSearchResult } from "@/lib/trakt";
 import { SearchField } from "./search-field";
@@ -23,7 +24,7 @@ export function SearchContent({ onClose }: { onClose: () => void }) {
     const { query, setQuery, debouncedQuery } = useSearchQuery();
     const { mutate: recordPick } = useRecordSearchPick();
 
-    const search = useSearchLogic({ query: debouncedQuery });
+    const search = useSearchLogic(debouncedQuery);
     const isSearch = debouncedQuery.length >= MIN_QUERY_LENGTH;
     const { data: history } = useSearchHistory();
 

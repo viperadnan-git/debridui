@@ -23,14 +23,13 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useCacheCheck } from "@/features/files/hooks/use-cache-check";
 import { invalidateTorrentQueries } from "@/features/files/hooks/use-file-actions";
+import { TORRENT_ACCEPT } from "@/features/files/utils/file";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CacheCheckResult, OperationResult } from "@/lib/debrid/types";
-import { cn, copyToClipboard, formatAccountType, formatSize, getTextFromClipboard } from "@/lib/utils";
+import { cn, copyToClipboard, formatAccountType, formatSize, getTextFromClipboard, plural } from "@/lib/utils";
 import { toastFailures } from "@/lib/utils/error-handling";
 import { toInfoHash, torrentFileInfoHash } from "@/lib/utils/infohash";
 import { buildAddPayload } from "@/lib/utils/torrent-payload";
-
-const TORRENT_ACCEPT = { "application/x-bittorrent": [".torrent"] };
 
 /** `source` is the original input, forwarded only for items not known to be cached. */
 type Row = { label: string; hash: string; source: File | string };
@@ -145,7 +144,7 @@ export function CacheCheckPanel({
             addRows(hashed.flatMap(({ file, hash }) => (hash ? [{ label: file.name, hash, source: file }] : [])));
 
             const unreadable = hashed.filter(({ hash }) => !hash).length;
-            if (unreadable) toast.error(`${unreadable} file${unreadable === 1 ? "" : "s"} isn't a readable torrent`);
+            if (unreadable) toast.error(`${plural(unreadable, "file")} isn't a readable torrent`);
         },
     });
 
@@ -153,7 +152,7 @@ export function CacheCheckPanel({
         if (!picked.length) return;
 
         setIsAdding(true);
-        const toastId = toast.loading(`Adding ${picked.length} item${picked.length === 1 ? "" : "s"}`);
+        const toastId = toast.loading(`Adding ${plural(picked.length, "item")}`);
         try {
             const { uris, files } = buildAddPayload(
                 picked.map((row) => ({ hash: row.hash, cached: isCached(row), source: row.source }))
@@ -172,7 +171,7 @@ export function CacheCheckPanel({
                 added ? undefined : toastId
             );
             if (added) {
-                toast.success(`Added ${added} item${added === 1 ? "" : "s"}`, { id: toastId });
+                toast.success(`Added ${plural(added, "item")}`, { id: toastId });
                 invalidateTorrentQueries(currentAccount.id);
                 onOpenChange(false);
             }
@@ -191,7 +190,7 @@ export function CacheCheckPanel({
             <ConfirmDialog
                 open={confirming}
                 onOpenChange={setConfirming}
-                title={`Add ${uncachedPicked.length} uncached torrent${uncachedPicked.length === 1 ? "" : "s"}?`}
+                title={`Add ${plural(uncachedPicked.length, "uncached torrent")}?`}
                 description="Anything not confirmed cached is sent as you supplied it, trackers included, so the service can find peers — that announce is what a private tracker counts as a snatch. Only confirmed-cached items are stripped to a bare hash."
                 confirmText={`Add ${picked.length} anyway`}
                 onConfirm={() => commit(picked)}

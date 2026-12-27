@@ -6,7 +6,10 @@ const MAX_BYTES = 10 * 1024 * 1024;
 
 function copyHeaders(from: Headers, names: string[], to: Record<string, string>) {
     const headers = new Headers(to);
-    for (const name of names) if (from.has(name)) headers.set(name, from.get(name)!);
+    for (const name of names) {
+        const value = from.get(name);
+        if (value !== null) headers.set(name, value);
+    }
     return headers;
 }
 

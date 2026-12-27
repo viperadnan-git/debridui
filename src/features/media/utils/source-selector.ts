@@ -42,8 +42,8 @@ const ENOUGH_GB = [
     [2160, 4.9],
     [1080, 1.9],
     [720, 0.5],
-    [0, 0.25],
 ];
+const ENOUGH_GB_BELOW = 0.25;
 
 /** A file this much over the size asked for still fits, as the extra data looks better */
 const SIZE_SLACK = 1.25;
@@ -62,7 +62,7 @@ function toHevcRate(source: AddonSource, rate: number): number {
 /** The lines a file really shows: too little data for its resolution looks like a smaller one */
 function getClarity(source: AddonSource, hevcRate: number | undefined): number {
     const lines = parseInt(source.resolution ?? "0", 10);
-    const enough = ENOUGH_GB.find(([from]) => lines >= from)![1];
+    const enough = ENOUGH_GB.find(([from]) => lines >= from)?.[1] ?? ENOUGH_GB_BELOW;
     const share = hevcRate === undefined ? 1 : Math.min(1, hevcRate / enough);
     return lines * share ** 0.6;
 }
@@ -72,14 +72,15 @@ const toWords = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+
 /** Addons search by name, so "Harbor" also finds "Harvest 2007" and "Demo City II" finds "Demo City III" */
 function isOtherTitle(source: AddonSource, { type, media }: Title): boolean {
     if (!media) return false;
+    const { title, year } = media;
     const text = toWords(getText(source));
-    const name = toWords(media.title);
+    const name = toWords(title);
     if (!text.includes(name) && new RegExp(`${name.trimEnd()}\\p{L}`, "u").test(text)) return true;
 
     // Seasons have years of their own
-    if (type === "show" || !media.year) return false;
+    if (type === "show" || !year) return false;
     const years = text.replaceAll(name, " ").match(/\b(?:19|20)\d{2}\b/g);
-    return !!years?.every((year) => Math.abs(Number(year) - media.year!) > 1);
+    return !!years?.every((other) => Math.abs(Number(other) - year) > 1);
 }
 
 const RECORDED_IN_CINEMA = [SourceQuality.SCR, SourceQuality.TC, SourceQuality.TS, SourceQuality.CAM];

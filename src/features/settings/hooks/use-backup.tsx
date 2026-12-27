@@ -51,11 +51,8 @@ import {
     parseBackup,
 } from "@/features/settings/utils/backup";
 import { useToastMutation } from "@/hooks/use-toast-mutation";
-import type { AccountType } from "@/lib/schemas";
-import { downloadBlob, formatRelativeTime } from "@/lib/utils";
+import { downloadBlob, formatRelativeTime, plural } from "@/lib/utils";
 import { normalizeSettings, useSettingsStore } from "@/stores/settings";
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 const SECTIONS: Record<
     BackupSectionKey,
@@ -382,7 +379,7 @@ export function useBackup() {
             return {
                 preferences: { theme: backupSections.preferences.shape.theme.parse(theme), settings },
                 addons: addons.map(({ name, url, enabled }) => ({ name, url, enabled })),
-                accounts: accounts.map(({ type, name, apiKey }) => ({ type: type as AccountType, name, apiKey })),
+                accounts: accounts.map(({ type, name, apiKey }) => ({ type, name, apiKey })),
                 integrations: serverSettings ?? {},
             };
         },

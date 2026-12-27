@@ -5,15 +5,13 @@ import { useEffect, useState } from "react";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { SearchButton } from "@/features/search/components/search-button";
 import { cn } from "@/lib/utils";
-
-// Pages whose artwork runs up behind the header
-const ARTWORK_ROUTE = /^\/(movies|shows|title|people)\/|^\/dashboard$/;
+import { isArtworkPage } from "./tabs";
 
 /** Tablet and desktop only; phones use `MobileChrome` */
 export function AppHeader() {
     const pathname = usePathname();
     const [scrolled, setScrolled] = useState(false);
-    const overArtwork = ARTWORK_ROUTE.test(pathname) && !scrolled;
+    const overArtwork = (isArtworkPage(pathname) || pathname === "/dashboard") && !scrolled;
 
     useEffect(() => {
         const onScroll = () => setScrolled(window.scrollY > 80);

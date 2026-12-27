@@ -109,15 +109,7 @@ const FileActionButton = memo(function FileActionButton({
     );
 });
 
-function FileActions({
-    node,
-    allFileNodes,
-    fileId,
-}: {
-    node: DebridFileNode;
-    allFileNodes: DebridFileNode[];
-    fileId: string;
-}) {
+function FileActions({ node, allFileNodes }: { node: DebridFileNode; allFileNodes: DebridFileNode[] }) {
     const mediaPlayer = useSettingsStore((state) => state.get("mediaPlayer"));
     const fileType = getFileType(node.name);
     const isVideo = fileType === FileType.VIDEO;
@@ -127,7 +119,7 @@ function FileActions({
     return (
         <div className="-mr-1.5 flex shrink-0">
             {canPreview ? (
-                <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />
+                <PreviewButton node={node} allNodes={allFileNodes} />
             ) : (
                 isVideo && <FileActionButton node={node} action="play" />
             )}
@@ -175,6 +167,7 @@ const TreeNode = memo(function TreeNode({
     const isFile = node.type === "file";
 
     return (
+        // biome-ignore lint/a11y/useKeyWithClickEvents: the expand button and Checkbox are the keyboard targets
         // biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button and Checkbox are the keyboard targets
         <div
             data-row={depth + 1}
@@ -229,6 +222,7 @@ const TreeNode = memo(function TreeNode({
                         delay={2000}
                         closeOnClick={false}
                         render={
+                            // biome-ignore lint/a11y/useKeyWithClickEvents: the Checkbox is the keyboard target
                             // biome-ignore lint/a11y/noStaticElementInteractions: span toggles tooltip on mobile or selection on desktop; activation is handled by parent Checkbox keyboard path
                             <span
                                 className="cursor-pointer truncate md:flex-1"
@@ -257,7 +251,7 @@ const TreeNode = memo(function TreeNode({
                 </span>
             </div>
 
-            {isFile && <FileActions node={node} allFileNodes={allFileNodes} fileId={fileId} />}
+            {isFile && <FileActions node={node} allFileNodes={allFileNodes} />}
         </div>
     );
 });

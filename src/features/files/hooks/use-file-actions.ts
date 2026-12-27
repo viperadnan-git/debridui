@@ -5,13 +5,11 @@ import { useToastMutation } from "@/hooks/use-toast-mutation";
 import type { DebridClient } from "@/lib/debrid/client";
 import type { DebridFile } from "@/lib/debrid/types";
 import { queryClient } from "@/lib/query-client";
-import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
+import { copyLinksToClipboard, downloadLinks, plural } from "@/lib/utils";
 import { getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
 import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
 import { forgetAddedFile } from "@/stores/added-sources";
 import { askToConfirm } from "@/stores/confirm";
-
-const countFiles = (n: number) => `${n} file${n === 1 ? "" : "s"}`;
 
 export function invalidateTorrentQueries(accountId: string) {
     for (const key of ["getTorrentList", "findTorrents", "findTorrentById"]) {
@@ -32,7 +30,7 @@ export async function removeTorrentWithCleanup(
     return message;
 }
 
-export async function retryTorrentsWithCleanup(client: DebridClient, accountId: string, fileIds: string[]) {
+async function retryTorrentsWithCleanup(client: DebridClient, accountId: string, fileIds: string[]) {
     const results = await client.restartTorrents(fileIds);
     useSelectionStore.getState().selectFiles(
         fileIds.filter((id) => results[id]?.success),
@@ -59,7 +57,7 @@ export function useFileLinkActions(targets: [DebridFile, FileSelection][], optio
         },
         {
             loading: "Loading links…",
-            success: (links) => `Downloading ${countFiles(links.length)}`,
+            success: (links) => `Downloading ${plural(links.length, "file")}`,
             error: "Failed to download",
         }
     );
@@ -99,14 +97,14 @@ export function useFileMutationActions() {
         },
         {
             loading: "Deleting files…",
-            success: (deleted) => (deleted > 0 ? `Deleted ${countFiles(deleted)}` : ""),
+            success: (deleted) => (deleted > 0 ? `Deleted ${plural(deleted, "file")}` : ""),
             error: "Failed to delete",
         }
     );
 
     const deleteFiles = async (files: DebridFile[]) => {
         const confirmed = await askToConfirm({
-            title: `Delete ${files.length} file${files.length === 1 ? "" : "s"}?`,
+            title: `Delete ${plural(files.length, "file")}?`,
             description: files.length === 1 ? `“${files[0].name}” can’t be restored.` : "This can’t be undone.",
             confirmText: "Delete",
             variant: "destructive",
@@ -133,7 +131,7 @@ export function useFileMutationActions() {
             success: (result) =>
                 result.success === 0
                     ? ""
-                    : `${result.airlocked ? "Added" : "Removed"} ${countFiles(result.success)} ${result.airlocked ? "to" : "from"} Airlock`,
+                    : `${result.airlocked ? "Added" : "Removed"} ${plural(result.success, "file")} ${result.airlocked ? "to" : "from"} Airlock`,
             error: "Failed to update Airlock",
         }
     );
@@ -151,7 +149,7 @@ export function useFileMutationActions() {
         },
         {
             loading: "Retrying files…",
-            success: ({ success }) => (success > 0 ? `Retrying ${countFiles(success)}` : ""),
+            success: ({ success }) => (success > 0 ? `Retrying ${plural(success, "file")}` : ""),
             error: "Failed to retry",
         }
     );

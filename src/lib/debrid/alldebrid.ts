@@ -87,6 +87,21 @@ interface RetryResponse {
     magnets: ({ magnet: string; message?: string } & ErrorResponse)[];
 }
 
+interface UserResponse {
+    user: { username: string; email: string; lang: string; premiumUntil: number };
+}
+
+interface PinResponse {
+    pin: string;
+    check: string;
+    user_url: string;
+}
+
+interface PinCheckResponse {
+    activated: boolean;
+    apikey?: string;
+}
+
 export default class AllDebridClient extends BaseClient {
     private readonly sessionId: number;
     private counter: number = 0;
@@ -97,6 +112,7 @@ export default class AllDebridClient extends BaseClient {
     // Unlocked links are ephemeral (not saved to API unless explicitly saved)
     readonly refreshInterval = false as const;
     readonly supportsEphemeralLinks = true;
+    readonly proxiesFileReads = true;
 
     constructor(account: Account) {
         super({ account });
@@ -121,17 +137,12 @@ export default class AllDebridClient extends BaseClient {
                 throw new DebridAuthError("Invalid or expired API key", AccountType.ALLDEBRID);
             }
             if (response.status === 429) {
-                const retryAfter = response.headers.get("Retry-After");
-                throw new DebridRateLimitError(
-                    "Rate limit exceeded",
-                    AccountType.ALLDEBRID,
-                    retryAfter ? parseInt(retryAfter, 10) : undefined
-                );
+                throw DebridRateLimitError.fromResponse(response, AccountType.ALLDEBRID);
             }
             throw new DebridError(`API request failed for ${path}: ${response.statusText}`, AccountType.ALLDEBRID);
         }
 
-        return AllDebridClient.readData(response);
+        return AllDebridClient.readData<T>(response);
     }
 
     static async getUser(apiKey: string): Promise<FullAccount> {
@@ -141,7 +152,7 @@ export default class AllDebridClient extends BaseClient {
             headers: { Authorization: `Bearer ${apiKey}` },
         });
 
-        const { user } = await AllDebridClient.readData(response);
+        const { user } = await AllDebridClient.readData<UserResponse>(response);
 
         return {
             id: `${AccountType.ALLDEBRID}:${user.username}`,
@@ -161,7 +172,7 @@ export default class AllDebridClient extends BaseClient {
     }> {
         const url = `https://api.alldebrid.com/v4.1/pin/get?agent=${USER_AGENT}`;
         const response = await fetch(url);
-        const { pin, check, user_url } = await AllDebridClient.readData(response);
+        const { pin, check, user_url } = await AllDebridClient.readData<PinResponse>(response);
 
         return { pin, check, redirect_url: user_url };
     }
@@ -187,7 +198,7 @@ export default class AllDebridClient extends BaseClient {
                 signal,
             });
 
-            const { activated, apikey } = await AllDebridClient.readData(response);
+            const { activated, apikey } = await AllDebridClient.readData<PinCheckResponse>(response);
 
             if (activated) {
                 return {
@@ -510,7 +521,7 @@ export default class AllDebridClient extends BaseClient {
 
         return {
             id: torrent.id.toString(),
-            name: torrent.filename!,
+            name: torrent.filename ?? "",
             size: torrent.size || 0,
             status,
             progress,
@@ -633,8 +644,7 @@ export default class AllDebridClient extends BaseClient {
         return statusMap[statusCode] || "unknown";
     }
 
-    // biome-ignore lint/suspicious/noExplicitAny: each endpoint has its own payload
-    private static async readData(response: Response): Promise<any> {
+    private static async readData<T>(response: Response): Promise<T> {
         // Its own errors are JSON; an outage page is not
         const data = await response.json().catch((error) => {
             if (!(error instanceof SyntaxError)) throw error;

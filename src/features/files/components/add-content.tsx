@@ -10,13 +10,12 @@ import { InputGroupButton } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { invalidateTorrentQueries } from "@/features/files/hooks/use-file-actions";
+import { TORRENT_ACCEPT } from "@/features/files/utils/file";
 import type { OperationResult } from "@/lib/debrid/types";
-import { getTextFromClipboard } from "@/lib/utils";
+import { getTextFromClipboard, plural } from "@/lib/utils";
 import { toastFailures } from "@/lib/utils/error-handling";
 
 type AddResult = Record<string, OperationResult>;
-
-const TORRENT_ACCEPT = { "application/x-bittorrent": [".torrent"] };
 
 /** The add box, inside a page that takes dropped .torrent files and pasted links anywhere */
 export function AddContent({ header, children }: { header: ReactNode; children: ReactNode }) {
@@ -39,7 +38,7 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
         const action = itemType === "link" ? "add" : "upload";
 
         if (successCount > 0) {
-            toast.success(`Successfully ${action}ed ${successCount} ${itemType}${successCount === 1 ? "" : "s"}`, {
+            toast.success(`Successfully ${action}ed ${plural(successCount, itemType)}`, {
                 id: toastId,
             });
         }
@@ -60,7 +59,7 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
     const uploadFiles = async (files: File[]) => {
         if (!files.length) return;
         setIsUploadingFiles(true);
-        const toastId = toast.loading(`Uploading ${files.length} file${files.length === 1 ? "" : "s"}`);
+        const toastId = toast.loading(`Uploading ${plural(files.length, "file")}`);
         try {
             const results = await client.uploadTorrentFiles(files);
             handleOperationResults(results, "file", toastId);
@@ -82,7 +81,7 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
         }
 
         setIsAddingLinks(true);
-        const toastId = toast.loading(`Adding ${uris.length} link${uris.length === 1 ? "" : "s"}`);
+        const toastId = toast.loading(`Adding ${plural(uris.length, "link")}`);
         try {
             const results = await client.addTorrent(uris);
             const { successCount, failed } = handleOperationResults(results, "link", toastId);

@@ -8,12 +8,12 @@ import {
 
 export interface AddonClientConfig {
     url: string;
-    timeout?: number;
 }
+
+const TIMEOUT_MS = 3 * 60 * 1000;
 
 export class AddonClient {
     private readonly baseUrl: string;
-    private readonly timeout: number;
 
     constructor(config: AddonClientConfig) {
         let url = config.url?.trim();
@@ -33,7 +33,6 @@ export class AddonClient {
         }
 
         this.baseUrl = url;
-        this.timeout = config.timeout || 1000 * 60 * 3; // 3 minutes
     }
 
     /**
@@ -53,7 +52,7 @@ export class AddonClient {
         try {
             const response = await fetch(url, {
                 headers: this.getHeaders(),
-                signal: AbortSignal.timeout(this.timeout),
+                signal: AbortSignal.timeout(TIMEOUT_MS),
             });
 
             if (!response.ok) {
@@ -74,7 +73,7 @@ export class AddonClient {
 
             if (error instanceof Error) {
                 if (error.name === "TimeoutError") {
-                    throw new AddonError(`Request timeout after ${this.timeout}ms`);
+                    throw new AddonError(`Request timeout after ${TIMEOUT_MS}ms`);
                 }
                 throw new AddonError(`Network error: ${error.message}`);
             }
@@ -98,60 +97,10 @@ export class AddonClient {
     }
 
     /**
-     * Fetch streams for a movie
-     */
-    async fetchMovieStreams(imdbId: string): Promise<AddonStreamResponse> {
-        if (!imdbId?.trim()) {
-            throw new AddonError("IMDB ID is required");
-        }
-
-        const url = `${this.baseUrl}/stream/movie/${imdbId}.json`;
-        const response = await this.makeRequest<AddonStreamResponse>(url);
-
-        if (!response.streams || !Array.isArray(response.streams)) {
-            throw new AddonError("Invalid response structure: missing streams array");
-        }
-
-        return response;
-    }
-
-    /**
-     * Fetch streams for a TV show episode
-     */
-    async fetchTvStreams(imdbId: string, params: TvSearchParams): Promise<AddonStreamResponse> {
-        if (!imdbId?.trim()) {
-            throw new AddonError("IMDB ID is required");
-        }
-
-        if (params.season < 1 || params.episode < 1) {
-            throw new AddonError("Season and episode must be positive numbers");
-        }
-
-        const url = `${this.baseUrl}/stream/series/${imdbId}:${params.season}:${params.episode}.json`;
-        const response = await this.makeRequest<AddonStreamResponse>(url);
-
-        if (!response.streams || !Array.isArray(response.streams)) {
-            throw new AddonError("Invalid response structure: missing streams array");
-        }
-
-        return response;
-    }
-
-    /**
      * Fetch catalog content
      */
-    async fetchCatalog(type: string, catalogId: string, extra?: Record<string, string>): Promise<CatalogResponse> {
-        let url = `${this.baseUrl}/catalog/${type}/${catalogId}`;
-
-        if (extra && Object.keys(extra).length > 0) {
-            const extraStr = Object.entries(extra)
-                .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
-                .join("&");
-            url += `/${extraStr}`;
-        }
-
-        url += ".json";
-        const response = await this.makeRequest<CatalogResponse>(url);
+    async fetchCatalog(type: string, catalogId: string): Promise<CatalogResponse> {
+        const response = await this.makeRequest<CatalogResponse>(`${this.baseUrl}/catalog/${type}/${catalogId}.json`);
 
         if (!response.metas || !Array.isArray(response.metas)) {
             return { metas: [] };
@@ -161,53 +110,34 @@ export class AddonClient {
     }
 
     /**
-     * Universal fetch method
+     * Fetch streams for a movie or an episode
      */
     async fetchStreams(
         imdbId: string,
         mediaType: "movie" | "show",
         tvParams?: TvSearchParams
     ): Promise<AddonStreamResponse> {
-        if (mediaType === "movie") {
-            return this.fetchMovieStreams(imdbId);
+        if (!imdbId?.trim()) {
+            throw new AddonError("IMDB ID is required");
         }
 
-        if (!tvParams) {
-            throw new AddonError("TV show requires season and episode parameters");
-        }
-
-        return this.fetchTvStreams(imdbId, tvParams);
-    }
-
-    /**
-     * Fetch URL with redirect handling (for URL-only streams)
-     */
-    async fetchUrlWithRedirect(url: string): Promise<string> {
-        try {
-            const response = await fetch(url, {
-                method: "GET",
-                redirect: "follow",
-                signal: AbortSignal.timeout(this.timeout),
-            });
-
-            // Return final URL after redirects
-            return response.url;
-        } catch (error) {
-            if (error instanceof Error) {
-                if (error.name === "TimeoutError") {
-                    throw new AddonError(`Request timeout after ${this.timeout}ms`);
-                }
-                throw new AddonError(`Failed to fetch URL: ${error.message}`);
+        let path = `movie/${imdbId}`;
+        if (mediaType === "show") {
+            if (!tvParams) {
+                throw new AddonError("TV show requires season and episode parameters");
             }
-
-            throw new AddonError("Unknown error occurred while fetching URL");
+            if (tvParams.season < 1 || tvParams.episode < 1) {
+                throw new AddonError("Season and episode must be positive numbers");
+            }
+            path = `series/${imdbId}:${tvParams.season}:${tvParams.episode}`;
         }
-    }
 
-    /**
-     * Get base URL
-     */
-    getBaseUrl(): string {
-        return this.baseUrl;
+        const response = await this.makeRequest<AddonStreamResponse>(`${this.baseUrl}/stream/${path}.json`);
+
+        if (!Array.isArray(response.streams)) {
+            throw new AddonError("Invalid response structure: missing streams array");
+        }
+
+        return response;
     }
 }

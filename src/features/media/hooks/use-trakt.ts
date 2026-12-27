@@ -1,10 +1,9 @@
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getTraktList, type TraktListId } from "@/features/media/utils/lists";
-import { isTraktRefusal, TraktError, type TraktIdType, traktClient } from "@/lib/trakt";
+import { isTraktRefusal, TraktError, traktClient } from "@/lib/trakt";
 
 // Cache duration constants
 const CACHE_DURATION = {
-    SHORT: 5 * 60 * 1000, // 5 minutes
     STANDARD: 6 * 60 * 60 * 1000, // 6 hours
     LONG: 24 * 60 * 60 * 1000, // 24 hours
 } as const;
@@ -13,8 +12,7 @@ const CACHE_DURATION = {
 const retry = (failureCount: number, error: Error) => failureCount < 3 && !isTraktRefusal(error);
 
 // Generic Trakt query hook factory
-// biome-ignore lint/suspicious/noExplicitAny: rest tuple type erases call-site inference; replace when a typed alternative emerges
-function createTraktHook<T extends any[], R>(
+function createTraktHook<T extends unknown[], R>(
     keyParts: string[],
     fn: (...args: T) => Promise<R>,
     cacheDuration: number
@@ -71,30 +69,30 @@ export function useTraktListPages(list: TraktListId) {
     });
 }
 
-// Details hooks
-export const useTraktMovieDetails = createTraktHook(
-    ["movie"],
-    (slug: string) => traktClient.getMovie(slug),
-    CACHE_DURATION.LONG
-);
+export const showSeasonsQuery = (slug: string) => ({
+    queryKey: ["trakt", "show", "seasons", slug],
+    queryFn: () => traktClient.getShowSeasons(slug),
+    staleTime: CACHE_DURATION.LONG,
+    retry,
+});
 
-export const useTraktShowDetails = createTraktHook(
-    ["show"],
-    (slug: string) => traktClient.getShow(slug),
-    CACHE_DURATION.LONG
-);
+export const seasonEpisodesQuery = (slug: string, season: number) => ({
+    queryKey: ["trakt", "season", "episodes", slug, season],
+    queryFn: () => traktClient.getShowEpisodes(slug, season),
+    staleTime: CACHE_DURATION.LONG,
+    retry,
+});
 
-export const useTraktShowSeasons = createTraktHook(
-    ["show", "seasons"],
-    (slug: string) => traktClient.getShowSeasons(slug),
-    CACHE_DURATION.LONG
-);
+export const mediaQuery = (id: string, type?: "movie" | "show") => ({
+    queryKey: ["trakt", "media", id, type],
+    queryFn: () => (type === "movie" ? traktClient.getMovie(id) : traktClient.getShow(id)),
+    staleTime: CACHE_DURATION.LONG,
+    retry,
+});
 
-export const useTraktSeasonEpisodes = createTraktHook(
-    ["season", "episodes"],
-    (slug: string, season: number) => traktClient.getShowEpisodes(slug, season),
-    CACHE_DURATION.LONG
-);
+export const useTraktShowSeasons = (slug: string) => useQuery(showSeasonsQuery(slug));
+
+export const useTraktSeasonEpisodes = (slug: string, season: number) => useQuery(seasonEpisodesQuery(slug, season));
 
 // Combined hooks
 export function useTraktTrendingMixed(limit = 20) {
@@ -106,35 +104,24 @@ export function useTraktTrendingMixed(limit = 20) {
 }
 
 // Fetch media by id. When `type` is known (slug routes) it hits the type-specific
-// endpoint directly; when omitted (external-id routes) a single id-lookup resolves
-// both the type and the media. `idType` selects the external id namespace.
-export function useTraktMedia({
-    id,
-    type,
-    idType = "imdb",
-}: {
-    id: string;
-    type?: "movie" | "show";
-    idType?: TraktIdType;
-}) {
+// endpoint directly; when omitted (IMDb id routes) a single id-lookup resolves
+// both the type and the media.
+export function useTraktMedia({ id, type }: { id: string; type?: "movie" | "show" }) {
     const direct = useQuery({
-        queryKey: ["trakt", "media", id, type],
-        queryFn: () => (type === "movie" ? traktClient.getMovie(id) : traktClient.getShow(id)),
-        staleTime: CACHE_DURATION.LONG,
-        retry,
+        ...mediaQuery(id, type),
         enabled: !!id && !!type,
     });
 
     const lookup = useQuery({
-        queryKey: ["trakt", "lookup", idType, id],
-        queryFn: () => traktClient.idLookup(idType, id),
+        queryKey: ["trakt", "lookup", "imdb", id],
+        queryFn: () => traktClient.idLookup("imdb", id),
         staleTime: CACHE_DURATION.LONG,
         retry,
         enabled: !!id && !type,
     });
 
     if (type) {
-        return { media: direct.data, type, isLoading: direct.isLoading, error: direct.error, refetch: direct.refetch };
+        return { media: direct.data, type, error: direct.error, refetch: direct.refetch };
     }
 
     const result = lookup.data?.[0];
@@ -144,13 +131,10 @@ export function useTraktMedia({
     return {
         media,
         type: resolvedType,
-        isLoading: lookup.isLoading,
         error: lookup.error ?? (notFound ? new TraktError("Title not found", 404) : null),
         refetch: lookup.refetch,
     };
 }
-
-export const useTraktShowEpisodes = useTraktSeasonEpisodes;
 
 export function useTraktPeople(id: string, type: "movies" | "shows" = "movies") {
     return useQuery({

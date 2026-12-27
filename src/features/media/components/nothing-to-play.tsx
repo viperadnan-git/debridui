@@ -1,3 +1,5 @@
+import { SkeletonRepeat } from "@/components/skeletons";
+
 /** An empty cinema with one seat lit. The light is centred on the third seat from the right */
 export function NothingToPlay({ title = "Nothing to play yet", description }: { title?: string; description: string }) {
     return (
@@ -12,13 +14,9 @@ export function NothingToPlay({ title = "Nothing to play yet", description }: { 
             </div>
             {/* From the right, so the lit seat stays put at every width */}
             <div aria-hidden className="flex h-6 flex-row-reverse gap-1.5">
-                {Array.from({ length: 40 }, (_, index) => (
-                    <span
-                        // biome-ignore lint/suspicious/noArrayIndexKey: seats never move
-                        key={index}
-                        className="w-7 shrink-0 rounded-t-lg bg-foreground/8 nth-3:bg-brand"
-                    />
-                ))}
+                <SkeletonRepeat count={40}>
+                    <span className="w-7 shrink-0 rounded-t-lg bg-foreground/8 nth-3:bg-brand" />
+                </SkeletonRepeat>
             </div>
         </div>
     );

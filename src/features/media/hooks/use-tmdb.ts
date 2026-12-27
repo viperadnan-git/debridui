@@ -2,14 +2,9 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { createTMDBClient, type TMDBEpisodeGroupDetails, type TMDBEpisodeGroupsResponse } from "@/lib/tmdb";
 import { useSettingsStore } from "@/stores/settings";
 
-const CACHE_DURATION = {
-    SHORT: 5 * 60 * 1000, // 5 minutes
-    STANDARD: 6 * 60 * 60 * 1000, // 6 hours
-    LONG: 24 * 60 * 60 * 1000, // 24 hours
-} as const;
+const CACHE_DURATION = 24 * 60 * 60 * 1000;
 
-// biome-ignore lint/suspicious/noExplicitAny: rest tuple type erases call-site inference; replace when a typed alternative emerges
-function createTMDBHook<T extends any[], R>(
+function createTMDBHook<T extends unknown[], R>(
     keyParts: string[],
     fn: (client: NonNullable<ReturnType<typeof createTMDBClient>>, ...args: T) => Promise<R>,
     cacheDuration: number,
@@ -36,13 +31,13 @@ function createTMDBHook<T extends any[], R>(
 export const useTMDBSeriesEpisodeGroups = createTMDBHook<[number], TMDBEpisodeGroupsResponse>(
     ["series", "episode-groups"],
     (client, seriesId) => client.getTVSeriesEpisodeGroups(seriesId),
-    CACHE_DURATION.LONG,
+    CACHE_DURATION,
     (seriesId) => !!seriesId
 );
 
 export const useTMDBEpisodeGroupDetails = createTMDBHook<[string], TMDBEpisodeGroupDetails>(
     ["episode-group", "details"],
     (client, groupId) => client.getEpisodeGroupDetails(groupId),
-    CACHE_DURATION.LONG,
+    CACHE_DURATION,
     (groupId) => !!groupId
 );

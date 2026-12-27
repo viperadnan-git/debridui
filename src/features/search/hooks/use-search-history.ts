@@ -8,15 +8,15 @@ import {
     removeFromSearchHistory,
 } from "@/features/search/actions/search-history";
 import type { SearchHistory } from "@/lib/db/schema";
-import type { clearSearchHistorySchema, recordSearchPickSchema, removeSearchPickSchema } from "@/lib/schemas";
+import type { recordSearchPickSchema, removeSearchPickSchema } from "@/lib/schemas";
 
 const SEARCH_HISTORY_KEY = ["search-history"];
 
 /** Fetch the user's search history (newest first). */
-export function useSearchHistory(provider?: string) {
+export function useSearchHistory() {
     return useQuery({
-        queryKey: provider ? [...SEARCH_HISTORY_KEY, provider] : SEARCH_HISTORY_KEY,
-        queryFn: () => getSearchHistory(provider),
+        queryKey: SEARCH_HISTORY_KEY,
+        queryFn: () => getSearchHistory(),
         staleTime: 1000 * 60, // 1 minute
         refetchOnWindowFocus: true,
     });
@@ -65,12 +65,12 @@ export function useRemoveFromSearchHistory() {
     });
 }
 
-/** Clear all search history (optionally scoped to one provider). */
+/** Clear all search history. */
 export function useClearSearchHistory() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (input?: z.infer<typeof clearSearchHistorySchema>) => clearSearchHistory(input),
+        mutationFn: () => clearSearchHistory(),
         onMutate: async () => {
             await queryClient.cancelQueries({ queryKey: SEARCH_HISTORY_KEY });
             const previousHistory = queryClient.getQueryData(SEARCH_HISTORY_KEY);

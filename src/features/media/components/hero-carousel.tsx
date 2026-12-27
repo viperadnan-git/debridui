@@ -11,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTraktTrendingMixed } from "@/features/media/hooks/use-trakt";
 import { mediaKey } from "@/features/media/utils/media-key";
+import { getTitleHref } from "@/features/media/utils/title-href";
 import { getBackdropUrl, getPosterUrl, resolveImageUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktMediaItem } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
@@ -85,8 +86,7 @@ function HeroFacts({ media, type }: HeroMediaProps) {
 }
 
 function HeroActions({ media, type }: HeroMediaProps) {
-    const slug = media.ids?.slug || media.ids?.imdb;
-    const href = slug ? `/${type}s/${slug}` : "#";
+    const href = getTitleHref({ [type]: media });
 
     return (
         <div className="flex gap-3">

@@ -8,6 +8,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { Spinner } from "@/components/ui/spinner";
 import { useAddAddon, useUserAddons } from "@/features/addons/hooks/use-addons";
 import { AddonClient } from "@/lib/addons/client";
+import { getTextFromClipboard } from "@/lib/utils";
 
 export function AddAddonSection() {
     const { data: addons } = useUserAddons();
@@ -41,11 +42,8 @@ export function AddAddonSection() {
     };
 
     const paste = async () => {
-        try {
-            setUrl((await navigator.clipboard.readText()).trim());
-        } catch {
-            toast.error("Could not read the clipboard");
-        }
+        const text = await getTextFromClipboard();
+        if (text) setUrl(text.trim());
     };
 
     return (

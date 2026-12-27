@@ -1,6 +1,7 @@
 import { UserIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { getPersonHref } from "@/features/media/utils/people";
 import { resolveImageUrl } from "@/lib/media/images";
 import type { TraktPerson } from "@/lib/trakt";
 
@@ -10,7 +11,7 @@ export function PersonCard({ person, caption }: { person: TraktPerson; caption?:
 
     return (
         <Link
-            href={`/people/${person.ids.slug || person.ids.trakt}`}
+            href={getPersonHref(person)}
             className="group block space-y-2 rounded-lg transition-transform outline-none active:scale-[0.97] focus-ring">
             <AspectRatio ratio={4 / 5} className="flex items-center justify-center overflow-hidden rounded-lg bg-card">
                 {headshot ? (

@@ -1,12 +1,12 @@
 // TMDB Episode Group Types
-export interface TMDBEpisodeGroupNetwork {
+interface TMDBEpisodeGroupNetwork {
     id: number;
     logo_path: string | null;
     name: string;
     origin_country: string;
 }
 
-export interface TMDBEpisodeGroupResult {
+interface TMDBEpisodeGroupResult {
     description: string;
     episode_count: number;
     group_count: number;
@@ -37,7 +37,7 @@ export interface TMDBEpisodeGroupEpisode {
     order: number;
 }
 
-export interface TMDBEpisodeGroupGroup {
+interface TMDBEpisodeGroupGroup {
     id: string;
     name: string;
     order: number;
@@ -64,7 +64,7 @@ export interface TMDBClientConfig {
 }
 
 // Error class
-export class TMDBError extends Error {
+class TMDBError extends Error {
     constructor(
         message: string,
         public status?: number,

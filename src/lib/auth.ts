@@ -10,8 +10,8 @@ import { db } from "@/lib/db/drizzle";
 import { mailer } from "@/lib/mailer";
 
 // Destructured so the build doesn't inline them: in Docker it only knows placeholders, and would settle these checks on those
-const { NEXT_PUBLIC_GOOGLE_CLIENT_ID, NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP, NEXT_PUBLIC_APP_URL } = process.env;
-const isGoogleOAuthEnabled = !!(NEXT_PUBLIC_GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+const { NEXT_PUBLIC_GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP, NEXT_PUBLIC_APP_URL } =
+    process.env;
 const isEmailSignupDisabled = NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP === "true";
 const appURL = NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
@@ -65,14 +65,15 @@ export const auth = betterAuth({
         sendOnSignIn: true,
         autoSignInAfterVerification: true,
     },
-    socialProviders: isGoogleOAuthEnabled
-        ? {
-              google: {
-                  clientId: NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
-                  clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-              },
-          }
-        : undefined,
+    socialProviders:
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
+            ? {
+                  google: {
+                      clientId: NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+                      clientSecret: GOOGLE_CLIENT_SECRET,
+                  },
+              }
+            : undefined,
     session: {
         expiresIn: 60 * 60 * 24 * 365, // 1 year in seconds
         updateAge: 60 * 60 * 24 * 7, // Update session every 7 days

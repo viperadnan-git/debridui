@@ -25,6 +25,8 @@ export const formatSize = (bytes: number | undefined) => {
     return `${parseFloat((bytes / 1024 ** i).toFixed(2))} ${sizes[i]}`;
 };
 
+export const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
 /** Up to two initials from a display name, for avatar fallbacks. */
 export const getInitials = (name: string) =>
     name
@@ -167,34 +169,12 @@ export const getTextFromClipboard = async (): Promise<string | null> => {
     }
 };
 
-export async function chunkedPromise<T>({
-    promises,
-    chunkSize,
-    delay,
-}: {
-    promises: (() => Promise<T>)[];
-    chunkSize: number;
-    delay: number;
-}): Promise<T[]> {
+/** Runs at most `chunkSize` at a time */
+export async function chunkedPromise<T>(promises: (() => Promise<T>)[], chunkSize: number): Promise<T[]> {
     const results: T[] = [];
-
     for (let i = 0; i < promises.length; i += chunkSize) {
-        const chunk = promises.slice(i, i + chunkSize);
-
-        const startTime = Date.now();
-
-        const chunkResults = await Promise.all(chunk.map((promiseFn) => promiseFn()));
-
-        results.push(...chunkResults);
-
-        const elapsedTime = Date.now() - startTime;
-        const remainingDelay = Math.max(0, delay - elapsedTime);
-
-        if (i + chunkSize < promises.length && remainingDelay > 0) {
-            await new Promise((resolve) => setTimeout(resolve, remainingDelay));
-        }
+        results.push(...(await Promise.all(promises.slice(i, i + chunkSize).map((run) => run()))));
     }
-
     return results;
 }
 

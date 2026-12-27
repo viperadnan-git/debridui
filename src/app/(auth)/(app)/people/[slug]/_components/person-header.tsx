@@ -11,7 +11,8 @@ import { PersonLinks } from "./person-links";
 // Upright phones have the photo across the screen, above the name. Everything wider has it whole on the
 // right: faces fill these photos and backgrounds go from white to black, so a fade there hides the person
 const HEADER_CONTENT =
-    "relative mx-auto flex max-w-328 flex-row-reverse justify-between gap-8 px-4 pt-24 pb-8 lg:gap-16 lg:px-10 max-md:portrait:pt-[108vw]";
+    "relative mx-auto flex max-w-328 flex-row-reverse justify-between gap-8 px-4 pb-8 lg:gap-16 lg:px-10";
+const WITH_PHOTO = "pt-24 max-md:portrait:pt-[108vw]";
 // On phones a height in whole pixels, or the faded edge shows as a thin line
 const PORTRAIT =
     "aspect-2/3 w-44 shrink-0 self-start rounded-2xl md:w-60 lg:w-80 max-md:portrait:absolute max-md:portrait:inset-x-0 max-md:portrait:top-0 max-md:portrait:aspect-auto max-md:portrait:h-[round(down,140vw,1px)] max-md:portrait:w-full max-md:portrait:rounded-none max-md:portrait:mask-b-from-60% max-md:portrait:mask-b-to-90%";
@@ -38,9 +39,9 @@ export function PersonHeader({ person }: { person: TraktPersonFull }) {
             <div
                 className={cn(
                     HEADER_CONTENT,
-                    // Nothing to leave room for
-                    !headshot &&
-                        "pt-[calc(var(--page-top)+var(--header-h)+3rem)]! md:pt-[calc(var(--page-top)+var(--header-h)+1rem)]!"
+                    headshot
+                        ? WITH_PHOTO
+                        : "pt-[calc(var(--page-top)+var(--header-h)+3rem)] md:pt-[calc(var(--page-top)+var(--header-h)+1rem)]"
                 )}>
                 {headshot && (
                     <img
@@ -81,7 +82,7 @@ export function PersonHeader({ person }: { person: TraktPersonFull }) {
 export function PersonHeaderSkeleton() {
     return (
         <div className={HERO_FRAME}>
-            <div className={HEADER_CONTENT}>
+            <div className={cn(HEADER_CONTENT, WITH_PHOTO)}>
                 <Skeleton className={PORTRAIT} />
                 <div className={TEXT_COLUMN}>
                     <Skeleton className="h-12 w-72 max-w-full sm:h-15 sm:w-96 lg:h-18" />

@@ -1,12 +1,12 @@
 "use client";
 
-import { WarningCircleIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
+import { RetryAlert } from "@/components/retry-alert";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
 import { SkeletonRepeat } from "@/components/skeletons";
-import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +15,7 @@ import { MediaRow } from "@/features/media/components/media-row";
 import { MediaTileSkeleton } from "@/features/media/components/media-tile";
 import { useTraktMostSearched } from "@/features/media/hooks/use-trakt";
 import { mediaKey } from "@/features/media/utils/media-key";
+import { getTitleHref } from "@/features/media/utils/title-href";
 import { ClearHistoryButton } from "@/features/search/components/clear-history-button";
 import {
     useRecordSearchPick,
@@ -93,15 +94,7 @@ export function MostSearched() {
     return (
         <SearchSection title="Most searched right now">
             {isError ? (
-                <Alert>
-                    <WarningCircleIcon weight="fill" />
-                    <AlertTitle>Trakt did not answer</AlertTitle>
-                    <AlertAction>
-                        <Button variant="secondary" size="sm" onClick={() => refetch()}>
-                            Try again
-                        </Button>
-                    </AlertAction>
-                </Alert>
+                <RetryAlert title="Trakt did not answer" onRetry={refetch} />
             ) : (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                     {items ? (
@@ -130,7 +123,7 @@ function BackdropTile({ item, isLarge }: { item: TraktMediaItem; isLarge: boolea
 
     return (
         <Link
-            href={`/${item.movie ? "movie" : "show"}s/${media.ids.slug}`}
+            href={getTitleHref(item)}
             className={cn(
                 "group dark relative block overflow-hidden bg-muted/30 text-foreground transition-transform duration-300 ease-out outline-none active:scale-[0.98] focus-ring",
                 BACKDROP_TILE

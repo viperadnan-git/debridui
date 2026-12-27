@@ -19,18 +19,6 @@
             "preset": "recommended",
             "performance": {
                 "noImgElement": "off"
-            },
-            "security": {
-                "noDangerouslySetInnerHtml": "off"
-            },
-            "style": {
-                "noNonNullAssertion": "off"
-            },
-            "suspicious": {
-                "noShadowRestrictedNames": "off"
-            },
-            "a11y": {
-                "useKeyWithClickEvents": "off"
             }
         }
     },
@@ -42,7 +30,8 @@
                     "a11y": {
                         "useSemanticElements": "off",
                         "useFocusableInteractive": "off",
-                        "noLabelWithoutControl": "off"
+                        "noLabelWithoutControl": "off",
+                        "useKeyWithClickEvents": "off"
                     }
                 }
             }

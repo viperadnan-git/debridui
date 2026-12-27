@@ -3,7 +3,6 @@
 import { SignOutIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -14,9 +13,9 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { UserAvatar } from "@/components/user-avatar";
 import { useLogout } from "@/hooks/use-logout";
 import { authClient } from "@/lib/auth-client";
-import { getInitials } from "@/lib/utils";
 
 /**
  * Logs out of onboarding, which has no sidebar.
@@ -28,7 +27,7 @@ export function UserMenu() {
 
     if (!session?.user) return null;
 
-    const { name, email, image } = session.user;
+    const { name, email } = session.user;
     const label = name || email || "User";
 
     return (
@@ -41,10 +40,7 @@ export function UserMenu() {
                             size="icon-lg"
                             aria-label="Account"
                             className="relative rounded-full after:absolute after:-inset-0.5">
-                            <Avatar className="size-7 rounded-full border border-hairline">
-                                <AvatarImage src={image || ""} alt={label} />
-                                <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>
-                            </Avatar>
+                            <UserAvatar user={session.user} className="size-7 rounded-full border border-hairline" />
                         </Button>
                     }
                 />
@@ -52,10 +48,7 @@ export function UserMenu() {
                     <DropdownMenuGroup>
                         <DropdownMenuLabel className="p-0">
                             <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                                <Avatar className="size-8 rounded-md border border-hairline">
-                                    <AvatarImage src={image || ""} alt={label} />
-                                    <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>
-                                </Avatar>
+                                <UserAvatar user={session.user} className="size-8 rounded-md border border-hairline" />
                                 <div className="grid flex-1 leading-tight">
                                     <span className="truncate">{label}</span>
                                     {email && <span className="truncate text-xs text-muted-foreground">{email}</span>}
@@ -77,7 +70,6 @@ export function UserMenu() {
                 title="Log out"
                 description="Are you sure you want to log out? You will need to sign in again to access your account."
                 confirmText="Log out"
-                cancelText="Cancel"
                 onConfirm={logout}
                 variant="destructive"
             />

@@ -159,6 +159,7 @@ export const FileListItem = memo(function FileListItem({
 
     return (
         <>
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: the expand button below is the keyboard target */}
             {/* biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button below is the keyboard target, and its clicks land here */}
             <div
                 data-file-id={file.id}
@@ -182,7 +183,7 @@ export const FileListItem = memo(function FileListItem({
                     else if (canExpand) onToggleExpand();
                 }}
                 {...touchSelect}>
-                {showProgress && file.progress! < 100 && (
+                {showProgress && (file.progress ?? 0) < 100 && (
                     <div
                         aria-hidden
                         className={cn(

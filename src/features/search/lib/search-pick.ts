@@ -6,11 +6,6 @@ import type { Media, TraktSearchResult } from "@/lib/trakt";
 export const titleKey = ({ movie, show }: TraktSearchResult) =>
     movie ? `movie-${movie.ids?.trakt}` : `show-${show?.ids?.trakt}`;
 
-export function getTitleHref({ movie, show }: TraktSearchResult) {
-    const ids = (movie ?? show)?.ids;
-    return `/${movie ? "movie" : "show"}s/${ids?.slug || ids?.imdb}`;
-}
-
 /** Opens Files at one file */
 export const getFileHref = (id: string) => `/files?q=${encodeURIComponent(`id:${id}`)}`;
 
@@ -55,7 +50,7 @@ export function getHistoryHref({ metadata, providerId }: SearchHistory) {
     return `/${metadata.type}s/${metadata.slug ?? metadata.imdbId ?? providerId}`;
 }
 
-export function getHistoryPoster({ metadata }: SearchHistory) {
+function getHistoryPoster({ metadata }: SearchHistory) {
     // Older entries stored an outside placeholder image
     return metadata.posterUrl?.startsWith("https://placehold.co/") ? undefined : metadata.posterUrl;
 }

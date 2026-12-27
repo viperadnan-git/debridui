@@ -4,17 +4,15 @@ import { CaretLeftIcon } from "@phosphor-icons/react";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { isArtworkPage, TABS } from "./tabs";
 
-// The bottom tabs' own screens have nothing to go back to
-const TAB_ROOT = /^\/(dashboard|files|search|links|settings)$/;
 const SETTINGS_CHILD = /^\/(settings|help)\b/;
-const ARTWORK_ROUTE = /^\/(movies|shows|title|people)\//;
 
 /** Phones have no header: a back button floats over the page, and the status bar stays readable */
 export function MobileChrome() {
     const pathname = usePathname();
     const router = useRouter();
-    const overArtwork = ARTWORK_ROUTE.test(pathname);
+    const overArtwork = isArtworkPage(pathname);
 
     const goBack = () => {
         if (window.history.length > 1) router.back();
@@ -27,7 +25,8 @@ export function MobileChrome() {
                 aria-hidden
                 className="md:hidden pointer-events-none fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-linear-to-b from-black/80 to-black/40"
             />
-            {!TAB_ROOT.test(pathname) && (
+            {/* The bottom tabs' own screens have nothing to go back to */}
+            {!TABS.some(({ href }) => href === pathname) && (
                 // Off artwork it takes no height (its 40px and the 16px gap), so it shares the title's row
                 <Button
                     variant="ghost"

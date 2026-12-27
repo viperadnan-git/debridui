@@ -2,7 +2,7 @@
 
 import { Suspense } from "react";
 import { useTraktMedia, useTraktRelated } from "@/features/media/hooks/use-trakt";
-import type { TraktIdType, TraktMedia } from "@/lib/trakt";
+import type { TraktMedia } from "@/lib/trakt";
 import { LoadError } from "./load-error";
 import { MediaAbout } from "./media-about";
 import { MediaFooter } from "./media-footer";
@@ -16,12 +16,11 @@ import { Sources, SourcesSkeleton } from "./sources";
 interface MediaDetailViewProps {
     id: string;
     type?: "movie" | "show";
-    idType?: TraktIdType;
 }
 
 // Shared detail page body for all media routes (/movies, /shows, /title).
-export function MediaDetailView({ id, type, idType }: MediaDetailViewProps) {
-    const { media, type: resolvedType, error, refetch } = useTraktMedia({ id, type, idType });
+export function MediaDetailView({ id, type }: MediaDetailViewProps) {
+    const { media, type: resolvedType, error, refetch } = useTraktMedia({ id, type });
 
     if (error && !media) return <LoadError subject="title" error={error} onRetry={refetch} />;
 

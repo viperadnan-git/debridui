@@ -218,59 +218,6 @@ export type TraktIdType = "trakt" | "imdb" | "tmdb" | "tvdb";
 const isMovieOrShow = (result: TraktSearchResult) =>
     (result.type === "movie" && !!result.movie) || (result.type === "show" && !!result.show);
 
-export interface TraktUserProfile {
-    username: string;
-    private: boolean;
-    name: string;
-    vip: boolean;
-    vip_ep: boolean;
-    ids: {
-        slug: string;
-        uuid: string;
-    };
-    joined_at: string;
-    location: string;
-    about: string;
-    gender: string;
-    age: number;
-    images: {
-        avatar: {
-            full: string;
-        };
-    };
-    vip_og: boolean;
-    vip_years: number;
-}
-
-export interface TraktUserAccount {
-    timezone: string;
-    date_format: string;
-    time_24hr: boolean;
-    cover_image: string;
-}
-
-export interface TraktUserSettings {
-    user: TraktUserProfile;
-    account: TraktUserAccount;
-    sharing_text: {
-        watching: string;
-        watched: string;
-        rated: string;
-    };
-    limits: {
-        list: {
-            count: number;
-            item_count: number;
-        };
-        watchlist: {
-            item_count: number;
-        };
-        favorites: {
-            item_count: number;
-        };
-    };
-}
-
 export interface TraktListIds {
     trakt: number;
     slug: string;
@@ -306,34 +253,11 @@ export interface TraktList {
     user: TraktListUser;
 }
 
-export interface TraktListContainer {
-    list: TraktList;
-}
-
-export interface TraktWatchlistItem {
-    rank: number;
-    id: number;
-    listed_at: string;
-    notes: string | null;
-    type: "movie" | "show";
-    movie?: TraktMedia;
-    show?: TraktMedia;
-}
-
-export interface TraktCollectionItem {
-    last_collected_at: string;
-    last_updated_at: string;
-    movie?: TraktMedia;
-    show?: TraktMedia;
-}
-
 export type MediaType = "movie" | "show";
-export type MediaTypeEndpoint = "movies" | "shows";
 
 // Configuration interface
 export interface TraktClientConfig {
     clientId: string;
-    accessToken?: string;
     baseUrl?: string;
     apiVersion?: string;
 }
@@ -369,58 +293,17 @@ export class TraktClient {
     private readonly baseUrl: string;
     private readonly clientId: string;
     private readonly apiVersion: string;
-    private accessToken?: string;
 
     constructor(config: TraktClientConfig) {
         this.baseUrl = config.baseUrl || "https://api.trakt.tv";
         this.clientId = config.clientId;
-        this.accessToken = config.accessToken;
         this.apiVersion = config.apiVersion || "2";
-    }
-
-    /**
-     * Set or update the access token for authenticated requests
-     */
-    public setAccessToken(token: string): void {
-        this.accessToken = token;
-    }
-
-    /**
-     * Get the current access token
-     */
-    public getAccessToken(): string | undefined {
-        return this.accessToken;
-    }
-
-    /**
-     * Create headers for API requests
-     */
-    private createHeaders(requiresAuth = false): HeadersInit {
-        const headers: HeadersInit = {
-            "Content-Type": "application/json",
-            "trakt-api-version": this.apiVersion,
-            "trakt-api-key": this.clientId,
-        };
-
-        if (requiresAuth) {
-            if (!this.accessToken) {
-                throw new TraktError("Access token is required for this operation");
-            }
-            headers.Authorization = `Bearer ${this.accessToken}`;
-        }
-
-        return headers;
     }
 
     /**
      * Make HTTP request to Trakt API
      */
-    private async makeRequest<T>(
-        endpoint: string,
-        options: RequestInit = {},
-        requiresAuth = false,
-        extended?: string
-    ): Promise<T> {
+    private async makeRequest<T>(endpoint: string, options: RequestInit = {}, extended?: string): Promise<T> {
         let url = `${this.baseUrl}${endpoint}`;
 
         // Add extended parameter if provided
@@ -434,7 +317,9 @@ export class TraktClient {
                 ...options,
                 cache: "no-store",
                 headers: {
-                    ...this.createHeaders(requiresAuth),
+                    "Content-Type": "application/json",
+                    "trakt-api-version": this.apiVersion,
+                    "trakt-api-key": this.clientId,
                     ...options.headers,
                 },
             });
@@ -478,7 +363,7 @@ export class TraktClient {
         const typeParam = types.join(",");
         const endpoint = `/search/${typeParam}?query=${encodeURIComponent(query)}`;
 
-        const results = await this.makeRequest<TraktSearchResult[]>(endpoint, {}, false, extended);
+        const results = await this.makeRequest<TraktSearchResult[]>(endpoint, {}, extended);
 
         return results.filter(isMovieOrShow).sort((a, b) => b.score - a.score);
     }
@@ -490,7 +375,6 @@ export class TraktClient {
         const results = await this.makeRequest<TraktPersonSearchResult[]>(
             `/search/person?query=${encodeURIComponent(query)}&limit=${limit}`,
             {},
-            false,
             "full,images"
         );
         return results.map(({ person }) => person);
@@ -503,7 +387,6 @@ export class TraktClient {
         return this.makeRequest<TraktMediaItem[]>(
             `/search/recent_by_id/global/movies,shows?limit=${limit}`,
             {},
-            false,
             "full,images"
         );
     }
@@ -526,12 +409,7 @@ export class TraktClient {
 
         // tmdb ids are namespaced per type — movie/550 and tv/550 are different titles
         const query = type ? `?type=${type}` : "";
-        const results = await this.makeRequest<TraktSearchResult[]>(
-            `/search/${idType}/${id}${query}`,
-            {},
-            false,
-            extended
-        );
+        const results = await this.makeRequest<TraktSearchResult[]>(`/search/${idType}/${id}${query}`, {}, extended);
         return results.filter(isMovieOrShow);
     }
 
@@ -540,14 +418,14 @@ export class TraktClient {
      * Get trending movies
      */
     public async getTrendingMovies(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/movies/trending?limit=${limit}&page=${page}`, {}, false, extended);
+        return this.makeRequest<TraktMediaItem[]>(`/movies/trending?limit=${limit}&page=${page}`, {}, extended);
     }
 
     /**
      * Get trending shows
      */
     public async getTrendingShows(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/shows/trending?limit=${limit}&page=${page}`, {}, false, extended);
+        return this.makeRequest<TraktMediaItem[]>(`/shows/trending?limit=${limit}&page=${page}`, {}, extended);
     }
 
     /**
@@ -572,7 +450,6 @@ export class TraktClient {
         const movies = await this.makeRequest<TraktMedia[]>(
             `/movies/popular?limit=${limit}&page=${page}`,
             {},
-            false,
             extended
         );
         return movies.map((movie) => ({ movie }));
@@ -582,12 +459,7 @@ export class TraktClient {
      * Get popular shows
      */
     public async getPopularShows(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
-        const shows = await this.makeRequest<TraktMedia[]>(
-            `/shows/popular?limit=${limit}&page=${page}`,
-            {},
-            false,
-            extended
-        );
+        const shows = await this.makeRequest<TraktMedia[]>(`/shows/popular?limit=${limit}&page=${page}`, {}, extended);
         return shows.map((show) => ({ show }));
     }
 
@@ -603,7 +475,6 @@ export class TraktClient {
         return this.makeRequest<TraktMediaItem[]>(
             `/movies/watched/${period}?limit=${limit}&page=${page}`,
             {},
-            false,
             extended
         );
     }
@@ -617,71 +488,56 @@ export class TraktClient {
         page = 1,
         extended = "full,images"
     ): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(
-            `/shows/watched/${period}?limit=${limit}&page=${page}`,
-            {},
-            false,
-            extended
-        );
+        return this.makeRequest<TraktMediaItem[]>(`/shows/watched/${period}?limit=${limit}&page=${page}`, {}, extended);
     }
 
     /**
      * Get anticipated movies
      */
     public async getAnticipatedMovies(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(
-            `/movies/anticipated?limit=${limit}&page=${page}`,
-            {},
-            false,
-            extended
-        );
+        return this.makeRequest<TraktMediaItem[]>(`/movies/anticipated?limit=${limit}&page=${page}`, {}, extended);
     }
 
     /**
      * Get anticipated shows
      */
     public async getAnticipatedShows(limit = 20, page = 1, extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(
-            `/shows/anticipated?limit=${limit}&page=${page}`,
-            {},
-            false,
-            extended
-        );
+        return this.makeRequest<TraktMediaItem[]>(`/shows/anticipated?limit=${limit}&page=${page}`, {}, extended);
     }
 
     /**
      * Get box office movies
      */
     public async getBoxOfficeMovies(extended = "full,images"): Promise<TraktMediaItem[]> {
-        return this.makeRequest<TraktMediaItem[]>(`/movies/boxoffice`, {}, false, extended);
+        return this.makeRequest<TraktMediaItem[]>(`/movies/boxoffice`, {}, extended);
     }
 
     /**
      * Get movie by ID
      */
     public async getMovie(id: string, extended = "full,images"): Promise<TraktMedia> {
-        return this.makeRequest<TraktMedia>(`/movies/${id}`, {}, false, extended);
+        return this.makeRequest<TraktMedia>(`/movies/${id}`, {}, extended);
     }
 
     /**
      * Get show by ID
      */
     public async getShow(id: string, extended = "full,images"): Promise<TraktMedia> {
-        return this.makeRequest<TraktMedia>(`/shows/${id}`, {}, false, extended);
+        return this.makeRequest<TraktMedia>(`/shows/${id}`, {}, extended);
     }
 
     /**
      * Get show seasons
      */
     public async getShowSeasons(id: string, extended = "full,images"): Promise<TraktSeason[]> {
-        return this.makeRequest<TraktSeason[]>(`/shows/${id}/seasons`, {}, false, extended);
+        return this.makeRequest<TraktSeason[]>(`/shows/${id}/seasons`, {}, extended);
     }
 
     /**
      * Get show episodes
      */
     public async getShowEpisodes(id: string, season: number, extended = "full,images"): Promise<TraktEpisode[]> {
-        return this.makeRequest<TraktEpisode[]>(`/shows/${id}/seasons/${season}/episodes`, {}, false, extended);
+        return this.makeRequest<TraktEpisode[]>(`/shows/${id}/seasons/${season}/episodes`, {}, extended);
     }
 
     /**
@@ -689,12 +545,7 @@ export class TraktClient {
      * 300KB a title, so only what the pages show is kept
      */
     public async getPeople(id: string, type: "movies" | "shows", extended = "full,images"): Promise<TraktCastAndCrew> {
-        const { cast, crew } = await this.makeRequest<Partial<TraktCastAndCrew>>(
-            `/${type}/${id}/people`,
-            {},
-            false,
-            extended
-        );
+        const { cast, crew } = await this.makeRequest<Partial<TraktCastAndCrew>>(`/${type}/${id}/people`, {}, extended);
         return {
             cast: (cast ?? [])
                 .slice(0, MAX_CAST)
@@ -716,7 +567,7 @@ export class TraktClient {
         limit = 20,
         extended = "full,images"
     ): Promise<TraktMedia[]> {
-        return this.makeRequest<TraktMedia[]>(`/${type}/${id}/related?limit=${limit}`, {}, false, extended);
+        return this.makeRequest<TraktMedia[]>(`/${type}/${id}/related?limit=${limit}`, {}, extended);
     }
 
     /**
@@ -730,38 +581,38 @@ export class TraktClient {
      * Get ratings from IMDb, Rotten Tomatoes, Metacritic and Letterboxd
      */
     public async getRatings(id: string, type: "movies" | "shows"): Promise<TraktRatings> {
-        return this.makeRequest<TraktRatings>(`/${type}/${id}/ratings`, {}, false, "all");
+        return this.makeRequest<TraktRatings>(`/${type}/${id}/ratings`, {}, "all");
     }
 
     /**
      * Get the next scheduled episode; an empty object when none is scheduled
      */
     public async getNextEpisode(id: string): Promise<Partial<TraktEpisode>> {
-        return this.makeRequest<Partial<TraktEpisode>>(`/shows/${id}/next_episode`, {}, false, "full");
+        return this.makeRequest<Partial<TraktEpisode>>(`/shows/${id}/next_episode`, {}, "full");
     }
 
     /**
      * Get person details by ID/slug
      */
     public async getPerson(id: string, extended = "full,images"): Promise<TraktPersonFull> {
-        return this.makeRequest<TraktPersonFull>(`/people/${id}`, {}, false, extended);
+        return this.makeRequest<TraktPersonFull>(`/people/${id}`, {}, extended);
     }
 
     /**
      * Get person's movie credits
      */
     public async getPersonMovies(id: string, extended = "full,images"): Promise<TraktPersonMovieCredits> {
-        return this.makeRequest<TraktPersonMovieCredits>(`/people/${id}/movies`, {}, false, extended);
+        return this.makeRequest<TraktPersonMovieCredits>(`/people/${id}/movies`, {}, extended);
     }
 
     /**
      * Get person's show credits
      */
     public async getPersonShows(id: string, extended = "full,images"): Promise<TraktPersonShowCredits> {
-        return this.makeRequest<TraktPersonShowCredits>(`/people/${id}/shows`, {}, false, extended);
+        return this.makeRequest<TraktPersonShowCredits>(`/people/${id}/shows`, {}, extended);
     }
 }
 
 export const traktClient = new TraktClient({
-    clientId: process.env.NEXT_PUBLIC_TRAKT_CLIENT_ID!,
+    clientId: process.env.NEXT_PUBLIC_TRAKT_CLIENT_ID,
 });

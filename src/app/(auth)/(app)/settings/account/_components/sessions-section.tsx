@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Item, ItemMedia } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToastMutation } from "@/hooks/use-toast-mutation";
 import { authClient } from "@/lib/auth-client";
 import { parseUserAgent } from "@/lib/media/player";
 import { cn, formatRelativeTime, formatSessionIp } from "@/lib/utils";
@@ -107,17 +108,14 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
         onError: (error: Error) => toast.error(`Failed to sign out device: ${error.message}`),
     });
 
-    const revokeAllMutation = useMutation({
-        mutationFn: async () => {
+    const revokeAllMutation = useToastMutation(
+        async () => {
             const { error } = await authClient.revokeOtherSessions();
             if (error) throw new Error(error.message || "Failed to revoke sessions");
         },
-        onSuccess: () => {
-            toast.success("Other devices signed out");
-            queryClient.invalidateQueries({ queryKey: USER_SESSIONS_KEY });
-        },
-        onError: (error: Error) => toast.error(`Failed to sign out devices: ${error.message}`),
-    });
+        { success: "Other devices signed out", error: "Failed to sign out devices" },
+        { onSuccess: () => queryClient.invalidateQueries({ queryKey: USER_SESSIONS_KEY }) }
+    );
 
     return (
         <section className="space-y-3">

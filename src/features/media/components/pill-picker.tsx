@@ -20,10 +20,9 @@ interface PillPickerProps {
 export function PillPicker({ label, items, value, onValueChange, onPrefetch, className }: PillPickerProps) {
     const ref = useRef<HTMLDivElement>(null);
 
-    // biome-ignore lint/correctness/useExhaustiveDependencies: re-centre whenever the selection changes
     useEffect(() => {
         const row = ref.current;
-        const selected = row?.querySelector<HTMLElement>("[aria-pressed=true]");
+        const selected = row?.querySelector<HTMLElement>(`[data-value="${CSS.escape(value)}"]`);
         if (!row || !selected) return;
         row.scrollTo({ left: selected.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2 });
     }, [value]);
@@ -38,7 +37,11 @@ export function PillPicker({ label, items, value, onValueChange, onPrefetch, cla
                 aria-label={label}
                 className="w-max px-4 py-1 pointer-fine:w-auto pointer-fine:flex-wrap lg:px-0">
                 {items.map((item) => (
-                    <ToggleGroupItem key={item.value} value={item.value} onMouseEnter={() => onPrefetch?.(item.value)}>
+                    <ToggleGroupItem
+                        key={item.value}
+                        value={item.value}
+                        data-value={item.value}
+                        onMouseEnter={() => onPrefetch?.(item.value)}>
                         {item.label}
                     </ToggleGroupItem>
                 ))}

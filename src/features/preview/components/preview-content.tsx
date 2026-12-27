@@ -26,7 +26,7 @@ interface PreviewContentProps {
 /** Everything but video, which has a layout of its own in `VideoPreview` */
 export function PreviewContent({ file, downloadUrl, fileType }: PreviewContentProps) {
     if (fileType === FileType.IMAGE) return <ImagePreview file={file} downloadUrl={downloadUrl} />;
-    if (fileType === FileType.TEXT) return <TextPreview file={file} downloadUrl={downloadUrl} />;
+    if (fileType === FileType.TEXT) return <TextPreview downloadUrl={downloadUrl} />;
 
     return (
         <EmptyState

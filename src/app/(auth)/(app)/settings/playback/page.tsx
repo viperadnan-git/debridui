@@ -18,7 +18,7 @@ import { haptic } from "@/lib/haptics";
 import { detectPlatform, isSupportedPlayer, PLAYER_PLATFORM_SUPPORT } from "@/lib/media/player";
 import type { MediaPlayer } from "@/lib/schemas";
 import { askToConfirm } from "@/stores/confirm";
-import { type StreamingSettings, useSettingsStore } from "@/stores/settings";
+import { type StreamingSettings, settingsConfig, useSettingsStore } from "@/stores/settings";
 import { SettingsNote, SettingsPage, SettingsRow, SettingsSection } from "../_components/settings-list";
 import { getPlayerSetupInstruction } from "./_components/player-setup-instructions";
 import { QualityPicker } from "./_components/quality-picker";
@@ -27,7 +27,7 @@ export default function PlaybackPage() {
     const set = useSettingsStore((s) => s.set);
     const streaming = useSettingsStore((s) => s.settings.streaming);
     const mediaPlayer = useSettingsStore((s) => s.settings.mediaPlayer);
-    const players = useSettingsStore((s) => s.getPresets)("mediaPlayer") ?? [];
+    const players = settingsConfig.mediaPlayer.presets ?? [];
     const platform = detectPlatform();
     const playerLabel = players.find((player) => player.value === mediaPlayer)?.label;
     const playerGroups = [

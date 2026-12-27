@@ -5,12 +5,12 @@ import { TRASH_SIZE_THRESHOLD } from "@/lib/constants";
 import type { DebridClient } from "@/lib/debrid/client";
 import type { DebridFile, DebridFileNode, DebridLinkInfo, DebridNode } from "@/lib/debrid/types";
 import { queryClient } from "@/lib/query-client";
-import { chunkedPromise, downloadBlob, getFileType } from "@/lib/utils";
+import { chunkedPromise, downloadBlob, getFileType, plural } from "@/lib/utils";
 import { getDownloadLinkCacheKey, getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
 import { useSettingsStore } from "@/stores/settings";
 import { FileType } from "@/types";
 
-export type SortOption = {
+type SortOption = {
     value: string;
     label: string;
 };
@@ -170,6 +170,8 @@ async function getSelectedNodes(file: DebridFile, selection: FileSelection, clie
     return collectFileNodes(processFileNodes({ fileNodes, hideTrash: false })).filter(({ id }) => selection.has(id));
 }
 
+export const TORRENT_ACCEPT = { "application/x-bittorrent": [".torrent"] };
+
 /** Says what could not be loaded, and throws when nothing could */
 export async function fetchDownloadLinks(
     targets: [DebridFile, FileSelection][],
@@ -177,28 +179,26 @@ export async function fetchDownloadLinks(
     accountId: string
 ): Promise<DebridLinkInfo[]> {
     // Chunks only cap how many run at once; each client's RateLimiter is the throttle
-    const nodes = await chunkedPromise({
-        promises: targets.map(
+    const nodes = await chunkedPromise(
+        targets.map(
             ([file, selection]) =>
                 () =>
                     getSelectedNodes(file, selection, client, accountId).catch(() => null)
         ),
-        chunkSize: 10,
-        delay: 0,
-    });
+        10
+    );
     const fileNodes = nodes.flatMap((list) => list ?? []);
-    const results = await chunkedPromise({
-        promises: fileNodes.map((node) => () => fetchDownloadLink(node, client, accountId).catch(() => null)),
-        chunkSize: 10,
-        delay: 0,
-    });
+    const results = await chunkedPromise(
+        fileNodes.map((node) => () => fetchDownloadLink(node, client, accountId).catch(() => null)),
+        10
+    );
     const links = results.filter((link) => link !== null);
 
     const failedFiles = nodes.filter((list) => !list).length;
     if (links.length === 0) {
         throw new Error(failedFiles || fileNodes.length ? "Couldn’t get any links" : "No files to download");
     }
-    if (failedFiles > 0) toast.error(`Couldn’t open ${failedFiles} file${failedFiles === 1 ? "" : "s"}`);
+    if (failedFiles > 0) toast.error(`Couldn’t open ${plural(failedFiles, "file")}`);
     const failedLinks = fileNodes.length - links.length;
     if (failedLinks > 0) toast.error(`Couldn’t get ${failedLinks} of ${fileNodes.length} links`);
     return links;

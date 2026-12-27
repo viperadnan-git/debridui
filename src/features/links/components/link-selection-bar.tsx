@@ -6,7 +6,7 @@ import { SelectionBar } from "@/components/selection-bar";
 import { confirmRemove } from "@/features/links/hooks/use-link-actions";
 import { canRetry, isReady } from "@/features/links/utils/link";
 import type { WebDownload } from "@/lib/debrid/types";
-import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
+import { copyLinksToClipboard, downloadLinks, plural } from "@/lib/utils";
 import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
 import { useLinks } from "./links-provider";
 
@@ -25,7 +25,7 @@ export function LinkSelectionBar({
     isAllSelected,
     onToggleAll,
 }: LinkSelectionBarProps) {
-    const { deleteDownload, getDownloadLink, retryDownload, setAirlocked } = useLinks();
+    const { deleteDownload, getDownloadLink, retryDownload, setAirlocked, refreshList } = useLinks();
     const [loading, setLoading] = useState<"copy" | "download" | "retry" | "airlock" | "delete" | null>(null);
 
     const readyDownloads = selectedDownloads.filter(isReady);
@@ -33,7 +33,6 @@ export function LinkSelectionBar({
     // Airlock needs a cached item; direction follows the selection, unlocking only when all are airlocked
     const airlockTargets = setAirlocked ? readyDownloads : [];
     const isUnairlocking = airlockTargets.length > 0 && airlockTargets.every((d) => d.airlocked);
-    const plural = (n: number, unit: string) => `${n} ${unit}${n !== 1 ? "s" : ""}`;
 
     // Failed lookups are skipped so one bad item doesn't block the rest
     const resolveLinks = async () => {
@@ -67,7 +66,7 @@ export function LinkSelectionBar({
         const links = await resolveLinks();
         if (links.length === 0) return;
         downloadLinks(links);
-        toast.success(`Started ${links.length} download${links.length !== 1 ? "s" : ""}`);
+        toast.success(`Started ${plural(links.length, "download")}`);
     });
 
     // Sequential: each retry re-adds the link, which providers may rate-limit
@@ -82,20 +81,25 @@ export function LinkSelectionBar({
                 failures.push(getErrorMessage(error));
             }
         }
+        await refreshList();
         toastFailures("Couldn’t retry", "download", failures);
         onDeselect(retried);
         if (retried.length > 0) toast.success(`Retrying ${plural(retried.length, "download")}`);
     });
 
     const handleAirlock = withLoading("airlock", async () => {
-        let updated = 0;
+        const failures: string[] = [];
         for (const d of airlockTargets) {
             try {
                 await setAirlocked?.({ id: d.id, airlocked: !isUnairlocking });
-                updated++;
-            } catch {}
+            } catch (error) {
+                failures.push(getErrorMessage(error));
+            }
         }
-        if (updated === 0) throw new Error("Failed to update Airlock");
+        await refreshList();
+        toastFailures("Couldn’t update Airlock for", "download", failures);
+        const updated = airlockTargets.length - failures.length;
+        if (updated === 0) return;
         toast.success(
             `${isUnairlocking ? "Removed" : "Added"} ${plural(updated, "download")} ${isUnairlocking ? "from" : "to"} Airlock`
         );
@@ -103,21 +107,19 @@ export function LinkSelectionBar({
 
     const handleDelete = withLoading("delete", async () => {
         const deleted: string[] = [];
+        const failures: string[] = [];
         for (const d of selectedDownloads) {
             try {
                 await deleteDownload(d.id);
                 deleted.push(d.id);
-            } catch {}
+            } catch (error) {
+                failures.push(getErrorMessage(error));
+            }
         }
-        if (deleted.length === 0) {
-            toast.error("Failed to remove downloads");
-            return;
-        }
-        const failed = selectedDownloads.length - deleted.length;
-        toast.success(
-            `Removed ${plural(deleted.length, "download")}${failed > 0 ? `, failed to remove ${failed}` : ""}`
-        );
+        await refreshList();
+        toastFailures("Couldn’t remove", "download", failures);
         onDeselect(deleted);
+        if (deleted.length > 0) toast.success(`Removed ${plural(deleted.length, "download")}`);
     });
 
     // One action at a time

@@ -18,19 +18,17 @@ interface PreviewState {
     currentFile: DebridFileNode | null;
     currentIndex: number;
     previewableFiles: DebridFileNode[];
-    fileId: string | null;
     // Single mode state (direct URL, no API fetch)
     directUrl: string | null;
     directTitle: string | null;
     fileType: FileType | null;
 
     // Actions
-    openPreview: (file: DebridFileNode, allFiles: DebridFileNode[], fileId: string) => void;
+    openPreview: (file: DebridFileNode, allFiles: DebridFileNode[]) => void;
     openSinglePreview: (options: SinglePreviewOptions) => void;
     closePreview: () => void;
     navigateNext: () => void;
     navigatePrevious: () => void;
-    setCurrentIndex: (index: number) => void;
 }
 
 const initialState = {
@@ -39,7 +37,6 @@ const initialState = {
     currentFile: null,
     currentIndex: 0,
     previewableFiles: [],
-    fileId: null,
     directUrl: null,
     directTitle: null,
     fileType: null,
@@ -48,35 +45,28 @@ const initialState = {
 export const usePreviewStore = create<PreviewState>()((set, get) => ({
     ...initialState,
 
-    openPreview: (file, allFiles, fileId) => {
+    openPreview: (file, allFiles) => {
         // Filter files by supported types using registry
         const previewableFiles = filterPreviewableFiles(allFiles);
         const currentIndex = previewableFiles.indexOf(file);
 
         set({
+            ...initialState,
             isOpen: true,
-            mode: "gallery",
             currentFile: file,
             currentIndex: Math.max(currentIndex, 0),
             previewableFiles,
-            fileId,
-            directUrl: null,
-            directTitle: null,
-            fileType: null,
         });
     },
 
     openSinglePreview: ({ url, title, fileType }) => {
         set({
+            ...initialState,
             isOpen: true,
             mode: "single",
             directUrl: url,
             directTitle: title,
             fileType: fileType ?? null,
-            currentFile: null,
-            currentIndex: 0,
-            previewableFiles: [],
-            fileId: null,
         });
     },
 
@@ -103,15 +93,5 @@ export const usePreviewStore = create<PreviewState>()((set, get) => ({
             currentIndex: prevIndex,
             currentFile: previewableFiles[prevIndex],
         });
-    },
-
-    setCurrentIndex: (index) => {
-        const { previewableFiles } = get();
-        if (index >= 0 && index < previewableFiles.length) {
-            set({
-                currentIndex: index,
-                currentFile: previewableFiles[index],
-            });
-        }
     },
 }));

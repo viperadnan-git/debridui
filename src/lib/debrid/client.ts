@@ -13,8 +13,8 @@ export type DebridClient =
     | InstanceType<typeof PremiumizeClient>
     | InstanceType<typeof DebridLinkClient>;
 
-export function getClient({ type }: { type: AccountType | string }) {
-    switch (type as AccountType) {
+export function getClient({ type }: { type: AccountType }) {
+    switch (type) {
         case AccountType.REALDEBRID:
             return RealDebridClient;
         case AccountType.TORBOX:

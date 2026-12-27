@@ -8,8 +8,9 @@ import {
 } from "@/features/media/actions/playback-history";
 import type { PlaybackHistory } from "@/lib/db/schema";
 import type { removePlaybackSchema } from "@/lib/schemas";
+import { askToConfirm } from "@/stores/confirm";
 
-const PLAYBACK_HISTORY_KEY = ["playback-history"];
+export const PLAYBACK_HISTORY_KEY = ["playback-history"];
 
 /**
  * Fetch user's playback history
@@ -88,3 +89,11 @@ export function useClearPlaybackHistory() {
         },
     });
 }
+
+export const confirmClearPlaybackHistory = () =>
+    askToConfirm({
+        title: "Clear watch history?",
+        description: "This removes every title from Continue watching. It can’t be undone.",
+        confirmText: "Clear",
+        variant: "destructive",
+    });

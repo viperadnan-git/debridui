@@ -2,7 +2,6 @@
 
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useParams } from "next/navigation";
-import { memo } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -36,7 +35,7 @@ function CatalogTitles({ catalog }: { catalog: AddonCatalogDef }) {
     return <MediaGrid items={data?.items} />;
 }
 
-const DiscoverAddonPage = memo(function DiscoverAddonPage() {
+export default function DiscoverAddonPage() {
     const { slug } = useParams<{ slug: string }>();
     const { addonId, type, id } = parseCatalogSlug(slug);
 
@@ -58,6 +57,4 @@ const DiscoverAddonPage = memo(function DiscoverAddonPage() {
             )}
         </div>
     );
-});
-
-export default DiscoverAddonPage;
+}

@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, type TouchEvent, useRef, useState } from "react";
-
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
     ContextMenu,
@@ -15,12 +13,12 @@ import {
     ContextMenuRadioItem,
     ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { UserAvatar } from "@/components/user-avatar";
 import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { focusSearchInput } from "@/features/search/lib/search-focus";
 import { haptic } from "@/lib/haptics";
-import type { AccountType } from "@/lib/schemas";
-import { cn, formatAccountType, getInitials } from "@/lib/utils";
+import { cn, formatAccountType } from "@/lib/utils";
 import { isTabActive, TABS } from "./tabs";
 
 const DOUBLE_TAP_MS = 400;
@@ -100,21 +98,16 @@ function AccountBadge() {
     return (
         <span className="relative" aria-hidden>
             {/* The notch keeps the icon clear of the avatar on any background */}
-            <Avatar
+            <UserAvatar
+                user={session?.user}
                 className={cn(
                     "size-6",
                     currentAccount && "mask-[radial-gradient(circle_at_25px_23px,transparent_8.5px,black_9px)]"
-                )}>
-                <AvatarImage src={session?.user?.image || ""} alt="" />
-                <AvatarFallback className="text-[11px] text-foreground">
-                    {getInitials(session?.user?.name || session?.user?.email || "User")}
-                </AvatarFallback>
-            </Avatar>
+                )}
+                fallbackClassName="text-[11px] text-foreground"
+            />
             {currentAccount && (
-                <ServiceIcon
-                    type={currentAccount.type as AccountType}
-                    className="absolute -right-2 -bottom-1.5 size-3.5"
-                />
+                <ServiceIcon type={currentAccount.type} className="absolute -right-2 -bottom-1.5 size-3.5" />
             )}
         </span>
     );
@@ -192,7 +185,7 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
                         {userAccounts.map((account) => (
                             <ContextMenuRadioItem closeOnClick key={account.id} value={account.id} className="gap-3">
                                 <ServiceIcon
-                                    type={account.type as AccountType}
+                                    type={account.type}
                                     className="size-5"
                                     alt={formatAccountType(account.type)}
                                 />

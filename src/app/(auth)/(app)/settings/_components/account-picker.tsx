@@ -8,7 +8,6 @@ import { PremiumMark } from "@/features/accounts/components/premium-mark";
 import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { haptic } from "@/lib/haptics";
-import type { AccountType } from "@/lib/schemas";
 import { formatAccountType } from "@/lib/utils";
 
 /** Switches debrid account on phones; the sidebar does it on wider screens. */
@@ -46,10 +45,7 @@ export function AccountPicker() {
                             key={account.id}
                             htmlFor={`account-${account.id}`}
                             className="group/tile relative flex h-14 shrink-0 grow cursor-pointer items-center gap-3 rounded-3xl bg-card px-3.5 shadow-md ring-1 ring-foreground/5 transition-[background-color,scale] active:scale-[0.98] has-data-checked:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
-                            <ServiceIcon
-                                type={account.type as AccountType}
-                                className="size-7 shrink-0 overflow-visible"
-                            />
+                            <ServiceIcon type={account.type} className="size-7 shrink-0 overflow-visible" />
                             {/* As wide as the name, which tells apart debrids of one service */}
                             <span className="grow">
                                 <span className="block max-w-44 truncate text-sm leading-snug font-medium">

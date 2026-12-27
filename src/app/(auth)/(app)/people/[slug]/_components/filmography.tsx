@@ -1,12 +1,10 @@
 "use client";
 
-import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { SectionDivider } from "@/components/layout/section-divider";
-import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { RetryAlert } from "@/components/retry-alert";
 import { MediaFooter } from "@/features/media/components/media-footer";
 import { MediaGrid } from "@/features/media/components/media-grid";
 import { MediaSection } from "@/features/media/components/media-section";
@@ -74,22 +72,10 @@ export function Filmography({ slug, person }: FilmographyProps) {
             <section className="space-y-4">
                 <SectionDivider label="Filmography" />
                 {failed.length > 0 && (
-                    <Alert>
-                        <WarningCircleIcon weight="fill" />
-                        <AlertTitle>
-                            {failed.length === 2 ? "Films and series" : movies.isError ? "Films" : "Series"} could not
-                            be loaded
-                        </AlertTitle>
-                        <AlertAction>
-                            <Button
-                                variant="secondary"
-                                size="sm"
-                                className="max-md:h-11"
-                                onClick={() => failed.forEach((query) => void query.refetch())}>
-                                Try again
-                            </Button>
-                        </AlertAction>
-                    </Alert>
+                    <RetryAlert
+                        title={`${failed.length === 2 ? "Films and series" : movies.isError ? "Films" : "Series"} could not be loaded`}
+                        onRetry={() => failed.forEach((query) => void query.refetch())}
+                    />
                 )}
                 {department ? (
                     <>

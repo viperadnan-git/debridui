@@ -18,8 +18,6 @@ import { cn } from "@/lib/utils";
 interface ImagePreviewProps {
     file: DebridFileNode;
     downloadUrl: string;
-    onLoad?: () => void;
-    onError?: (error: Error) => void;
 }
 
 const MAX_SCALE = 5;
@@ -171,7 +169,7 @@ function ZoomControls({ animationTime }: { animationTime: number }) {
     );
 }
 
-export function ImagePreview({ file, downloadUrl, onLoad, onError }: ImagePreviewProps) {
+export function ImagePreview({ file, downloadUrl }: ImagePreviewProps) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
     // The library animates in JavaScript, out of reach of the rule in globals.css
@@ -179,13 +177,11 @@ export function ImagePreview({ file, downloadUrl, onLoad, onError }: ImagePrevie
 
     const handleLoad = () => {
         setLoading(false);
-        onLoad?.();
     };
 
     const handleError = () => {
         setLoading(false);
         setError(true);
-        onError?.(new Error("Failed to load image"));
     };
 
     return (

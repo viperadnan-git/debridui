@@ -27,7 +27,7 @@ export function ClearHistoryButton({ disabled }: { disabled?: boolean }) {
                 description="This removes every title from your recent searches. It cannot be undone."
                 confirmText="Clear all"
                 variant="destructive"
-                onConfirm={() => clearAll({})}
+                onConfirm={() => clearAll()}
             />
         </>
     );

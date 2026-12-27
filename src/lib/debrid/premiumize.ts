@@ -172,12 +172,7 @@ export default class PremiumizeClient extends BaseClient {
                 throw new DebridAuthError("Invalid or expired API key", AccountType.PREMIUMIZE);
             }
             if (response.status === 429) {
-                const retryAfter = response.headers.get("Retry-After");
-                throw new DebridRateLimitError(
-                    "Rate limit exceeded",
-                    AccountType.PREMIUMIZE,
-                    retryAfter ? parseInt(retryAfter, 10) : undefined
-                );
+                throw DebridRateLimitError.fromResponse(response, AccountType.PREMIUMIZE);
             }
             throw new DebridError(`API request failed: ${response.statusText}`, AccountType.PREMIUMIZE);
         }
@@ -216,30 +211,6 @@ export default class PremiumizeClient extends BaseClient {
             language: "en",
             premiumExpiresAt: data.premium_until ? new Date(data.premium_until * 1000) : null,
         };
-    }
-
-    static async getAuthPin(): Promise<{
-        pin: string;
-        check: string;
-        redirect_url: string;
-    }> {
-        return {
-            pin: "PREMIUMIZE_API_KEY",
-            check: "direct_api_key",
-            redirect_url: "https://www.premiumize.me/account",
-        };
-    }
-
-    static async validateAuthPin(pin: string, check: string): Promise<{ success: boolean; apiKey?: string }> {
-        if (check === "direct_api_key") {
-            try {
-                await PremiumizeClient.getUser(pin);
-                return { success: true, apiKey: pin };
-            } catch {
-                return { success: false };
-            }
-        }
-        return { success: false };
     }
 
     async getTorrentList({
@@ -456,7 +427,7 @@ export default class PremiumizeClient extends BaseClient {
     }
 
     async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
-        const promises = magnetUris.map(async (magnet) => {
+        const entries = magnetUris.map(async (magnet): Promise<[string, DebridFileAddStatus]> => {
             try {
                 const formData = new FormData();
                 formData.append("src", magnet);
@@ -466,49 +437,32 @@ export default class PremiumizeClient extends BaseClient {
                     body: formData,
                 });
 
-                return {
+                return [
                     magnet,
-                    status: {
+                    {
                         id: response.id,
                         success: true,
                         message: response.name ? `Added: ${response.name}` : "Torrent added successfully",
                         is_cached: response.type === "cached",
                     },
-                };
+                ];
             } catch (error) {
-                return {
+                return [
                     magnet,
-                    status: {
+                    {
                         success: false,
                         message: error instanceof Error ? error.message : `Failed to add torrent ${magnet}`,
                         is_cached: false,
                     },
-                };
+                ];
             }
         });
 
-        const results = await Promise.allSettled(promises);
-
-        return magnetUris.reduce(
-            (acc, magnet, index) => {
-                const result = results[index];
-                if (result.status === "fulfilled") {
-                    acc[magnet] = result.value.status;
-                } else {
-                    acc[magnet] = {
-                        success: false,
-                        message: result.reason?.message || `Failed to add torrent ${magnet}`,
-                        is_cached: false,
-                    };
-                }
-                return acc;
-            },
-            {} as Record<string, DebridFileAddStatus>
-        );
+        return Object.fromEntries(await Promise.all(entries));
     }
 
     async uploadTorrentFiles(files: File[]): Promise<Record<string, DebridFileAddStatus>> {
-        const promises = files.map(async (file) => {
+        const entries = files.map(async (file): Promise<[string, DebridFileAddStatus]> => {
             try {
                 const formData = new FormData();
                 formData.append("file", file);
@@ -518,45 +472,28 @@ export default class PremiumizeClient extends BaseClient {
                     body: formData,
                 });
 
-                return {
-                    fileName: file.name,
-                    status: {
+                return [
+                    file.name,
+                    {
                         id: response.id,
                         success: true,
                         message: response.name ? `Added: ${response.name}` : "Torrent added successfully",
                         is_cached: response.type === "cached",
-                    } as DebridFileAddStatus,
-                };
+                    },
+                ];
             } catch (error) {
-                return {
-                    fileName: file.name,
-                    status: {
+                return [
+                    file.name,
+                    {
                         success: false,
                         message: error instanceof Error ? error.message : `Failed to add torrent ${file.name}`,
                         is_cached: false,
                     },
-                };
+                ];
             }
         });
 
-        const results = await Promise.allSettled(promises);
-
-        return files.reduce(
-            (acc, file, index) => {
-                const result = results[index];
-                if (result.status === "fulfilled") {
-                    acc[file.name] = result.value.status;
-                } else {
-                    acc[file.name] = {
-                        success: false,
-                        message: result.reason?.message || `Failed to add torrent ${file.name}`,
-                        is_cached: false,
-                    };
-                }
-                return acc;
-            },
-            {} as Record<string, DebridFileAddStatus>
-        );
+        return Object.fromEntries(await Promise.all(entries));
     }
 
     /**
@@ -585,12 +522,6 @@ export default class PremiumizeClient extends BaseClient {
         }
 
         return hashes.map((hash) => found.get(hash) ?? { hash, cached: false, filename: "", filesize: "0" });
-    }
-
-    async clearFinishedTransfers(): Promise<void> {
-        await this.makeRequest<PremiumizeApiResponse>("/transfer/clearfinished", {
-            method: "POST",
-        });
     }
 
     private mapTransferToDebridFile(transfer: PremiumizeTransfer): DebridFile {

@@ -5,5 +5,5 @@ import { MediaDetailView } from "@/features/media/components/media-detail-view";
 
 export default function TitlePage() {
     const { imdbId } = useParams<{ imdbId: string }>();
-    return <MediaDetailView id={imdbId} idType="imdb" />;
+    return <MediaDetailView id={imdbId} />;
 }

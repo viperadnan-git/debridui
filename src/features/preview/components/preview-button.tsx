@@ -11,18 +11,17 @@ import { FileType } from "@/types";
 interface PreviewButtonProps {
     node: DebridFileNode;
     allNodes: DebridFileNode[];
-    fileId: string;
 }
 
-export const PreviewButton = memo(function PreviewButton({ node, allNodes, fileId }: PreviewButtonProps) {
+export const PreviewButton = memo(function PreviewButton({ node, allNodes }: PreviewButtonProps) {
     const openPreview = usePreviewStore((state) => state.openPreview);
 
     const handleClick = useCallback(
         (e: React.MouseEvent) => {
             e.stopPropagation();
-            openPreview(node, allNodes, fileId);
+            openPreview(node, allNodes);
         },
-        [node, allNodes, fileId, openPreview]
+        [node, allNodes, openPreview]
     );
 
     const isVideo = getFileType(node.name) === FileType.VIDEO;

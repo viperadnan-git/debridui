@@ -15,10 +15,10 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlaybackHistory } from "@/features/media/hooks/use-playback-history";
 import { useTMDBEpisodeGroupDetails, useTMDBSeriesEpisodeGroups } from "@/features/media/hooks/use-tmdb";
-import { useTraktShowEpisodes, useTraktShowSeasons } from "@/features/media/hooks/use-trakt";
+import { seasonEpisodesQuery, useTraktSeasonEpisodes, useTraktShowSeasons } from "@/features/media/hooks/use-trakt";
 import { pickSeason } from "@/features/media/utils/seasons";
 import type { TMDBEpisodeGroupEpisode } from "@/lib/tmdb";
-import { type TraktEpisode, type TraktImages, type TraktMedia, type TraktSeason, traktClient } from "@/lib/trakt";
+import type { TraktEpisode, TraktImages, TraktMedia, TraktSeason } from "@/lib/trakt";
 import { formatYear } from "@/lib/utils";
 import { EpisodeCard, EpisodeSkeleton } from "./episode-card";
 import { PillPicker, PillPickerSkeleton } from "./pill-picker";
@@ -123,7 +123,7 @@ const EpisodesSection = memo(function EpisodesSection({
     mediaId: string;
     media: TraktMedia;
 }) {
-    const { data: episodes, isPending, isError, refetch } = useTraktShowEpisodes(mediaId, selectedSeason);
+    const { data: episodes, isPending, isError, refetch } = useTraktSeasonEpisodes(mediaId, selectedSeason);
     // Trakt lists a season as soon as it is announced, before it has episodes
     const isLoading = isPending && season?.episode_count !== 0;
 
@@ -173,12 +173,7 @@ function SeasonEpisodes({ media, mediaId }: ShowEpisodesProps) {
     // Without a season in the URL, wait to know which one they are watching instead of jumping to it
     const isPicking = !seasonParam && historyLoading;
 
-    const prefetchSeason = (season: string) =>
-        queryClient.prefetchQuery({
-            queryKey: ["trakt", "season", "episodes", mediaId, Number(season)],
-            queryFn: () => traktClient.getShowEpisodes(mediaId, Number(season)),
-            staleTime: 24 * 60 * 60 * 1000,
-        });
+    const prefetchSeason = (season: string) => queryClient.prefetchQuery(seasonEpisodesQuery(mediaId, Number(season)));
 
     return (
         <>

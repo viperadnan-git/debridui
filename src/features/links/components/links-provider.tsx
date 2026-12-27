@@ -1,9 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { useLeaveEmptyPage } from "@/hooks/use-leave-empty-page";
 import { usePageParam } from "@/hooks/use-page-param";
 import { WEB_DOWNLOADS_PAGE_SIZE } from "@/lib/constants";
 import type { WebDownload, WebDownloadAddResult } from "@/lib/debrid/types";
@@ -27,6 +28,8 @@ interface LinksContextValue {
     setAirlocked: ((params: { id: string; airlocked: boolean }) => Promise<unknown>) | null;
     getDownloadLink: (download: WebDownload) => Promise<string>;
     refetch: () => void;
+    /** Call once after deleting, retrying or changing Airlock, however many downloads that was */
+    refreshList: () => Promise<void>;
 }
 
 const LinksContext = createContext<LinksContextValue | null>(null);
@@ -40,10 +43,11 @@ export function LinksProvider({ children }: { children: ReactNode }) {
     const [ephemeralLinks, setEphemeralLinks] = useState<WebDownload[]>([]);
 
     const offset = (currentPage - 1) * WEB_DOWNLOADS_PAGE_SIZE;
-    const listKey = [currentAccount.id, "webDownloads", "list", currentPage] as const;
+    const listKey = [currentAccount.id, "webDownloads", "list"] as const;
+    const refreshList = () => queryClient.invalidateQueries({ queryKey: listKey });
 
     const listQuery = useQuery({
-        queryKey: listKey,
+        queryKey: [...listKey, currentPage],
         queryFn: () => client.getWebDownloadList({ offset, limit: WEB_DOWNLOADS_PAGE_SIZE }),
         retry: debridRetry(),
         // Keeps the number of pages while the next one loads; its rows are not shown
@@ -63,16 +67,15 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         return [...ephemeralLinks.filter((d) => !apiIds.has(d.id)), ...apiDownloads];
     }, [client.supportsEphemeralLinks, ephemeralLinks, data, isPlaceholderData, currentPage]);
 
-    // Deleting everything on the last page leaves it empty, so go back to one that exists
-    const isPastEnd = currentPage > 1 && !isFetching && data?.downloads.length === 0 && !data.hasMore;
     const totalPages = data?.totalPages;
     const hasMore = !isPlaceholderData && !!data?.hasMore;
-    useEffect(() => {
-        if (!isPastEnd) return;
-        const previousPage = currentPage - 1;
-        const isPreviousKnown = queryClient.getQueryData([currentAccount.id, "webDownloads", "list", previousPage]);
-        setPage(Math.min(totalPages || (isPreviousKnown ? previousPage : 1), previousPage), "replace");
-    }, [isPastEnd, totalPages, currentPage, setPage, queryClient, currentAccount.id]);
+    useLeaveEmptyPage({
+        isPastEnd: currentPage > 1 && !isFetching && data?.downloads.length === 0 && !data.hasMore,
+        page: currentPage,
+        totalPages,
+        previousKey: [...listKey, currentPage - 1],
+        setPage,
+    });
 
     // Add/Unlock links
     const addMutation = useMutation({
@@ -98,8 +101,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
                     setEphemeralLinks((prev) => [...newLinks, ...prev]);
                 }
             }
-            // Invalidate all pages
-            queryClient.invalidateQueries({ queryKey: [currentAccount.id, "webDownloads", "list"] });
+            refreshList();
         },
     });
 
@@ -108,7 +110,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         mutationFn: async (links: string[]) => {
             await client.saveWebDownloadLinks?.(links);
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: [currentAccount.id, "webDownloads", "list"] }),
+        onSuccess: refreshList,
     });
 
     // Delete
@@ -123,7 +125,6 @@ export function LinksProvider({ children }: { children: ReactNode }) {
             }
             await client.deleteWebDownload(id);
         },
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: [currentAccount.id, "webDownloads", "list"] }),
     });
 
     // No provider exposes a retry op (TorBox webdl only accepts "delete"), so re-add the original link
@@ -132,67 +133,49 @@ export function LinksProvider({ children }: { children: ReactNode }) {
             const [result] = await client.addWebDownloads([download.originalLink]);
             if (!result?.success) throw new Error(result?.error || "Failed to retry");
         },
-        onSettled: () => queryClient.invalidateQueries({ queryKey: [currentAccount.id, "webDownloads", "list"] }),
     });
 
     // Airlock (TorBox only) - keeps a cached download from being removed for inactivity
     const airlockMutation = useMutation({
         mutationFn: ({ id, airlocked }: { id: string; airlocked: boolean }) =>
             client.setAirlocked?.({ id, target: "webdl", airlocked }) ?? Promise.resolve(),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: [currentAccount.id, "webDownloads", "list"] }),
     });
 
-    const value = useMemo(
-        () => ({
-            downloads,
-            isLoading: listQuery.isLoading || isPlaceholderData,
-            isError: listQuery.isError,
-            isRefetching: listQuery.isRefetching,
-            currentPage,
-            totalPages,
-            hasMore,
-            setPage,
-            addDownloads: addMutation.mutateAsync,
-            isAdding: addMutation.isPending,
-            saveLinks: client.saveWebDownloadLinks ? saveMutation.mutateAsync : null,
-            isSaving: saveMutation.isPending,
-            deleteDownload: deleteMutation.mutateAsync,
-            retryDownload: retryMutation.mutateAsync,
-            setAirlocked: client.setAirlocked ? airlockMutation.mutateAsync : null,
-            getDownloadLink: async (download: WebDownload): Promise<string> => {
-                // Use cached downloadLink if available
-                if (download.downloadLink) {
-                    return download.downloadLink;
+    const value: LinksContextValue = {
+        downloads,
+        isLoading: listQuery.isLoading || isPlaceholderData,
+        isError: listQuery.isError,
+        isRefetching: listQuery.isRefetching,
+        currentPage,
+        totalPages,
+        hasMore,
+        setPage,
+        addDownloads: addMutation.mutateAsync,
+        isAdding: addMutation.isPending,
+        saveLinks: client.saveWebDownloadLinks ? saveMutation.mutateAsync : null,
+        isSaving: saveMutation.isPending,
+        deleteDownload: deleteMutation.mutateAsync,
+        retryDownload: retryMutation.mutateAsync,
+        setAirlocked: client.setAirlocked ? airlockMutation.mutateAsync : null,
+        getDownloadLink: async (download: WebDownload): Promise<string> => {
+            // Use cached downloadLink if available
+            if (download.downloadLink) {
+                return download.downloadLink;
+            }
+            // For clients with ephemeral links, saved links need unlocking
+            if (client.supportsEphemeralLinks) {
+                const results = await client.addWebDownloads([download.originalLink]);
+                const result = results[0];
+                if (!result?.success || !result.downloadLink) {
+                    throw new Error(result?.error || "Failed to unlock link");
                 }
-                // For clients with ephemeral links, saved links need unlocking
-                if (client.supportsEphemeralLinks) {
-                    const results = await client.addWebDownloads([download.originalLink]);
-                    const result = results[0];
-                    if (!result?.success || !result.downloadLink) {
-                        throw new Error(result?.error || "Failed to unlock link");
-                    }
-                    return result.downloadLink;
-                }
-                throw new Error("Couldn’t get the link. Refresh the list and try again.");
-            },
-            refetch: listQuery.refetch,
-        }),
-        [
-            downloads,
-            listQuery,
-            isPlaceholderData,
-            currentPage,
-            totalPages,
-            hasMore,
-            setPage,
-            addMutation,
-            saveMutation,
-            deleteMutation,
-            retryMutation,
-            airlockMutation,
-            client,
-        ]
-    );
+                return result.downloadLink;
+            }
+            throw new Error("Couldn’t get the link. Refresh the list and try again.");
+        },
+        refetch: listQuery.refetch,
+        refreshList,
+    };
 
     return <LinksContext.Provider value={value}>{children}</LinksContext.Provider>;
 }

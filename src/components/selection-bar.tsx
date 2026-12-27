@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 
 // The ghost hover is close to the bar's own colour
 const ON_BAR =
@@ -78,7 +78,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
         { requireReset: true }
     );
 
-    const summaryText = parts.map((p) => `${p.count} ${p.unit}${p.count === 1 ? "" : "s"}`);
+    const summaryText = parts.map((p) => plural(p.count, p.unit));
 
     return (
         <>
@@ -86,9 +86,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
             <div aria-hidden className={cn("transition-[height] duration-300 ease-in-out", visible ? "h-20" : "h-0")} />
 
             <TooltipProvider delay={250}>
-                {/* biome-ignore lint/a11y/useSemanticElements: needs to remain a div for transform/positioning composition */}
-                <div
-                    role="region"
+                <section
                     aria-label="Selection actions"
                     inert={!visible}
                     className={cn(
@@ -155,7 +153,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                         )}>
                         <XIcon weight="bold" />
                     </Button>
-                </div>
+                </section>
             </TooltipProvider>
         </>
     );

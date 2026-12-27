@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { titleKey } from "@/features/search/lib/search-pick";
@@ -30,11 +30,6 @@ export function usePeopleSearch(query: string) {
     });
 }
 
-interface UseSearchLogicOptions {
-    query: string;
-    enabled?: boolean;
-}
-
 export interface SearchState {
     linkedResult?: TraktSearchResult;
     linkedSource?: string;
@@ -53,18 +48,17 @@ export interface SearchState {
     hasAnyResults: boolean;
 }
 
-export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions): SearchState {
+export function useSearchLogic(query: string): SearchState {
     const { client, currentAccount } = useAuthGuaranteed();
     const trimmedQuery = query.trim();
-    const shouldSearch = enabled && trimmedQuery.length >= MIN_QUERY_LENGTH;
+    const shouldSearch = trimmedQuery.length >= MIN_QUERY_LENGTH;
 
     // A pasted media-database URL resolves on its own track, so it never gates the searches below
     const link = useMemo(() => parseMediaLink(trimmedQuery), [trimmedQuery]);
 
     const { data: linkMatches, isLoading: isLinkResolving } = useQuery({
         queryKey: ["trakt", "idLookup", link?.idType, link?.id, link?.type],
-        queryFn: () => traktClient.idLookup(link!.idType, link!.id, link!.type),
-        enabled: !!link,
+        queryFn: link ? () => traktClient.idLookup(link.idType, link.id, link.type) : skipToken,
         ...NO_REFETCH_ON_FOCUS,
         staleTime: 60 * 60 * 1000,
         gcTime: 6 * 60 * 60 * 1000,

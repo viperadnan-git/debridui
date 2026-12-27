@@ -19,7 +19,7 @@ An open-source debrid client: manage files across debrid accounts, discover movi
 - **No over-engineering**: Use the simplest solution that works. Avoid premature abstractions, unnecessary helpers, or complex patterns for simple problems
 - **Root fixes only**: Reproduce a bug and find its cause before changing code, then fix the cause where it lives. No patches or workarounds, such as tuned offsets, timeouts, retries or special cases that only hide the symptom. If the cause is in a dependency, say so and ask first
 - **Minimal code**: Write the fewest lines necessary. Avoid verbose patterns, redundant variables, and unnecessary intermediate steps
-- **Follow linting rules**: Satisfy exhaustive-deps and other lint rules without using `biome-ignore` unless absolutely necessary
+- **Fix lint errors at the root**: Change the code so the rule passes. Don't silence it with `biome-ignore`, a rule turned off in `biome.json`, or a cast. Ignore a rule only when following it would make the code worse or it doesn't apply: use a `biome-ignore` on that line with the reason, and turn a rule off in `biome.json` only when it doesn't suit the whole project or folder
 - **Clear comments**: Add comments only when logic isn't self-evident. Explain "why", not "what"
 
 ## Project Structure

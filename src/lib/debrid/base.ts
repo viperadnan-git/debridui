@@ -63,6 +63,9 @@ export default abstract class BaseClient {
     readonly refreshInterval: number | false = false;
     readonly supportsEphemeralLinks: boolean = false;
 
+    /** The service's file servers don't let a browser read a file, so reads go through the proxy */
+    readonly proxiesFileReads: boolean = false;
+
     /** Overridden to "native" by clients with a by-hash cache endpoint. */
     readonly cacheCheckMode: CacheCheckMode = "probe";
 

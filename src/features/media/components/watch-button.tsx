@@ -2,7 +2,7 @@
 
 import { useRender } from "@base-ui/react/use-render";
 import { memo, type ReactElement, useCallback } from "react";
-import { type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
+import { isRequestMatch, type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
 
 interface WatchButtonProps {
     request: StreamingRequest;
@@ -13,11 +13,7 @@ export const WatchButton = memo(function WatchButton({ request, children }: Watc
     const play = useStreamingStore((s) => s.play);
     const activeRequest = useStreamingStore((s) => s.activeRequest);
 
-    const isLoading =
-        activeRequest?.imdbId === request.imdbId &&
-        activeRequest?.type === request.type &&
-        activeRequest?.tvParams?.season === request.tvParams?.season &&
-        activeRequest?.tvParams?.episode === request.tvParams?.episode;
+    const isLoading = isRequestMatch(activeRequest, request);
 
     const handleClick = useCallback(
         (e: React.MouseEvent) => {

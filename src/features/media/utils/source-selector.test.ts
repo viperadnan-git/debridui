@@ -6,7 +6,7 @@ import { rankSources, selectBestSource } from "./source-selector";
 
 /** "1080p BluRay x265 4.21 GB", with a "+" in front when it is cached */
 const parse = (file: string, index: number): AddonSource => {
-    const [, cached, title, size] = file.match(/^(\+?)(.*?)(?: ([\d.]+ [MG]B))?$/)!;
+    const [, cached, title, size] = file.match(/^(\+?)(.*?)(?: ([\d.]+ [MG]B))?$/) ?? [];
     return {
         ...parseStream({ name: title, description: size, url: `https://play.example/${index}` }, "a", "A"),
         title: file,

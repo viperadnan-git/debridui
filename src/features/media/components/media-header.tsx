@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTraktNextEpisode, useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
+import { getMakers, getPersonHref } from "@/features/media/utils/people";
 import { getYouTubeId } from "@/features/media/utils/youtube";
 import { getBackdropUrl, getPosterUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktPerson } from "@/lib/trakt";
@@ -175,17 +176,13 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
     const names = (list?: { person: TraktPerson }[]) =>
         list?.slice(0, 3).map(({ person }) => ({
             name: person.name,
-            href: `/people/${person.ids.slug || person.ids.trakt}`,
+            href: getPersonHref(person),
         })) ?? [];
     const credits = [
         { role: "Starring", names: names(people?.cast), pendingLines: peoplePending ? 3 : 0 },
         {
             role: type === "movie" ? "Director" : "Created by",
-            names: names(
-                type === "movie"
-                    ? people?.crew?.directing?.filter((member) => member.jobs?.includes("Director"))
-                    : people?.crew?.["created by"]
-            ),
+            names: names(getMakers(people, type)),
             pendingLines: peoplePending ? 1 : 0,
         },
         {

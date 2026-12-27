@@ -57,14 +57,14 @@ export const addonOrderUpdateSchema = z.array(
 );
 
 // Playback history schemas
-export const tvParamsSchema = z
+const tvParamsSchema = z
     .object({
         season: z.number().int().positive("Season must be positive"),
         episode: z.number().int().positive("Episode must be positive"),
     })
     .optional();
 
-export const mediaSchema = z.object({
+const mediaSchema = z.object({
     title: z.string().min(1, "Title is required"),
     year: z.number().int().positive().optional(),
     images: z
@@ -110,10 +110,6 @@ export const removeSearchPickSchema = z.object({
     providerId: z.string().min(1),
 });
 
-export const clearSearchHistorySchema = z.object({
-    provider: z.string().min(1).optional(),
-});
-
 // User settings schema (snake_case for DB storage)
 export const serverSettingsSchema = z.object({
     tmdb_api_key: z.string().max(256).optional(),
@@ -122,7 +118,7 @@ export const serverSettingsSchema = z.object({
 const rangeOf = <T extends z.ZodType>(value: T) => z.object({ min: value.nullable(), max: value.nullable() });
 
 /** What Play may pick; null is no limit */
-export const qualityLimitsSchema = z.object({
+const qualityLimitsSchema = z.object({
     resolution: rangeOf(z.enum(Resolution)),
     release: rangeOf(z.enum(SourceQuality)),
     /** The size to aim for. By the hour, so one number suits movies and episodes */
@@ -131,7 +127,7 @@ export const qualityLimitsSchema = z.object({
 
 export type QualityLimits = z.infer<typeof qualityLimitsSchema>;
 
-export const streamingSettingsSchema = z.object({
+const streamingSettingsSchema = z.object({
     quality: z.enum(["auto", "max", "4k", "1080p", "720p", "custom"]),
     custom: qualityLimitsSchema,
     allowUncached: z.boolean(),

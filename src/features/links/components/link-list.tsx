@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ExplorerList } from "@/components/explorer-list";
 import { ListPagination } from "@/components/list-pagination";
 import { SkeletonRepeat } from "@/components/skeletons";
 import { DebridLoadError } from "@/features/accounts/components/debrid-load-error";
-import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { TouchSelectingContext } from "@/hooks/use-touch-select";
 import { LinkContextMenu } from "./link-context-menu";
 import { LinkRow, LinkRowSkeleton } from "./link-row";
@@ -14,72 +13,42 @@ import { LinkSelectionBar } from "./link-selection-bar";
 import { useLinks } from "./links-provider";
 
 export function LinkList() {
-    const { currentAccount } = useAuthGuaranteed();
     const { downloads, isLoading, isError, isRefetching, refetch, currentPage, totalPages, hasMore, setPage } =
         useLinks();
 
-    // Selection state with account tracking to reset on account change
-    const [selection, setSelection] = useState<{ accountId: string; ids: Set<string> }>({
-        accountId: currentAccount.id,
-        ids: new Set(),
-    });
+    const [selectedIds, setSelectedIds] = useState(new Set<string>());
 
-    // Reset selection if account changed (React-recommended pattern for derived state)
-    if (selection.accountId !== currentAccount.id) {
-        setSelection({ accountId: currentAccount.id, ids: new Set() });
-    }
-
-    const selectedIds = useMemo(
-        () => (selection.accountId === currentAccount.id ? selection.ids : new Set<string>()),
-        [selection, currentAccount.id]
-    );
-
-    const toggle = useCallback((id: string) => {
-        setSelection((prev) => {
-            const next = new Set(prev.ids);
-            if (next.has(id)) {
-                next.delete(id);
-            } else {
-                next.add(id);
-            }
-            return { ...prev, ids: next };
+    const toggle = (id: string) =>
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (!next.delete(id)) next.add(id);
+            return next;
         });
-    }, []);
 
-    const clearAll = useCallback(() => setSelection((prev) => ({ ...prev, ids: new Set() })), []);
-
-    // Selection state for current page
-    const pageIds = useMemo(() => downloads.map((d) => d.id), [downloads]);
-
-    const headerCheckboxState = useMemo(() => {
-        if (pageIds.length === 0) return false;
-        const selectedOnPage = pageIds.filter((id) => selectedIds.has(id));
-        if (selectedOnPage.length === pageIds.length) return true;
-        if (selectedOnPage.length > 0) return "indeterminate";
-        return false;
-    }, [pageIds, selectedIds]);
-
-    const select = (ids: string[], checked: boolean) => {
-        setSelection((prev) => {
-            const next = new Set(prev.ids);
+    const select = (ids: string[], checked: boolean) =>
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
             for (const id of ids) {
                 if (checked) next.add(id);
                 else next.delete(id);
             }
-            return { ...prev, ids: next };
+            return next;
         });
-    };
-    const handleSelectAll = (checked: boolean) => select(pageIds, checked);
 
-    // Get selected downloads for bulk actions
-    const selectedDownloads = useMemo(() => downloads.filter((d) => selectedIds.has(d.id)), [downloads, selectedIds]);
+    const selectedDownloads = downloads.filter((d) => selectedIds.has(d.id));
+    const isAllSelected = downloads.length > 0 && selectedDownloads.length === downloads.length;
+    const handleSelectAll = (checked: boolean) =>
+        select(
+            downloads.map((d) => d.id),
+            checked
+        );
 
     return (
         <>
             <ExplorerList
                 title="Downloads"
                 currentPage={currentPage}
-                isAllSelected={headerCheckboxState}
+                isAllSelected={isAllSelected || (selectedDownloads.length > 0 && "indeterminate")}
                 onSelectAll={handleSelectAll}
                 selectedCount={selectedDownloads.length}
                 onRefresh={refetch}
@@ -121,10 +90,10 @@ export function LinkList() {
 
             <LinkSelectionBar
                 selectedDownloads={selectedDownloads}
-                onClearSelection={clearAll}
+                onClearSelection={() => setSelectedIds(new Set())}
                 onDeselect={(ids) => select(ids, false)}
-                isAllSelected={headerCheckboxState === true}
-                onToggleAll={() => handleSelectAll(headerCheckboxState !== true)}
+                isAllSelected={isAllSelected}
+                onToggleAll={() => handleSelectAll(!isAllSelected)}
             />
         </>
     );

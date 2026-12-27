@@ -8,7 +8,7 @@ import { canPreviewFile } from "@/features/preview/utils/previewable";
 import type { WebDownload } from "@/lib/debrid/types";
 import { openInPlayer } from "@/lib/media/player";
 import { MediaPlayer } from "@/lib/schemas";
-import { copyLinksToClipboard, copyToClipboard, downloadLinks, getFileType } from "@/lib/utils";
+import { copyLinksToClipboard, copyToClipboard, downloadLinks, getFileType, plural } from "@/lib/utils";
 import { askToConfirm } from "@/stores/confirm";
 import { useSettingsStore } from "@/stores/settings";
 import { FileType } from "@/types";
@@ -17,7 +17,7 @@ export type LinkAction = "preview" | "copy" | "copyOriginal" | "download" | "air
 
 export const confirmRemove = (downloads: WebDownload[]) =>
     askToConfirm({
-        title: `Remove ${downloads.length} download${downloads.length === 1 ? "" : "s"}?`,
+        title: `Remove ${plural(downloads.length, "download")}?`,
         description: downloads.length === 1 ? `“${downloads[0].name}” can’t be restored.` : "This can’t be undone.",
         confirmText: "Remove",
         variant: "destructive",
@@ -25,7 +25,7 @@ export const confirmRemove = (downloads: WebDownload[]) =>
 
 /** Shared by row buttons and the list context menu. Actions toast their own errors and never throw. */
 export function useLinkActions() {
-    const { getDownloadLink, deleteDownload, retryDownload, setAirlocked } = useLinks();
+    const { getDownloadLink, deleteDownload, retryDownload, setAirlocked, refreshList } = useLinks();
     const openSinglePreview = usePreviewStore((s) => s.openSinglePreview);
     const mediaPlayer = useSettingsStore((s) => s.settings.mediaPlayer);
 
@@ -55,17 +55,19 @@ export function useLinkActions() {
         airlock: (d) =>
             guard(async () => {
                 await setAirlocked?.({ id: d.id, airlocked: !d.airlocked });
+                await refreshList();
                 toast.success(d.airlocked ? "Removed from Airlock" : "Added to Airlock");
             }, "Failed to update Airlock"),
         retry: (d) =>
             guard(async () => {
-                await retryDownload(d);
+                await retryDownload(d).finally(refreshList);
                 toast.success("Retrying");
             }, "Failed to retry"),
         delete: (d) =>
             guard(async () => {
                 if (!(await confirmRemove([d]))) return;
                 await deleteDownload(d.id);
+                await refreshList();
                 toast.success("Removed");
             }, "Failed to remove"),
     };

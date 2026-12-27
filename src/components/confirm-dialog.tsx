@@ -16,7 +16,6 @@ import { type ConfirmOptions, useConfirmStore } from "@/stores/confirm";
 interface ConfirmDialogProps extends ConfirmOptions {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    cancelText?: string;
     /** Runs once the dialog has closed, as it may remove what holds the dialog */
     onConfirm: () => void;
     onCancel?: () => void;
@@ -28,7 +27,6 @@ export function ConfirmDialog({
     title,
     description,
     confirmText = "Confirm",
-    cancelText = "Cancel",
     onConfirm,
     onCancel,
     variant = "default",
@@ -56,7 +54,7 @@ export function ConfirmDialog({
                     <AlertDialogDescription className="wrap-anywhere">{description}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>{cancelText}</AlertDialogCancel>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                         onClick={() => close(true)}
                         variant={variant === "destructive" ? "destructive" : "default"}>

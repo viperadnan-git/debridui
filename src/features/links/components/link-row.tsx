@@ -58,7 +58,7 @@ function LinkMeta({ download, showProgress }: { download: WebDownload; showProgr
             {showProgress && (
                 <>
                     <Dot />
-                    <span className="text-foreground/70">{Math.round(download.progress!)}%</span>
+                    <span className="text-foreground/70">{Math.round(download.progress ?? 0)}%</span>
                 </>
             )}
             {!!download.size && (
@@ -135,6 +135,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSel
     return (
         // The trigger's click reaches the row, which toggles
         <Collapsible open={isOpen}>
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents: the name is the keyboard target */}
             {/* biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the name is the keyboard target */}
             <div
                 data-download-id={download.id}

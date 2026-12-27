@@ -123,6 +123,11 @@ export class DebridRateLimitError extends DebridError {
         this.name = "DebridRateLimitError";
         this.retryAfter = retryAfter;
     }
+
+    static fromResponse(response: Response, type: AccountType, message = "Rate limit exceeded") {
+        const retryAfter = response.headers.get("Retry-After");
+        return new DebridRateLimitError(message, type, retryAfter ? parseInt(retryAfter, 10) : undefined);
+    }
 }
 
 // Web download types (unified across clients)

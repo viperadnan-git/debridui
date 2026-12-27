@@ -186,10 +186,10 @@ export function useAddon({ addonId, url, enabled = true }: UseAddonOptions) {
  * Returns enabled addons that support streams, filtered via manifest capability check.
  * Manifests are fetched in parallel and share cache with all other manifest consumers.
  */
-export function useStreamAddons() {
+function useStreamAddons() {
     const { data: addons = [], isPending: isAddonsLoading } = useUserAddons();
 
-    const enabledAddons = useMemo(() => addons.filter((a) => a.enabled).sort((a, b) => a.order - b.order), [addons]);
+    const enabledAddons = useMemo(() => addons.filter((a) => a.enabled), [addons]);
 
     // Combine inside useQueries — a useMemo over its results array recomputes every render
     const combine = useCallback(
@@ -335,6 +335,14 @@ export interface AddonCatalogDef {
     addonUrl: string;
 }
 
+const toCatalogDef = (addon: Addon, catalog: NonNullable<AddonManifest["catalogs"]>[number]): AddonCatalogDef => ({
+    ...catalog,
+    name: catalog.name || catalog.id,
+    addonId: addon.id,
+    addonName: addon.name,
+    addonUrl: addon.url,
+});
+
 /**
  * Returns browsable catalog definitions from enabled addon manifests (lightweight)
  *
@@ -344,7 +352,7 @@ export interface AddonCatalogDef {
 export function useAddonCatalogDefs() {
     const { data: addons = [], isPending: isAddonsLoading } = useUserAddons();
 
-    const enabledAddons = useMemo(() => addons.filter((a) => a.enabled).sort((a, b) => a.order - b.order), [addons]);
+    const enabledAddons = useMemo(() => addons.filter((a) => a.enabled), [addons]);
 
     // Fetch manifests in parallel (shares cache with useAddon hook)
     const manifests = useQueries({
@@ -356,13 +364,7 @@ export function useAddonCatalogDefs() {
         if (!q.data || !hasCatalogs(q.data)) return [];
         return (q.data.catalogs ?? [])
             .filter((c) => !c.extra?.some((e) => e.name === "search" && e.isRequired))
-            .map((c) => ({
-                ...c,
-                name: c.name || c.id,
-                addonId: enabledAddons[i].id,
-                addonName: enabledAddons[i].name,
-                addonUrl: enabledAddons[i].url,
-            }));
+            .map((c) => toCatalogDef(enabledAddons[i], c));
     });
 
     return {
@@ -410,13 +412,7 @@ export function useAddonCatalogDef(addonId: string, type: string, catalogId: str
         if (!addon || !manifest || !hasCatalogs(manifest)) return undefined;
         const cat = (manifest.catalogs ?? []).find((c) => c.type === type && c.id === catalogId);
         if (!cat) return undefined;
-        return {
-            ...cat,
-            name: cat.name || cat.id,
-            addonId: addon.id,
-            addonName: addon.name,
-            addonUrl: addon.url,
-        };
+        return toCatalogDef(addon, cat);
     }, [manifest, type, catalogId, addon]);
 
     return {

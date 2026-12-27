@@ -34,11 +34,7 @@ export function useToastMutation<TData = unknown, TVariables = void, TContext = 
                     : undefined;
 
                 if (successMsg) {
-                    if (toastId) {
-                        toast.success(successMsg, { id: toastId });
-                    } else {
-                        toast.success(successMsg);
-                    }
+                    toast.success(successMsg, { id: toastId });
                 } else if (toastId) {
                     // Dismiss loading toast if no success message
                     toast.dismiss(toastId);
@@ -49,12 +45,7 @@ export function useToastMutation<TData = unknown, TVariables = void, TContext = 
                 // Show error toast if message provided
                 if (messages?.error) {
                     const errorMsg = error instanceof Error ? error.message : "Unknown error";
-                    const fullErrorMsg = `${messages.error}: ${errorMsg}`;
-                    if (toastId) {
-                        toast.error(fullErrorMsg, { id: toastId });
-                    } else {
-                        toast.error(fullErrorMsg);
-                    }
+                    toast.error(`${messages.error}: ${errorMsg}`, { id: toastId });
                 } else if (toastId) {
                     // Dismiss loading toast if no error message
                     toast.dismiss(toastId);

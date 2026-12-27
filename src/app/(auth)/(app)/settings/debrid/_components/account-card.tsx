@@ -10,7 +10,6 @@ import { useDebridUserInfo } from "@/features/accounts/hooks/use-user-accounts";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import type { UserAccount } from "@/lib/db/schema";
 import { haptic } from "@/lib/haptics";
-import type { AccountType } from "@/lib/schemas";
 import { cn, formatAccountType, formatTimeRemaining } from "@/lib/utils";
 import type { FullAccount } from "@/types";
 import { RemoveAccount } from "./remove-account";
@@ -19,7 +18,7 @@ import { RemoveAccount } from "./remove-account";
 export function AccountCard({ account, isCurrent }: { account: UserAccount; isCurrent?: boolean }) {
     const { switchAccount } = useAuth();
     const { data: user, isError } = useDebridUserInfo(account);
-    const type = account.type as AccountType;
+    const type = account.type;
     const service = formatAccountType(type);
 
     return (

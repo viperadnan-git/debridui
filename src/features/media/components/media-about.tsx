@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toggleVariants } from "@/components/ui/toggle-variants";
 import { useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
+import { getMakers, getPersonHref } from "@/features/media/utils/people";
 import type { TraktMedia } from "@/lib/trakt";
 import { formatLocalizedDate } from "@/lib/utils";
 import { SiteLogo } from "./site-logo";
@@ -55,12 +56,8 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
         score?.rating ? [{ label, logo, value: format(score.rating), href: score.link ?? undefined }] : []
     );
 
-    const makers =
-        type === "movie"
-            ? people?.crew?.directing?.filter((member) => member.jobs?.includes("Director"))
-            : people?.crew?.["created by"];
     const billing = [
-        { role: type === "movie" ? "Directed by" : "Created by", members: makers },
+        { role: type === "movie" ? "Directed by" : "Created by", members: getMakers(people, type) },
         { role: "Written by", members: people?.crew?.writing },
     ]
         .map(({ role, members }) => ({
@@ -89,7 +86,7 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
                                                     return type === "element" ? (
                                                         <Link
                                                             key={person.ids.trakt}
-                                                            href={`/people/${person.ids.slug || person.ids.trakt}`}
+                                                            href={getPersonHref(person)}
                                                             className="rounded-sm py-1 underline decoration-foreground/25 decoration-1 underline-offset-4 transition-colors hover:decoration-foreground focus-ring">
                                                             {value}
                                                         </Link>
