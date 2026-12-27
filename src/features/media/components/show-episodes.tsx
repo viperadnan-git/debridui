@@ -1,10 +1,13 @@
 "use client";
 
+import { CalendarBlankIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { memo, useMemo } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ItemGroup } from "@/components/ui/item";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
@@ -48,7 +51,7 @@ function EpisodesHeading({ count, isLoading, season }: { count?: number; isLoadi
                 {season?.first_aired && !!season.rating && (
                     <Separator orientation="vertical" className="h-3.5 data-vertical:self-center" />
                 )}
-                <Rating fallback={season?.rating} />
+                <Rating fallback={season?.rating} quiet />
             </div>
         </div>
     );
@@ -120,22 +123,37 @@ const EpisodesSection = memo(function EpisodesSection({
     mediaId: string;
     media: TraktMedia;
 }) {
-    const { data: episodes, isLoading } = useTraktShowEpisodes(mediaId, selectedSeason);
+    const { data: episodes, isPending, isError, refetch } = useTraktShowEpisodes(mediaId, selectedSeason);
+    // Trakt lists a season as soon as it is announced, before it has episodes
+    const isLoading = isPending && season?.episode_count !== 0;
 
     return (
         <>
             <EpisodesHeading count={episodes?.length ?? season?.episode_count} isLoading={isLoading} season={season} />
-            {isLoading ? (
+            {episodes?.length ? (
+                <EpisodeList
+                    key={selectedSeason}
+                    episodes={episodes.map((ep) => ({ ...ep, season: selectedSeason }))}
+                    imdbId={media.ids?.imdb}
+                    showMedia={media}
+                />
+            ) : isLoading ? (
                 <EpisodeListSkeleton count={Math.min(season?.episode_count || 10, 20)} />
+            ) : isError ? (
+                <EmptyState
+                    icon={<WarningCircleIcon />}
+                    title="Could not load the episodes"
+                    description="Trakt did not answer. Try again in a moment.">
+                    <Button variant="outline" className="h-11 sm:h-9" onClick={() => refetch()}>
+                        Try again
+                    </Button>
+                </EmptyState>
             ) : (
-                !!episodes?.length && (
-                    <EpisodeList
-                        key={selectedSeason}
-                        episodes={episodes.map((ep) => ({ ...ep, season: selectedSeason }))}
-                        imdbId={media.ids?.imdb}
-                        showMedia={media}
-                    />
-                )
+                <EmptyState
+                    icon={<CalendarBlankIcon />}
+                    title="No episodes yet"
+                    description={`Trakt does not list any episodes for ${seasonName(selectedSeason)} yet.`}
+                />
             )}
         </>
     );

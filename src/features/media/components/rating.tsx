@@ -5,10 +5,12 @@ interface RatingProps {
     /** Shown with the IMDb icon when there is one */
     imdb?: number | null;
     fallback?: number;
+    /** A star in the colour of the text, for where nobody is choosing by score */
+    quiet?: boolean;
     className?: string;
 }
 
-export function Rating({ imdb, fallback, className }: RatingProps) {
+export function Rating({ imdb, fallback, quiet, className }: RatingProps) {
     const value = imdb || fallback;
     if (!value) return null;
 
@@ -25,7 +27,7 @@ export function Rating({ imdb, fallback, className }: RatingProps) {
             ) : (
                 <StarIcon
                     weight="fill"
-                    className="size-[1.1em] shrink-0 fill-brand text-brand"
+                    className={cn("size-[1.1em] shrink-0", !quiet && "text-brand")}
                     role="img"
                     aria-label="Rating"
                 />

@@ -20,6 +20,8 @@ const ROW =
     "relative grid items-start grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-4 lg:grid-cols-[2rem_15rem_minmax(0,1fr)] lg:gap-x-5";
 const THUMBNAIL = "relative aspect-video overflow-hidden rounded-lg bg-muted/30 sm:row-span-2";
 
+const FACTS = "flex items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums sm:text-sm";
+
 interface EpisodeCardProps {
     episode: TraktEpisode;
     imdbId?: string;
@@ -34,6 +36,15 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
     const title = episode.title || `Episode ${episode.number}`;
     const isUpcoming = !!episode.first_aired && Date.parse(episode.first_aired) > Date.now();
     const screenshot = episode.images?.screenshot?.[0];
+
+    // A closed row says how long it is, or when it airs. The rest is one tap away
+    const showsDate = isUpcoming || !episode.runtime;
+    const date = episode.first_aired && (
+        <span>
+            {isUpcoming && "Airs "}
+            {formatLocalizedDate(episode.first_aired)}
+        </span>
+    );
 
     // Specials eps have season number 0, so those episodes wont work
     const tvParams = episode.season
@@ -88,49 +99,54 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                 )}
 
                 {/* The trigger covers the whole row; the thumbnail sits above it */}
-                <CollapsibleTrigger className="flex cursor-pointer items-start gap-2 self-center rounded-lg text-left outline-none after:absolute after:inset-0 focus-ring sm:self-start sm:pt-1">
-                    <span className="min-w-0 flex-1 space-y-1">
-                        <span className="block text-base font-medium leading-snug sm:text-lg">
+                <CollapsibleTrigger className="w-full cursor-pointer space-y-1 self-center rounded-lg text-left outline-none after:absolute after:inset-0 focus-ring sm:self-start sm:pt-1">
+                    <span className="flex items-start gap-2">
+                        <span className="min-w-0 flex-1 text-base font-medium leading-snug sm:text-lg">
                             <span className="lg:hidden">{episode.number}. </span>
                             {title}
                         </span>
-                        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums sm:text-sm">
-                            {isLastPlayed && (
-                                <span className="font-medium text-foreground dark:text-brand">Last played</span>
+                        <CaretDownIcon
+                            weight="bold"
+                            className={cn(
+                                "mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform duration-300",
+                                isOpen && "rotate-180"
                             )}
-                            {!!episode.runtime && <span>{formatRuntime(episode.runtime)}</span>}
-                            {episode.first_aired && (
-                                <span>
-                                    {isUpcoming && "Airs "}
-                                    {formatLocalizedDate(episode.first_aired)}
-                                </span>
-                            )}
-                            {!isUpcoming && <Rating fallback={episode.rating} />}
-                        </span>
+                            aria-hidden
+                        />
                     </span>
-                    <CaretDownIcon
-                        weight="bold"
-                        className={cn(
-                            "mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform duration-300",
-                            isOpen && "rotate-180"
+                    <span className={cn(FACTS, "flex-wrap")}>
+                        {isLastPlayed && (
+                            <span className="font-medium text-foreground dark:text-brand">Last played</span>
                         )}
-                        aria-hidden
-                    />
+                        {!!episode.runtime && <span>{formatRuntime(episode.runtime)}</span>}
+                        {showsDate && date}
+                    </span>
                 </CollapsibleTrigger>
 
-                {episode.overview && (
-                    <div ref={overviewRef} className="max-sm:col-span-full">
-                        {isOpen ? (
-                            // Text that fits lets taps through to the row
-                            <div className="pointer-events-none *:max-w-none has-[button]:pointer-events-auto has-[button]:pb-6">
-                                <ExpandableText
-                                    text={episode.overview}
-                                    clamp="line-clamp-2"
-                                    className="text-muted-foreground sm:text-sm"
-                                />
+                {(episode.overview || isOpen) && (
+                    <div ref={overviewRef} className="group/overview max-sm:col-span-full">
+                        {episode.overview &&
+                            (isOpen ? (
+                                // Only More opens the text; taps on it go to the row. More shares a line with the facts
+                                <div className="pointer-events-none *:max-w-none [&_button]:pointer-events-auto [&_button]:after:absolute [&_button]:after:-inset-x-3 [&_button]:after:-inset-y-1.75 [&_button]:right-0 [&_button]:left-auto">
+                                    <ExpandableText
+                                        text={episode.overview}
+                                        clamp="line-clamp-2"
+                                        className="text-muted-foreground sm:text-sm"
+                                    />
+                                </div>
+                            ) : (
+                                <ItemDescription className="leading-relaxed">{episode.overview}</ItemDescription>
+                            ))}
+                        {isOpen && (
+                            <div className={cn(FACTS, "h-8 empty:hidden group-has-[button]/overview:empty:flex")}>
+                                {!isUpcoming && (
+                                    <>
+                                        {!showsDate && date}
+                                        <Rating fallback={episode.rating} quiet />
+                                    </>
+                                )}
                             </div>
-                        ) : (
-                            <ItemDescription className="leading-relaxed">{episode.overview}</ItemDescription>
                         )}
                     </div>
                 )}
@@ -156,7 +172,7 @@ export function EpisodeSkeleton() {
             <Skeleton className={THUMBNAIL} />
             <div className="space-y-2 self-center sm:self-start sm:pt-1">
                 <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
+                <Skeleton className="h-4 w-1/4 sm:h-5" />
             </div>
             <Skeleton className="h-11.5 max-sm:col-span-full" />
         </Item>

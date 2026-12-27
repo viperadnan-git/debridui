@@ -146,12 +146,19 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
 
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm font-medium tabular-nums sm:gap-x-3">
                         {media.year && <span>{media.year}</span>}
-                        {/* Held back until the IMDb answer is in, so the score never changes on screen */}
-                        <Rating
-                            imdb={ratings?.imdb?.rating}
-                            fallback={media.rating}
-                            className={cn("min-w-14 transition-opacity", ratingsLoading && "opacity-0")}
-                        />
+                        {/* Without an address it is plain text */}
+                        <a
+                            href={(ratings?.imdb?.rating && ratings.imdb.link) || undefined}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="relative flex rounded-sm transition-opacity focus-ring after:absolute after:-inset-x-1 after:-inset-y-3 [&:any-link:active]:opacity-70 pointer-fine:[&:any-link:hover]:opacity-80">
+                            {/* Held back until the IMDb answer is in, so the score never changes on screen */}
+                            <Rating
+                                imdb={ratings?.imdb?.rating}
+                                fallback={media.rating}
+                                className={cn("min-w-14 transition-opacity", ratingsLoading && "opacity-0")}
+                            />
+                        </a>
                         {!!media.runtime && (
                             <span className="flex gap-1.5">
                                 {formatRuntime(media.runtime)}

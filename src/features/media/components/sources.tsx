@@ -57,7 +57,11 @@ export function Sources({ request, nested, className }: SourcesProps) {
         <div className={cn("space-y-2", className)}>
             <div className="flex min-h-11 items-center justify-between gap-2 sm:min-h-9">
                 <div className="flex items-center gap-2.5">
-                    {nested ? <h3 className="text-sm font-medium">Sources</h3> : <SectionDivider label="Sources" />}
+                    {nested ? (
+                        <h3 className="text-base font-semibold sm:text-lg">Sources</h3>
+                    ) : (
+                        <SectionDivider label="Sources" />
+                    )}
                     {isLoading && <Spinner className="size-3.5 text-muted-foreground" aria-label="Searching" />}
                 </div>
                 {hasAddons && canChoose && <DetailsSwitch />}

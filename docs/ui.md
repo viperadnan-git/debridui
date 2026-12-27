@@ -25,7 +25,7 @@ Use tokens, not palette colours or hex values. Name colours by role, never by lo
 | `primary`                        | The main action, checked controls, the chosen season                     |
 | `secondary`, `accent`            | Quiet fills; hover and focus fills                                       |
 | `foreground`, `muted-foreground` | Main text; secondary text and metadata                                   |
-| `brand`                          | Rating stars, progress bars, small marks                                 |
+| `brand`                          | Rating stars where people choose a title, progress bars, small marks     |
 | `brand-text`                     | Yellow as text or an icon; dark gold in light mode, so it stays readable |
 | `destructive`                    | Errors and deleting                                                      |
 
@@ -78,6 +78,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - One `h1` per page. No subtitle under it; anything needed to use the page goes on the page.
 - The app layout sets page padding, so `px-4` on a page doubles it.
 - Phones get a back button from the app layout; pages must not add their own.
+- A layout never hides its `children`. If phones and wider screens show different things at a route, its `page.tsx` chooses. Next.js scrolls to the page after navigation, and does nothing when the page is hidden.
 - Rows that scroll sideways reach the edge of the screen, so it is clear there is more.
 - The page, order and search of a list live in the URL through [nuqs](https://nuqs.dev), so back and refresh keep them.
 
@@ -85,6 +86,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 
 - People are squarish cards (4:5) and titles are posters (2:3).
 - Trakt's `fanart` of a person is often one film's poster, title and all. Use the headshot.
+- A closed row in a list shows only what helps to choose. The rest shows once it opens, as `EpisodeCard` does with the date and rating.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
 - Nobody controls what an addon sends. Build buttons, tabs and filters from what arrived, never from a fixed list, and leave out what is not there.
 - The full list shows entries as the addon wrote them, in its order, with its name once above them. All we add is a row of quiet badges.
