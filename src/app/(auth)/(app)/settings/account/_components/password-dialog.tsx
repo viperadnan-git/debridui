@@ -89,7 +89,7 @@ export function PasswordDialog({ hasPassword }: { hasPassword?: boolean }) {
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger
                 render={
-                    <Button size="sm" disabled={hasPassword === undefined}>
+                    <Button size="sm" variant="secondary" disabled={hasPassword === undefined}>
                         {hasPassword === false ? "Set" : "Change"}
                     </Button>
                 }

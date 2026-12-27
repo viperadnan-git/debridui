@@ -11,7 +11,7 @@ import { PersonLinks } from "./person-links";
 // Upright phones have the photo across the screen, above the name. Everything wider has it whole on the
 // right: faces fill these photos and backgrounds go from white to black, so a fade there hides the person
 const HEADER_CONTENT =
-    "relative mx-auto flex max-w-328 flex-row-reverse justify-between gap-8 px-4 pt-24 pb-8 lg:gap-16 lg:px-8 max-md:portrait:pt-[108vw]";
+    "relative mx-auto flex max-w-328 flex-row-reverse justify-between gap-8 px-4 pt-24 pb-8 lg:gap-16 lg:px-10 max-md:portrait:pt-[108vw]";
 // On phones a height in whole pixels, or the faded edge shows as a thin line
 const PORTRAIT =
     "aspect-2/3 w-44 shrink-0 self-start rounded-2xl md:w-60 lg:w-80 max-md:portrait:absolute max-md:portrait:inset-x-0 max-md:portrait:top-0 max-md:portrait:aspect-auto max-md:portrait:h-[round(down,140vw,1px)] max-md:portrait:w-full max-md:portrait:rounded-none max-md:portrait:mask-b-from-60% max-md:portrait:mask-b-to-90%";

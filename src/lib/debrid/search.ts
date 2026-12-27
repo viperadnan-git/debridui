@@ -1,8 +1,8 @@
-import Fuse from "fuse.js";
 import type { DebridFile } from "./types";
 
 /** Files whose name has every searched word, in any order and with small typos; best match first */
-export function searchFiles(files: DebridFile[], query: string): DebridFile[] {
+export async function searchFiles(files: DebridFile[], query: string): Promise<DebridFile[]> {
+    const { default: Fuse } = await import("fuse.js");
     // Fuzzy matching would take S01E05 for S01E04, so words with digits must be exact
     const exact = query
         .toLowerCase()

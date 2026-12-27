@@ -118,13 +118,15 @@ export interface TraktImages {
     screenshot: string[];
 }
 
+/** All that a card or a credit shows */
 export interface TraktPerson {
     name: string;
-    ids: TraktIds;
-    images?: Pick<TraktImages, "headshot" | "fanart">;
+    ids: Pick<TraktIds, "trakt" | "slug">;
+    images?: Partial<Pick<TraktImages, "headshot">>;
 }
 
 export interface TraktPersonFull extends TraktPerson {
+    ids: TraktIds;
     social_ids?: {
         twitter?: string;
         facebook?: string;
@@ -170,28 +172,17 @@ export interface TraktPersonShowCredits {
 }
 
 export interface TraktCastMember {
-    characters: string[];
+    characters?: string[];
     person: TraktPerson;
-    episode_count?: number; // only for shows
 }
 
 export interface TraktCrewMember {
     jobs?: string[];
-    job?: string[];
     person: TraktPerson;
 }
 
-export interface TraktCrew {
-    production?: TraktCrewMember[];
-    art?: TraktCrewMember[];
-    crew?: TraktCrewMember[];
-    "costume & make-up"?: TraktCrewMember[];
-    directing?: TraktCrewMember[];
-    writing?: TraktCrewMember[];
-    sound?: TraktCrewMember[];
-    camera?: TraktCrewMember[];
-    "created by"?: TraktCrewMember[]; // only for shows
-}
+/** By department */
+type TraktCrew = Partial<Record<"directing" | "writing" | "created by", TraktCrewMember[]>>;
 
 export interface TraktCastAndCrew {
     cast: TraktCastMember[];
@@ -362,6 +353,17 @@ export class TraktError extends Error {
 /** Nothing at the address: 404, or 400 for an id it cannot read, such as `0`. Asking again changes nothing */
 export const isTraktRefusal = (error: unknown) =>
     error instanceof TraktError && (error.status === 404 || error.status === 400);
+
+const MAX_CAST = 18;
+
+const toPerson = ({ name, ids, images }: TraktPerson): TraktPerson => ({
+    name,
+    ids: { trakt: ids.trakt, slug: ids.slug },
+    images: { headshot: images?.headshot },
+});
+
+const toCrew = (members?: TraktCrewMember[]) =>
+    members?.map(({ jobs, person }) => ({ jobs, person: toPerson(person) }));
 
 export class TraktClient {
     private readonly baseUrl: string;
@@ -683,10 +685,26 @@ export class TraktClient {
     }
 
     /**
-     * Get cast and crew for a movie or show
+     * Get the leading cast and the makers of a movie or show. Trakt sends the biography of everyone involved, up to
+     * 300KB a title, so only what the pages show is kept
      */
     public async getPeople(id: string, type: "movies" | "shows", extended = "full,images"): Promise<TraktCastAndCrew> {
-        return this.makeRequest<TraktCastAndCrew>(`/${type}/${id}/people`, {}, false, extended);
+        const { cast, crew } = await this.makeRequest<Partial<TraktCastAndCrew>>(
+            `/${type}/${id}/people`,
+            {},
+            false,
+            extended
+        );
+        return {
+            cast: (cast ?? [])
+                .slice(0, MAX_CAST)
+                .map(({ characters, person }) => ({ characters, person: toPerson(person) })),
+            crew: {
+                directing: toCrew(crew?.directing),
+                writing: toCrew(crew?.writing),
+                "created by": toCrew(crew?.["created by"]),
+            },
+        };
     }
 
     /**

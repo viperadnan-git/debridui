@@ -23,7 +23,7 @@ import { searchFiles } from "./search";
 import { buildTree } from "./tree";
 
 const API_URL = "https://debrid-link.com/api/v2";
-const PER_PAGE = 100; // The API takes 20 to 500
+const PER_PAGE = 500; // The most the API takes
 
 interface TorrentFile {
     id: string;

@@ -15,7 +15,7 @@ export default function PersonPage() {
     return (
         <div className="space-y-10 sm:space-y-12">
             {person ? <PersonHeader person={person} /> : <PersonHeaderSkeleton />}
-            <div className="mx-auto w-full max-w-7xl space-y-10 sm:space-y-12 lg:px-4">
+            <div className="mx-auto w-full max-w-7xl space-y-10 sm:space-y-12 lg:px-6">
                 <Filmography slug={slug} person={person} />
             </div>
         </div>

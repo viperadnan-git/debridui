@@ -180,7 +180,7 @@ const TreeNode = memo(function TreeNode({
             data-row={depth + 1}
             className={cn(
                 "relative flex h-9 items-center gap-2 rounded-sm md:h-8 transition-colors duration-200 hover:bg-fill has-focus-visible:bg-fill",
-                "text-[13px]/4 mobile-touch:select-none md:text-sm",
+                "text-[13px]/4 mobile-touch:select-none md:text-[15px]/5",
                 hasChildren && "cursor-pointer",
                 isIndeterminate && "mobile-touch:bg-brand/5",
                 isSelected && "mobile-touch:bg-brand/10"
@@ -250,7 +250,7 @@ const TreeNode = memo(function TreeNode({
                         <p>{node.name}</p>
                     </TooltipContent>
                 </Tooltip>
-                <span className="shrink-0 text-[11px]/3.5 text-muted-foreground tabular-nums md:text-xs">
+                <span className="shrink-0 text-[11px]/3.5 text-muted-foreground tabular-nums md:text-[13px]/4">
                     {node.type === "file"
                         ? formatSize(node.size)
                         : `${node.children.length} ${node.children.length === 1 ? "item" : "items"}`}
@@ -267,7 +267,7 @@ type TreeRowProps = Omit<TreeNodeProps, keyof FlatNode> & { flatNodes: FlatNode[
 function TreeRow({ index, style, ariaAttributes, flatNodes, ...nodeProps }: RowComponentProps<TreeRowProps>) {
     return (
         // Overlay scrollbars take no space of their own and would cover the buttons; touch devices show none
-        <div style={style} {...ariaAttributes} className="px-1.5 pointer-fine:pr-4.5">
+        <div style={style} {...ariaAttributes} className="px-1.5 pointer-fine:pr-4.5 md:px-2.5 md:pointer-fine:pr-5.5">
             <TreeNode {...flatNodes[index]} {...nodeProps} />
         </div>
     );
@@ -295,7 +295,7 @@ export function FileTree({ nodes, fileId }: FileTreeProps) {
 
     if (allFileNodes.length <= VIRTUALIZATION_THRESHOLD) {
         return (
-            <div className="flex flex-col px-1.5 py-1">
+            <div className="flex flex-col px-1.5 py-1 md:px-2.5">
                 {flatNodes.map((flatNode) => (
                     <TreeNode key={flatNode.path} {...flatNode} {...nodeProps} />
                 ))}

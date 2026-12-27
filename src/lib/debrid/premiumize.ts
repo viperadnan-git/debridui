@@ -265,28 +265,20 @@ export default class PremiumizeClient extends BaseClient {
             this.makeRequest<PremiumizeItemListAllResponse>("/item/listall"),
         ]);
 
-        const files: DebridFile[] = [];
-
         const activeTransfers = (transfersResponse.transfers || []).filter(
             (t) => t.status !== "finished" && t.status !== "deleted"
         );
-
-        for (const transfer of activeTransfers) {
-            files.push(this.mapTransferToDebridFile(transfer));
-        }
-
-        const allFiles = itemsResponse.files || [];
-
-        for (const file of allFiles) {
-            files.push(this.mapListAllFileToDebridFile(file));
-        }
-
-        const paginatedFiles = files.slice(offset, offset + limit);
+        const items = [...activeTransfers, ...(itemsResponse.files || [])];
 
         return {
-            files: paginatedFiles,
-            hasMore: offset + limit < files.length,
-            totalPages: Math.ceil(files.length / limit),
+            // The whole library comes back every time, so map only the page asked for
+            files: items
+                .slice(offset, offset + limit)
+                .map((item) =>
+                    "status" in item ? this.mapTransferToDebridFile(item) : this.mapListAllFileToDebridFile(item)
+                ),
+            hasMore: offset + limit < items.length,
+            totalPages: Math.ceil(items.length / limit),
         };
     }
 

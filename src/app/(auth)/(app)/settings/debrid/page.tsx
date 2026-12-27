@@ -25,7 +25,6 @@ export default function AccountsPage() {
 
     return (
         <SettingsPage
-            wide
             title="Debrid"
             info="The debrid services that store and stream your files."
             actions={

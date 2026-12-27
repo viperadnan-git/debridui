@@ -70,8 +70,8 @@ export function AddonListSection() {
                         </div>
                     </DragDropProvider>
                     <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
-                        Cached sources are ready to play from your debrid service. DebridUI spots them by
-                        &quot;instant&quot;, &quot;+&quot;, ✅ or ⚡️ in what the addon sends.
+                        Cached sources are ready to play from your debrid service. DebridUI spots them by “instant”,
+                        “+”, ✅ or ⚡️ in what the addon sends.
                     </p>
                 </>
             )}

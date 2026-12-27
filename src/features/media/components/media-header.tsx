@@ -34,7 +34,7 @@ function HeroFrame({ art, children }: { art: ReactNode; children: ReactNode }) {
     return (
         <div className={HERO_FRAME}>
             {art}
-            <div className="relative mx-auto flex max-w-328 flex-col justify-end px-4 pb-8 portrait:pt-[78vw] md:portrait:pt-[64vw] landscape:min-h-[80svh] landscape:pt-24 lg:px-8">
+            <div className="relative mx-auto flex max-w-328 flex-col justify-end px-4 pb-8 portrait:pt-[78vw] md:portrait:pt-[64vw] landscape:min-h-[80svh] landscape:pt-24 lg:px-10">
                 {children}
             </div>
         </div>

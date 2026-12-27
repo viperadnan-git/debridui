@@ -36,7 +36,7 @@ interface AddonCardProps {
 
 // Narrow: name and controls share a line, the text below takes the full width. Wide: one line of columns
 const CARD_GRID =
-    "grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-3 p-4 @3xl:grid-cols-[auto_auto_minmax(0,1fr)_12rem_auto_auto] @3xl:gap-x-5 @3xl:px-5";
+    "grid grid-cols-[auto_auto_minmax(0,1fr)_auto] items-center gap-x-3 p-4 @3xl:grid-cols-[auto_auto_minmax(0,1fr)_10rem_auto_auto] @3xl:gap-x-5 @3xl:px-5";
 // Narrow: the dots line up with the text below, and the touch area reaches past them on both sides
 const GRIP_CELL =
     "relative -mx-2 h-11 w-6 after:absolute after:inset-y-0 after:-left-2 after:-right-3 @3xl:row-span-2 @3xl:w-8";

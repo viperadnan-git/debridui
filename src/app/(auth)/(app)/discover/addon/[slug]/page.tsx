@@ -43,7 +43,7 @@ const DiscoverAddonPage = memo(function DiscoverAddonPage() {
     const { catalogDef, isLoading } = useAddonCatalogDef(addonId, type, id);
 
     return (
-        <div className="space-y-4 pb-12 md:space-y-6 lg:px-6">
+        <div className="space-y-4 pb-16 md:space-y-6 lg:px-6">
             <PageHeader
                 title={isLoading ? <Skeleton className="h-10 w-48" /> : (catalogDef?.name ?? id)}
                 info={catalogDef && `${type === "movie" ? "Films" : "Series"} from the ${catalogDef.addonName} addon.`}

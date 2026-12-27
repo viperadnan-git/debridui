@@ -49,7 +49,7 @@ function MediaDetails({ media, mediaId, type }: MediaDetailsProps) {
         <div className="space-y-10 sm:space-y-12">
             {media ? <MediaHeader media={media} mediaId={mediaId} type={type} /> : <MediaHeaderSkeleton type={type} />}
 
-            <div className="mx-auto w-full max-w-7xl space-y-10 sm:space-y-12 lg:px-4">
+            <div className="mx-auto w-full max-w-7xl space-y-10 sm:space-y-12 lg:px-6">
                 {type === "show" && <ShowEpisodes media={media} mediaId={mediaId} />}
                 {type === "movie" && !media && <SourcesSkeleton />}
                 {type === "movie" && media?.ids?.imdb && (

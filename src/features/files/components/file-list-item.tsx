@@ -23,7 +23,7 @@ interface FileListItemProps {
     className?: string;
 }
 
-const FILE_ROW = "flex items-center gap-2.5 px-3 py-1.5 md:py-2";
+const FILE_ROW = "flex items-center gap-2.5 px-3 py-1.5 md:px-4 md:py-2";
 
 // The colours of `FileStatusBadge`; a transfer that is not moving is grey
 const DOWNLOAD = { fill: "bg-blue-500/15", text: "text-blue-700 dark:text-blue-400" };
@@ -215,11 +215,11 @@ export const FileListItem = memo(function FileListItem({
                                 <CollapsibleTrigger
                                     data-row-open
                                     title={file.name}
-                                    className="truncate text-start text-sm/5 font-medium">
+                                    className="truncate text-start text-sm/5 font-medium md:text-[15px]/5">
                                     <Highlight>{file.name}</Highlight>
                                 </CollapsibleTrigger>
                             ) : (
-                                <div title={file.name} className="truncate text-sm/5 font-medium">
+                                <div title={file.name} className="truncate text-sm/5 font-medium md:text-[15px]/5">
                                     <Highlight>{file.name}</Highlight>
                                 </div>
                             )}
@@ -241,7 +241,7 @@ export const FileListItem = memo(function FileListItem({
                             </div>
                         </div>
 
-                        <div className="flex h-4 items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-muted-foreground tabular-nums md:gap-2">
+                        <div className="flex h-4 items-center gap-1 overflow-hidden whitespace-nowrap text-xs text-muted-foreground tabular-nums md:gap-2 md:text-[13px]/4">
                             <SizeDisplay
                                 status={file.status}
                                 size={file.size}
@@ -270,7 +270,7 @@ export const FileListItem = memo(function FileListItem({
                     <CollapsibleTrigger
                         data-tap-through
                         aria-label={`Files in ${file.name}`}
-                        className="-my-1.5 -mr-3 -ml-2.5 hidden w-11 shrink-0 items-center justify-center self-stretch text-muted-foreground mobile-touch:flex">
+                        className="-my-1.5 -mr-3 md:-mr-4 -ml-2.5 hidden w-11 shrink-0 items-center justify-center self-stretch text-muted-foreground mobile-touch:flex">
                         <CaretDownIcon
                             weight="bold"
                             className="size-4 transition-transform duration-200 in-data-panel-open:rotate-180"
@@ -287,8 +287,8 @@ function FileRowSkeleton() {
         <div className={cn(FILE_ROW, "border-b border-hairline bg-card")}>
             <Skeleton className="size-4 shrink-0 rounded-[5px] mobile-touch:hidden" />
             <div className="min-w-0 flex-1 space-y-0.5">
-                <SkeletonText className="w-2/3 text-sm/5" />
-                <div className="flex justify-between text-xs">
+                <SkeletonText className="w-2/3 text-sm/5 md:text-[15px]/5" />
+                <div className="flex justify-between text-xs md:text-[13px]/4">
                     <SkeletonText className="w-14" />
                     <SkeletonText className="w-24" />
                 </div>

@@ -36,7 +36,7 @@ export function LinkDetails({ download }: { download: WebDownload }) {
     );
 
     return (
-        <div className="px-3 py-2.5 md:pl-9.5">
+        <div className="px-3 py-2.5 md:pr-4 md:pl-10.5">
             <dl className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]/5">
                 <Detail label="Name">{download.name}</Detail>
                 {download.error && (

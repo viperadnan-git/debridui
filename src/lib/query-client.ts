@@ -20,15 +20,27 @@ export const retryDelay = (failureCount: number, error: Error) =>
         ? error.retryAfter * 1000
         : Math.min(1000 * 2 ** failureCount, 30_000);
 
+const PERSIST_INTERVAL = 1000;
+
 function createIDBPersister(idbValidKey: IDBValidKey = "reactQuery") {
+    let latest: PersistedClient;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
     return {
-        persistClient: async (client: PersistedClient) => {
-            await set(idbValidKey, client);
+        // Every query event asks for a save, and each save copies the whole cache on the main thread
+        persistClient: (client: PersistedClient) => {
+            latest = client;
+            timer ??= setTimeout(() => {
+                timer = undefined;
+                set(idbValidKey, latest).catch(console.error);
+            }, PERSIST_INTERVAL);
         },
         restoreClient: async () => {
             return await get<PersistedClient>(idbValidKey);
         },
         removeClient: async () => {
+            clearTimeout(timer);
+            timer = undefined;
             await del(idbValidKey);
         },
     } satisfies Persister;

@@ -1,11 +1,21 @@
 "use client";
 
 import { WarningCircleIcon } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/empty-state";
-import { ImagePreview } from "@/features/preview/components/renderers/image-preview";
+import { Spinner } from "@/components/ui/spinner";
 import { TextPreview } from "@/features/preview/components/renderers/text-preview";
 import type { DebridFileNode } from "@/lib/debrid/types";
 import { FileType } from "@/types";
+
+// Its zoom library is of no use to the rest of the app
+const ImagePreview = dynamic(() => import("./renderers/image-preview").then((m) => m.ImagePreview), {
+    loading: () => (
+        <div className="flex h-full items-center justify-center">
+            <Spinner className="size-8" />
+        </div>
+    ),
+});
 
 interface PreviewContentProps {
     file: DebridFileNode;

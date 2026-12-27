@@ -10,22 +10,15 @@ export function SettingsPage({
     title,
     info,
     actions,
-    wide,
     children,
 }: {
     title: string;
     info: string;
     actions?: ReactNode;
-    /** For content that fills the width; plain settings stay narrow, so controls sit near their labels */
-    wide?: boolean;
     children: ReactNode;
 }) {
     return (
-        <div
-            className={cn(
-                "space-y-3 max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-6 max-md:duration-200 md:space-y-4",
-                !wide && "max-w-3xl"
-            )}>
+        <div className="space-y-3 max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-6 max-md:duration-200 md:space-y-4">
             <PageHeader title={title} info={info} actions={actions} />
             <div className="space-y-8">{children}</div>
         </div>
@@ -45,7 +38,7 @@ export function SettingsHeading({
     action?: ReactNode;
 }) {
     return (
-        <div className="flex min-h-8 items-end justify-between gap-4">
+        <div className="flex items-end justify-between gap-4">
             <div className="space-y-1">
                 <div className="flex items-center gap-2">
                     <h2 className="font-semibold">{title}</h2>
@@ -57,7 +50,8 @@ export function SettingsHeading({
                 </div>
                 {description && <p className="text-sm text-pretty text-muted-foreground">{description}</p>}
             </div>
-            {action}
+            {/* A button is taller than the title; it must not push the section down */}
+            {action && <div className="-my-1 shrink-0">{action}</div>}
         </div>
     );
 }

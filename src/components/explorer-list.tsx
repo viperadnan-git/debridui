@@ -42,8 +42,8 @@ export function ExplorerList({
     const heading = currentPage > 1 ? `Page ${currentPage}` : title;
 
     return (
-        <div ref={ref} className="overflow-hidden max-md:-mx-3 md:rounded-lg md:border md:border-hairline">
-            <div className="relative flex items-center gap-2.5 px-3 py-1 border-b max-md:border-t bg-muted/20 text-sm text-muted-foreground">
+        <div ref={ref} className="overflow-hidden max-md:-mx-3 md:rounded-4xl md:border md:border-hairline">
+            <div className="relative flex items-center gap-2.5 px-3 md:px-4 py-1 border-b max-md:border-t bg-muted/20 text-sm text-muted-foreground">
                 <div className="shrink-0 mobile-touch:hidden">
                     <Checkbox
                         aria-label={`Select all ${title.toLowerCase()} on this page`}

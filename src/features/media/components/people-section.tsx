@@ -31,7 +31,7 @@ export const PeopleSection = memo(function PeopleSection({ mediaId, type }: Peop
                         </ScrollCarouselItem>
                     </SkeletonRepeat>
                 ) : (
-                    people?.cast.slice(0, 18).map((member) => (
+                    people?.cast.map((member) => (
                         <ScrollCarouselItem key={member.person.ids.trakt}>
                             <div className="w-28 py-1 sm:w-32">
                                 <PersonCard person={member.person} caption={member.characters?.join(", ")} />

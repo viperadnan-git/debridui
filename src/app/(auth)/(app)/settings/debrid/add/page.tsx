@@ -13,7 +13,6 @@ export default function AddAccountPage() {
 
     return (
         <SettingsPage
-            wide
             title={service ? `Connect ${formatAccountType(service)}` : "Add debrid"}
             info="Choose a debrid service, then connect it with its API key.">
             {service ? (

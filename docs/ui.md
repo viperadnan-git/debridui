@@ -43,7 +43,7 @@ Every colour, line and fill comes from a token, never a hex value. Palette colou
 
 ## Controls
 
-- One main button per view. Never give a destructive action the main style.
+- One main button per view. Never give a destructive action the main style. Buttons in settings rows are `secondary`.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
 - Never nest a button in a row that is itself a button; lay it beside the row.
 - Everything in a context menu is also reachable elsewhere.
@@ -68,6 +68,7 @@ Every colour, line and fill comes from a token, never a hex value. Palette colou
 
 - One `h1` per page, with no subtitle. `PageHeader` puts what the page is for behind its `info` button; anything needed to use the page goes on the page.
 - The app layout sets page padding and the phone back button; pages must not add their own.
+- Content starts 16px from the edge on phones, except Files and Links, which use 12px to leave names more room. From `lg`, artwork pages add `px-6`; settings pages all share one width, set in their layout.
 - A layout never hides its `children`. If phones and wider screens show different things at a route, its `page.tsx` chooses. Next.js scrolls to the page after navigation, and does nothing when the page is hidden.
 - Rows that scroll sideways reach the edge of the screen, so it is clear there is more.
 - The page, order and search of a list live in the URL through [nuqs](https://nuqs.dev), so back and refresh keep them.

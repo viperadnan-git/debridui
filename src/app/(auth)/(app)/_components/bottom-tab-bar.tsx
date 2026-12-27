@@ -52,7 +52,7 @@ export function BottomTabBar() {
             <ul className="relative grid h-14 grid-cols-5 items-center">
                 <li
                     aria-hidden
-                    className="pointer-events-none absolute inset-y-0 left-0 flex w-1/5 items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                    className="pointer-events-none absolute inset-y-0 left-0 flex w-1/5 items-center justify-center transition-transform duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]"
                     style={{ transform: `translateX(${pillIndex * 100}%)` }}>
                     <span
                         className={cn(
@@ -71,7 +71,7 @@ export function BottomTabBar() {
                             onClick={tab.href === "/search" ? handleSearchTap : undefined}
                             className={cn(
                                 buttonVariants({ variant: "ghost" }),
-                                "relative h-full w-full rounded-full hover:bg-transparent active:scale-90",
+                                "relative h-full w-full rounded-full hover:bg-transparent active:text-foreground active:not-aria-[haspopup]:translate-y-0",
                                 active ? "text-foreground" : "text-muted-foreground"
                             )}>
                             {tab.icon ? (

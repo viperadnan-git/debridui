@@ -42,7 +42,7 @@ export default function HelpPage() {
 
             <div className="space-y-8">
                 {DISCORD_URL && (
-                    <Card className="relative block bg-[#5865F2] p-6 text-white sm:p-8">
+                    <Card className="relative block bg-[#5865F2] p-6 text-white">
                         <DiscordLogoIcon
                             weight="fill"
                             aria-hidden

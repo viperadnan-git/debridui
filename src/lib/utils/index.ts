@@ -8,8 +8,9 @@ import type { AccountType } from "@/lib/schemas";
 import { FileType } from "@/types";
 
 export const clearAppCache = async () => {
-    await del("DEBRIDUI_CACHE");
+    // First, so a save still waiting has nothing left to write
     queryClient.clear();
+    await del("DEBRIDUI_CACHE");
     if (typeof window !== "undefined") {
         localStorage.removeItem(STREAMING_STORAGE_KEY);
     }

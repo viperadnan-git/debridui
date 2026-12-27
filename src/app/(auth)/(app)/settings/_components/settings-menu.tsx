@@ -54,7 +54,9 @@ export function SettingsMenu() {
 
     return (
         <nav aria-label="Settings" className="space-y-5 md:space-y-4">
-            <h1 className="text-2xl font-bold md:px-3 md:text-lg">Settings</h1>
+            <h1 className="py-1 text-2xl font-semibold tracking-tight max-md:mb-3 md:px-3 md:py-1.5 md:text-lg">
+                Settings
+            </h1>
 
             <div className={MENU_GROUP}>
                 <Item

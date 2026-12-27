@@ -23,7 +23,7 @@ interface LinkRowProps {
 }
 
 // The measures of a row on Files
-const LINK_ROW = "flex items-center gap-2.5 border-b border-hairline px-3 py-1.5 md:py-2";
+const LINK_ROW = "flex items-center gap-2.5 border-b border-hairline px-3 py-1.5 md:px-4 md:py-2";
 // Phones put the actions beside the details, so the name gets the full width; md+ centers them on the row
 const LINK_GRID = "grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-0.5";
 const LINK_ACTIONS = "col-start-2 row-start-2 flex items-center md:row-span-2 md:row-start-1";
@@ -53,7 +53,7 @@ function LinkMeta({ download, showProgress }: { download: WebDownload; showProgr
     const host = download.host ?? hostOf(download.originalLink);
 
     return (
-        <div className="flex h-7 min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground tabular-nums md:h-4">
+        <div className="flex h-7 min-w-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground tabular-nums md:h-4 md:text-[13px]/4">
             <LinkStatusLabel status={download.status} />
             {showProgress && (
                 <>
@@ -169,7 +169,7 @@ export const LinkRow = memo(function LinkRow({ download, isSelected, onToggleSel
                     <CollapsibleTrigger
                         data-row-open
                         title={download.name}
-                        className="col-span-2 truncate text-start text-sm/5 font-medium md:col-span-1">
+                        className="col-span-2 truncate text-start text-sm/5 font-medium md:col-span-1 md:text-[15px]/5">
                         {download.name}
                     </CollapsibleTrigger>
                     <LinkMeta download={download} showProgress={showProgress} />
@@ -188,8 +188,8 @@ export function LinkRowSkeleton() {
         <div className={LINK_ROW}>
             <Skeleton className="size-4 shrink-0 rounded-[5px] mobile-touch:hidden" />
             <div className={LINK_GRID}>
-                <SkeletonText className="col-span-2 w-2/3 text-sm/5 md:col-span-1" />
-                <SkeletonText className="w-40 text-xs max-md:leading-7" />
+                <SkeletonText className="col-span-2 w-2/3 text-sm/5 md:col-span-1 md:text-[15px]/5" />
+                <SkeletonText className="w-40 text-xs max-md:leading-7 md:text-[13px]/4" />
                 <div className={LINK_ACTIONS}>
                     <Skeleton className="h-5 w-20" />
                 </div>

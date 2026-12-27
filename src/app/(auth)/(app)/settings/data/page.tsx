@@ -23,8 +23,9 @@ async function clearCache(key?: string[]) {
         if (key) {
             queryClient.removeQueries({ queryKey: key });
         } else {
-            await del("DEBRIDUI_CACHE");
+            // First, so a save still waiting has nothing left to write
             queryClient.clear();
+            await del("DEBRIDUI_CACHE");
         }
         toast.success("Cache cleared", { id: toastId });
     } catch (error) {
@@ -47,7 +48,7 @@ export default function DataPage() {
         <SettingsPage title="Data & backup" info="Back up your setup, or clear what DebridUI has saved.">
             <SettingsSection title="Backup">
                 <SettingsRow label="Export a backup" description="Your preferences, addons and debrids in one file">
-                    <Button size="sm" onClick={exportBackup} disabled={isExporting}>
+                    <Button size="sm" variant="secondary" onClick={exportBackup} disabled={isExporting}>
                         {isExporting && <Spinner />}
                         Export
                     </Button>
@@ -66,7 +67,7 @@ export default function DataPage() {
                                 </>
                             )
                         }>
-                        <Button size="sm" onClick={dropzone.open}>
+                        <Button size="sm" variant="secondary" onClick={dropzone.open}>
                             Choose file
                         </Button>
                     </SettingsRow>
@@ -115,12 +116,15 @@ export default function DataPage() {
                     </Select>
                 </SettingsRow>
                 <SettingsRow label="Download links" description="For the debrid in use">
-                    <Button size="sm" onClick={() => clearCache([currentAccount.id, "getDownloadLink"])}>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => clearCache([currentAccount.id, "getDownloadLink"])}>
                         Clear
                     </Button>
                 </SettingsRow>
                 <SettingsRow label="Everything" description="Pages load fresh the next time you open them">
-                    <Button size="sm" onClick={() => clearCache()}>
+                    <Button size="sm" variant="secondary" onClick={() => clearCache()}>
                         Clear
                     </Button>
                 </SettingsRow>

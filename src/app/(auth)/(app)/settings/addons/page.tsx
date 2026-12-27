@@ -21,7 +21,6 @@ export default function AddonsPage() {
 
     return (
         <SettingsPage
-            wide
             title="Addons"
             info="Stremio addons add sources to Play and catalogs to Home."
             actions={<RefreshButton onRefresh={refresh} />}>

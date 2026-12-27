@@ -270,22 +270,15 @@ export default class RealDebridClient extends BaseClient {
         }
 
         const all: DebridFile[] = [];
-        let results: DebridFile[] = [];
-        let offset = 0;
-        const limit = 100;
-        const maxResults = 100;
-        const maxPages = 10;
-
-        for (let page = 0; page < maxPages && results.length < maxResults; page++) {
-            const { files, hasMore } = await this.getTorrentList({ offset, limit });
-            all.push(...files);
-            results = searchFiles(all, searchQuery);
-
-            if (!hasMore || results.length >= maxResults) break;
-            offset += limit;
+        const limit = 5000; // The most the API sends at once
+        let hasMore = true;
+        while (hasMore) {
+            const page = await this.getTorrentList({ offset: all.length, limit });
+            all.push(...page.files);
+            hasMore = page.hasMore && page.files.length > 0;
         }
 
-        return results.slice(0, maxResults);
+        return (await searchFiles(all, searchQuery)).slice(0, 100);
     }
 
     async findTorrentById(torrentId: string): Promise<DebridFile | null> {
