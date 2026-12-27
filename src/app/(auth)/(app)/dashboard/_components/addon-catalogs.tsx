@@ -1,5 +1,6 @@
 "use client";
 
+import { SkeletonRepeat } from "@/components/skeletons";
 import {
     type AddonCatalogDef,
     catalogSlug,
@@ -34,10 +35,11 @@ export function AddonCatalogs() {
     const { catalogs, isLoading } = useAddonCatalogDefs();
 
     if (isLoading) {
-        return Array.from({ length: 2 }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-            <MediaSection key={i} title="From your addons" isLoading />
-        ));
+        return (
+            <SkeletonRepeat count={2}>
+                <MediaSection title="From your addons" isLoading />
+            </SkeletonRepeat>
+        );
     }
 
     return catalogs.map((catalog) => (

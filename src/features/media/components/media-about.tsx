@@ -4,6 +4,7 @@ import { ChartLineIcon, GlobeIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
+import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toggleVariants } from "@/components/ui/toggle";
@@ -11,6 +12,8 @@ import { useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trak
 import type { TraktMedia } from "@/lib/trakt";
 import { formatLocalizedDate } from "@/lib/utils";
 import { SiteLogo } from "./site-logo";
+
+const SCORES = "grid shrink-0 grid-cols-2 gap-x-8 gap-y-4 sm:flex";
 
 const displayName = (type: "region" | "language", code?: string) =>
     code && new Intl.DisplayNames("en", { type }).of(type === "region" ? code.toUpperCase() : code);
@@ -112,7 +115,7 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
     return (
         <section className="space-y-4">
             <SectionDivider label={`About ${media.title}`} />
-            <Card className="gap-0 divide-y divide-border/40 py-0">
+            <Card className="gap-0 divide-y divide-hairline py-0">
                 {(billing.length > 0 || scores.length > 0 || ratingsLoading) && (
                     <div className="flex flex-col gap-x-12 gap-y-5 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
                         <dl className="space-y-3">
@@ -140,17 +143,21 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
                                                     );
                                                 })
                                         ) : (
-                                            <span className="flex h-7 items-center">
-                                                <Skeleton className="h-5 w-44" />
-                                            </span>
+                                            <SkeletonText className="w-44" />
                                         )}
                                     </dd>
                                 </div>
                             ))}
                         </dl>
-                        {ratingsLoading && <Skeleton className="h-30 w-64 shrink-0 sm:h-13" />}
+                        {ratingsLoading && (
+                            <div className={SCORES}>
+                                <SkeletonRepeat count={4}>
+                                    <Skeleton className="h-13 w-20" />
+                                </SkeletonRepeat>
+                            </div>
+                        )}
                         {scores.length > 0 && (
-                            <ul className="grid shrink-0 grid-cols-2 gap-x-8 gap-y-4 sm:flex">
+                            <ul className={SCORES}>
                                 {scores.map(({ label, logo, value, href }) => (
                                     <li key={label}>
                                         <a

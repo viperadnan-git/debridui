@@ -4,7 +4,7 @@ import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTi
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { formatAccountType } from "@/lib/utils";
 
-const ROW = "h-2.5 w-24 rounded-full bg-muted";
+const ART_BAR = "h-2.5 w-24 rounded-full bg-muted";
 
 /** Takes the place of a list that the debrid service failed to send */
 export function DebridLoadError({ title, onRetry }: { title: string; onRetry: () => void }) {
@@ -14,9 +14,9 @@ export function DebridLoadError({ title, onRetry }: { title: string; onRetry: ()
         <Empty role="alert" className="px-6">
             {/* The error pages' crooked poster, as list rows */}
             <EmptyMedia aria-hidden className="flex-col gap-2">
-                <div className={ROW} />
+                <div className={ART_BAR} />
                 <div className="h-2.5 w-24 translate-x-1 rotate-6 rounded-full bg-brand" />
-                <div className={ROW} />
+                <div className={ART_BAR} />
             </EmptyMedia>
             <EmptyHeader>
                 <EmptyTitle>{title}</EmptyTitle>

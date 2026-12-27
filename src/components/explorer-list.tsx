@@ -7,9 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 
-export const EXPLORER_CHECKBOX =
-    "data-checked:border-brand data-checked:bg-brand data-checked:text-brand-foreground dark:data-checked:bg-brand data-indeterminate:border-brand data-indeterminate:bg-brand data-indeterminate:text-brand-foreground";
-
 /** The column Files and Links share: header, add box, list, pagination */
 export function ExplorerPage({ children }: { children: ReactNode }) {
     return <div className={cn("flex flex-col gap-3 pb-24 max-md:-mx-1 md:gap-4", PAGE_COLUMN)}>{children}</div>;
@@ -41,14 +38,14 @@ export function ExplorerList({
     const heading = currentPage > 1 ? `Page ${currentPage}` : title;
 
     return (
-        <div className="overflow-hidden max-md:-mx-3 md:rounded-lg md:border md:border-border/50">
+        <div className="overflow-hidden max-md:-mx-3 md:rounded-lg md:border md:border-hairline">
             <div className="relative flex items-center gap-2.5 px-3 py-1 border-b max-md:border-t bg-muted/20 text-sm text-muted-foreground">
                 <div className="shrink-0 mobile-touch:hidden">
                     <Checkbox
                         aria-label={`Select all ${title.toLowerCase()} on this page`}
                         checked={isAllSelected === true}
                         indeterminate={isAllSelected === "indeterminate"}
-                        className={EXPLORER_CHECKBOX}
+                        variant="brand"
                         // A partial selection clears
                         onCheckedChange={() => onSelectAll(!isAllSelected)}
                     />

@@ -5,7 +5,7 @@ import { Children, type ComponentProps, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-const ARROW =
+const SCROLL_ARROW =
     "absolute inset-y-0 z-10 my-auto rounded-full border-foreground/15 opacity-0 transition-opacity duration-300 group-hover/scroll:opacity-100 focus-visible:opacity-100 disabled:hidden max-lg:hidden pointer-coarse:hidden";
 
 /** Addon catalogs list 100 titles; building them all at once stalls scrolling */
@@ -53,7 +53,7 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
                 aria-label="Scroll back"
                 disabled={!canScroll.left}
                 onClick={() => scroll(-1)}
-                className={cn(ARROW, "left-2")}>
+                className={cn(SCROLL_ARROW, "left-2")}>
                 <CaretLeftIcon weight="bold" />
             </Button>
             <Button
@@ -62,7 +62,7 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
                 aria-label="Scroll forward"
                 disabled={!canScroll.right}
                 onClick={() => scroll(1)}
-                className={cn(ARROW, "right-2")}>
+                className={cn(SCROLL_ARROW, "right-2")}>
                 <CaretRightIcon weight="bold" />
             </Button>
         </div>

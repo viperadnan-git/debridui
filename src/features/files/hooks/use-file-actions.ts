@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { askToConfirm } from "@/components/confirm-dialog";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { type FileSelection, useSelectionStore } from "@/features/files/stores/selection";
 import { downloadM3UPlaylist, fetchDownloadLinks } from "@/features/files/utils/file";
@@ -31,6 +32,10 @@ export async function removeTorrentWithCleanup(
 
 export async function retryTorrentsWithCleanup(client: DebridClient, accountId: string, fileIds: string[]) {
     const results = await client.restartTorrents(fileIds);
+    useSelectionStore.getState().selectFiles(
+        fileIds.filter((id) => results[id]?.success),
+        false
+    );
     invalidateTorrentQueries(accountId);
     return results;
 }
@@ -111,6 +116,16 @@ export function useFileMutationActions() {
         }
     );
 
+    const deleteFiles = async (files: DebridFile[]) => {
+        const confirmed = await askToConfirm({
+            title: `Delete ${files.length} file${files.length === 1 ? "" : "s"}?`,
+            description: files.length === 1 ? `“${files[0].name}” can’t be restored.` : "This can’t be undone.",
+            confirmText: "Delete",
+            variant: "destructive",
+        });
+        if (confirmed) deleteMutation.mutate(files.map(({ id }) => id));
+    };
+
     const airlockMutation = useToastMutation(
         async ({ fileIds, airlocked }: { fileIds: string[]; airlocked: boolean }) => {
             const result = { success: 0, error: 0, airlocked };
@@ -155,5 +170,11 @@ export function useFileMutationActions() {
         }
     );
 
-    return { deleteMutation, retryMutation, airlockMutation, supportsAirlock: !!client.setAirlocked };
+    return {
+        deleteFiles,
+        isDeleting: deleteMutation.isPending,
+        retryMutation,
+        airlockMutation,
+        supportsAirlock: !!client.setAirlocked,
+    };
 }

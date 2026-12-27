@@ -5,9 +5,6 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle }
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-// Item draws its own border, so rows carry the divider instead of their card
-export const ROW_DIVIDER = "rounded-none border-0 border-t border-border/40 first:border-t-0";
-
 export function SettingsPage({
     title,
     info,
@@ -91,7 +88,7 @@ export function SettingsRow({
     className?: string;
 }) {
     return (
-        <Item className={cn("min-h-15 flex-nowrap", ROW_DIVIDER, className)}>
+        <Item variant="row" className={cn("min-h-15", className)}>
             {media && <ItemMedia>{media}</ItemMedia>}
             <ItemContent className="min-w-0">
                 <ItemTitle className="whitespace-normal">
@@ -117,7 +114,7 @@ export function SettingsRow({
 /** A note under a setting, inside its card */
 export function SettingsNote({ children }: { children: ReactNode }) {
     return (
-        <p className="border-t border-border/40 bg-foreground/3 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        <p className="border-t border-hairline bg-fill px-4 py-3 text-xs leading-relaxed text-muted-foreground">
             {children}
         </p>
     );

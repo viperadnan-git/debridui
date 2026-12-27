@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { HighlightProvider } from "@/components/highlight";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { CommandGroup, CommandList } from "@/components/ui/command";
 import { FileContextMenu } from "@/features/files/components/file-context-menu";
 import type { SearchState } from "@/features/search/hooks/use-search-logic";
@@ -29,12 +30,13 @@ export const SEARCH_LIST = "max-h-none min-h-0 scroll-py-2 overscroll-contain p-
 const groupHeading = (label: string) => <h2 className="text-base font-semibold text-foreground">{label}</h2>;
 
 export function TitlesSkeleton() {
-    return Array.from({ length: 6 }, (_, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-        <div key={i} className="flex items-center gap-4 p-2">
-            <TitleDetailsSkeleton />
-        </div>
-    ));
+    return (
+        <SkeletonRepeat count={6}>
+            <div className="flex items-center gap-4 p-2">
+                <TitleDetailsSkeleton />
+            </div>
+        </SkeletonRepeat>
+    );
 }
 
 const FILTERS = { titles: "Films and series", files: "Files" };

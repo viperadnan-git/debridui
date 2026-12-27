@@ -65,7 +65,7 @@ export async function recordPlayback(input: z.infer<typeof recordPlaybackSchema>
 }
 
 /**
- * Get user's playback history, newest first. Every entry: Play resumes a show from it
+ * Get user's playback history, newest first. A database trigger limits how many are kept
  * Cached per-request to deduplicate DB queries in RSC render tree
  */
 export const getPlaybackHistory = cache(async () => {

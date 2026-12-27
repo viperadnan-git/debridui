@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
+import { askToConfirm } from "@/components/confirm-dialog";
 import { useLinks } from "@/features/links/components/links-provider";
 import { usePreviewStore } from "@/features/preview/stores/preview";
 import { canPreviewFile } from "@/features/preview/utils/registry";
@@ -12,6 +13,14 @@ import { useSettingsStore } from "@/stores/settings";
 import { FileType } from "@/types";
 
 export type LinkAction = "preview" | "copy" | "copyOriginal" | "download" | "airlock" | "retry" | "delete";
+
+export const confirmRemove = (downloads: WebDownload[]) =>
+    askToConfirm({
+        title: `Remove ${downloads.length} download${downloads.length === 1 ? "" : "s"}?`,
+        description: downloads.length === 1 ? `“${downloads[0].name}” can’t be restored.` : "This can’t be undone.",
+        confirmText: "Remove",
+        variant: "destructive",
+    });
 
 /** Shared by row buttons and the list context menu. Actions toast their own errors and never throw. */
 export function useLinkActions() {
@@ -61,6 +70,7 @@ export function useLinkActions() {
             }, "Failed to retry"),
         delete: (d) =>
             guard(async () => {
+                if (!(await confirmRemove([d]))) return;
                 await deleteDownload(d.id);
                 toast.success("Removed");
             }, "Failed to remove"),

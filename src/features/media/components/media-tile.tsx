@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonText, SkeletonTile } from "@/components/skeletons";
 import type { MediaItem } from "@/lib/trakt";
-import { cn } from "@/lib/utils";
 import { MediaCard } from "./media-card";
 
 /** How the titles of a row or grid look */
@@ -37,9 +36,8 @@ export function MediaTile<T extends MediaItem>({
 
 export function MediaTileSkeleton({ captionLines }: { captionLines?: 0 | 1 | 2 }) {
     return (
-        <div className="space-y-2">
-            <Skeleton className="aspect-2/3 rounded-lg" />
-            {!!captionLines && <Skeleton className={cn("w-2/3", captionLines === 2 ? "h-8 sm:h-10" : "h-4 sm:h-5")} />}
-        </div>
+        <SkeletonTile aspect="aspect-2/3">
+            {!!captionLines && <SkeletonText lines={captionLines} className="w-2/3 text-xs sm:text-sm" />}
+        </SkeletonTile>
     );
 }

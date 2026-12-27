@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
@@ -46,13 +47,12 @@ export function PillPicker({ label, items, value, onValueChange, onPrefetch, cla
     );
 }
 
-export function PillPickerSkeleton() {
+export function PillPickerSkeleton({ count = 4 }: { count?: number }) {
     return (
-        <div className="flex gap-2 overflow-hidden py-1">
-            {Array.from({ length: 4 }, (_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                <Skeleton key={i} className="h-9 w-24 shrink-0 rounded-full" />
-            ))}
+        <div className="-mx-4 flex gap-2 overflow-hidden px-4 py-1 lg:mx-0 lg:px-0">
+            <SkeletonRepeat count={count}>
+                <Skeleton className="h-9 w-24 shrink-0 rounded-full" />
+            </SkeletonRepeat>
         </div>
     );
 }

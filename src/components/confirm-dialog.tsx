@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { create } from "zustand";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -21,6 +22,7 @@ interface ConfirmDialogProps {
     cancelText?: string;
     /** Runs once the dialog has closed, as it may remove what holds the dialog */
     onConfirm: () => void;
+    onCancel?: () => void;
     variant?: "destructive" | "default";
 }
 
@@ -32,6 +34,7 @@ export function ConfirmDialog({
     confirmText = "Confirm",
     cancelText = "Cancel",
     onConfirm,
+    onCancel,
     variant = "default",
 }: ConfirmDialogProps) {
     const confirmed = useRef(false);
@@ -39,6 +42,7 @@ export function ConfirmDialog({
     const close = (confirm: boolean) => {
         confirmed.current = confirm;
         onOpenChange(false);
+        if (!confirm) onCancel?.();
     };
 
     return (
@@ -53,7 +57,7 @@ export function ConfirmDialog({
             <AlertDialogContent>
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>
-                    <AlertDialogDescription>{description}</AlertDialogDescription>
+                    <AlertDialogDescription className="wrap-anywhere">{description}</AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                     <AlertDialogCancel>{cancelText}</AlertDialogCancel>
@@ -65,5 +69,28 @@ export function ConfirmDialog({
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
+    );
+}
+
+type ConfirmOptions = Pick<ConfirmDialogProps, "title" | "description" | "confirmText" | "variant">;
+
+const useConfirmStore = create<{ open: boolean; options: ConfirmOptions; answer: (confirmed: boolean) => void }>()(
+    () => ({ open: false, options: { title: "", description: "" }, answer: () => {} })
+);
+
+/** For actions started from several places, or from a menu that closes. Needs `ConfirmHost` in the layout. */
+export const askToConfirm = (options: ConfirmOptions) =>
+    new Promise<boolean>((answer) => useConfirmStore.setState({ open: true, options, answer }));
+
+export function ConfirmHost() {
+    const { open, options, answer } = useConfirmStore();
+    return (
+        <ConfirmDialog
+            {...options}
+            open={open}
+            onOpenChange={(open) => useConfirmStore.setState({ open })}
+            onConfirm={() => answer(true)}
+            onCancel={() => answer(false)}
+        />
     );
 }

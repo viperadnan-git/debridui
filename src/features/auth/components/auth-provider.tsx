@@ -177,7 +177,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
                 description="DebridUI didn’t get an answer from its server. Check your connection, then reload the page."
                 error={sessionError}
                 actions={
-                    <Button size="lg" className="max-md:h-11" onClick={() => window.location.reload()}>
+                    <Button size="lg" onClick={() => window.location.reload()}>
                         Reload page
                     </Button>
                 }

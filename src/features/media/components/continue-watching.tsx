@@ -7,9 +7,9 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
+import { SkeletonText, SkeletonTile } from "@/components/skeletons";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import {
     useClearPlaybackHistory,
@@ -201,8 +201,6 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     );
 });
 
-const MAX_ENTRIES = 20;
-
 export const ContinueWatching = memo(function ContinueWatching() {
     const { data: entries = [], isPending: isHistoryLoading } = usePlaybackHistory();
     const activeRequest = useStreamingStore((s) => s.activeRequest);
@@ -220,10 +218,12 @@ export const ContinueWatching = memo(function ContinueWatching() {
                 title="Continue watching"
                 isLoading={isHistoryLoading}
                 skeleton={
-                    <div className="w-60 space-y-2 py-1 sm:w-72 lg:w-80">
-                        <Skeleton className="aspect-video rounded-lg" />
-                        <Skeleton className="h-10.5 w-3/5" />
-                    </div>
+                    <SkeletonTile aspect="aspect-video" className="w-60 py-1 sm:w-72 lg:w-80">
+                        <div>
+                            <SkeletonText className="w-3/5 leading-snug" />
+                            <SkeletonText className="w-2/5 text-sm" />
+                        </div>
+                    </SkeletonTile>
                 }
                 action={
                     !isHistoryLoading && (
@@ -236,7 +236,7 @@ export const ContinueWatching = memo(function ContinueWatching() {
                         </Button>
                     )
                 }>
-                {entries.slice(0, MAX_ENTRIES).map((entry) => (
+                {entries.map((entry) => (
                     <ScrollCarouselItem key={entry.id}>
                         <ContinueWatchingEntry
                             entry={entry}

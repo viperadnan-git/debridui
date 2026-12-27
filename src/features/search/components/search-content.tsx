@@ -11,7 +11,7 @@ import { useSearchQuery } from "@/features/search/hooks/use-search-query";
 import { getFileHref, getTitleHref, toSearchPick } from "@/features/search/lib/search-pick";
 import type { DebridFile } from "@/lib/debrid/types";
 import type { TraktSearchResult } from "@/lib/trakt";
-import { SEARCH_INPUT, SearchField } from "./search-field";
+import { SearchField } from "./search-field";
 import { SearchHistorySection } from "./search-history-section";
 import { SearchResults } from "./search-results";
 
@@ -66,7 +66,6 @@ export function SearchContent({ onClose }: { onClose: () => void }) {
                             aria-label="Search films, series and files"
                             aria-describedby="search-hint"
                             placeholder="Films, series or files"
-                            className={SEARCH_INPUT}
                         />
                     </CommandPrimitive.Input>
                 </SearchField>
@@ -98,7 +97,7 @@ export function SearchContent({ onClose }: { onClose: () => void }) {
                 )}
             </div>
 
-            <div className="flex shrink-0 items-center gap-5 border-t border-border/50 px-5 py-2.5 text-xs text-muted-foreground max-md:hidden pointer-coarse:hidden [@media(height<32rem)]:hidden">
+            <div className="flex shrink-0 items-center gap-5 border-t border-hairline px-5 py-2.5 text-xs text-muted-foreground max-md:hidden pointer-coarse:hidden [@media(height<32rem)]:hidden">
                 <span className="flex items-center gap-1.5">
                     <Kbd>↑</Kbd>
                     <Kbd>↓</Kbd>

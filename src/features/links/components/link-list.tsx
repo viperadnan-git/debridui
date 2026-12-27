@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ExplorerList } from "@/components/explorer-list";
 import { ListPagination } from "@/components/list-pagination";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { DebridLoadError } from "@/features/accounts/components/debrid-load-error";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { TouchSelectingContext } from "@/hooks/use-touch-select";
@@ -14,7 +15,8 @@ import { useLinks } from "./links-provider";
 
 export function LinkList() {
     const { currentAccount } = useAuthGuaranteed();
-    const { downloads, isLoading, isError, isRefetching, refetch, currentPage, totalPages, setPage } = useLinks();
+    const { downloads, isLoading, isError, isRefetching, refetch, currentPage, totalPages, hasMore, setPage } =
+        useLinks();
 
     // Selection state with account tracking to reset on account change
     const [selection, setSelection] = useState<{ accountId: string; ids: Set<string> }>({
@@ -57,20 +59,17 @@ export function LinkList() {
         return false;
     }, [pageIds, selectedIds]);
 
-    const handleSelectAll = useCallback(
-        (checked: boolean) => {
-            setSelection((prev) => {
-                const next = new Set(prev.ids);
-                if (checked) {
-                    for (const id of pageIds) next.add(id);
-                } else {
-                    for (const id of pageIds) next.delete(id);
-                }
-                return { ...prev, ids: next };
-            });
-        },
-        [pageIds]
-    );
+    const select = (ids: string[], checked: boolean) => {
+        setSelection((prev) => {
+            const next = new Set(prev.ids);
+            for (const id of ids) {
+                if (checked) next.add(id);
+                else next.delete(id);
+            }
+            return { ...prev, ids: next };
+        });
+    };
+    const handleSelectAll = (checked: boolean) => select(pageIds, checked);
 
     // Get selected downloads for bulk actions
     const selectedDownloads = useMemo(() => downloads.filter((d) => selectedIds.has(d.id)), [downloads, selectedIds]);
@@ -87,10 +86,9 @@ export function LinkList() {
                 isRefreshing={isRefetching}>
                 {isLoading ? (
                     <div className="bg-card">
-                        {Array.from({ length: 10 }, (_, i) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                            <LinkRowSkeleton key={i} />
-                        ))}
+                        <SkeletonRepeat count={10}>
+                            <LinkRowSkeleton />
+                        </SkeletonRepeat>
                     </div>
                 ) : downloads.length > 0 ? (
                     <LinkContextMenu downloads={downloads}>
@@ -114,13 +112,17 @@ export function LinkList() {
                 )}
             </ExplorerList>
 
-            {totalPages > 1 && !isLoading && (
-                <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
-            )}
+            <ListPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                hasMore={hasMore}
+                onPageChange={setPage}
+            />
 
             <LinkSelectionBar
                 selectedDownloads={selectedDownloads}
                 onClearSelection={clearAll}
+                onDeselect={(ids) => select(ids, false)}
                 isAllSelected={headerCheckboxState === true}
                 onToggleAll={() => handleSelectAll(headerCheckboxState !== true)}
             />

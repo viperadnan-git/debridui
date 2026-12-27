@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 // The ghost hover is close to the bar's own colour
 const ON_BAR =
-    "hover:bg-foreground/10 focus-visible:border-foreground/60 focus-visible:ring-foreground/30 dark:hover:bg-foreground/10";
+    "hover:bg-fill-strong focus-visible:border-foreground/60 focus-visible:ring-foreground/30 dark:hover:bg-fill-strong";
 
 interface SelectionAction {
     onClick: () => void;
@@ -69,7 +69,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                     aria-label="Selection actions"
                     inert={!visible}
                     className={cn(
-                        "fixed z-50 max-md:z-60 dark bg-card text-foreground transition-[opacity,translate] duration-300 ease-out",
+                        "fixed z-45 dark bg-card text-foreground transition-[opacity,translate] duration-300 ease-out",
                         "dark:bg-secondary dark:inset-shadow-[0_1px_rgb(255_255_255/0.14)]",
                         "max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-4xl max-md:pb-[env(safe-area-inset-bottom)]",
                         "md:bottom-6 md:left-1/2 md:flex md:h-11 md:items-center md:gap-0.5 md:rounded-full md:pr-1 md:pl-5",
@@ -97,7 +97,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                                 size="sm"
                                 onClick={onToggleAll}
                                 className={cn(
-                                    "relative ml-auto bg-foreground/10 after:absolute after:-inset-y-1.5 after:inset-x-0 md:hidden",
+                                    "relative ml-auto bg-fill-strong after:absolute after:-inset-y-1.5 after:inset-x-0 md:hidden",
                                     ON_BAR
                                 )}>
                                 {isAllSelected ? "Deselect all" : "Select all"}
@@ -172,7 +172,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                         aria-label="Clear selection"
                         onClick={onClear}
                         className={cn(
-                            "text-foreground/70 max-md:absolute max-md:top-1.5 max-md:right-3 max-md:bg-foreground/10 max-md:after:absolute max-md:after:-inset-1",
+                            "text-foreground/70 max-md:absolute max-md:top-1.5 max-md:right-3 max-md:bg-fill-strong max-md:after:absolute max-md:after:-inset-1",
                             ON_BAR
                         )}>
                         <XIcon weight="bold" />

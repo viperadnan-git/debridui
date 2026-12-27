@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Command as CommandPrimitive } from "cmdk";
 import { cn } from "cn";
 import type * as React from "react";
@@ -125,10 +125,6 @@ function CommandItem({ className, children, ...props }: React.ComponentProps<typ
             )}
             {...props}>
             {children}
-            <CheckIcon
-                weight="bold"
-                className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100"
-            />
         </CommandPrimitive.Item>
     );
 }

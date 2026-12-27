@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -132,10 +133,9 @@ function ViewSkeleton({ quickPlay }: { quickPlay: boolean }) {
     if (!quickPlay) return <SourceListSkeleton />;
     return (
         <div className={SMART_CHIPS}>
-            {Array.from({ length: 3 }, (_, index) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: placeholders never move
-                <Skeleton key={index} className={SMART_CHIP} />
-            ))}
+            <SkeletonRepeat count={3}>
+                <Skeleton className={SMART_CHIP} />
+            </SkeletonRepeat>
         </div>
     );
 }

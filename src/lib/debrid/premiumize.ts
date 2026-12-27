@@ -285,10 +285,8 @@ export default class PremiumizeClient extends BaseClient {
 
         return {
             files: paginatedFiles,
-            offset,
-            limit,
             hasMore: offset + limit < files.length,
-            total: files.length,
+            totalPages: Math.ceil(files.length / limit),
         };
     }
 
@@ -805,10 +803,8 @@ export default class PremiumizeClient extends BaseClient {
                 error: t.message && t.status === "error" ? t.message : undefined,
                 downloadLink: downloadLinks.get(t.id),
             })),
-            offset,
-            limit,
             hasMore: offset + limit < total,
-            total,
+            totalPages: Math.ceil(total / limit),
         };
     }
 

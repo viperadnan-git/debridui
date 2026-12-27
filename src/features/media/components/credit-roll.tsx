@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
 import { cn } from "@/lib/utils";
 
 export interface Credit {
@@ -31,12 +31,9 @@ export function CreditRoll({ credits, className }: { credits: Credit[]; classNam
                                 )}
                             </span>
                         ))}
-                        {Array.from({ length: pendingLines }, (_, i) => (
-                            // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                            <span key={i} className="flex h-[1lh] items-center">
-                                <Skeleton className="h-3.5 w-28" />
-                            </span>
-                        ))}
+                        <SkeletonRepeat count={pendingLines}>
+                            <SkeletonText className="w-28" />
+                        </SkeletonRepeat>
                     </dd>
                 </div>
             ))}

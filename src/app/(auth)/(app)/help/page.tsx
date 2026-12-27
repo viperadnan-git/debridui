@@ -64,7 +64,7 @@ export default function HelpPage() {
                                 rel="noopener noreferrer"
                                 className={cn(
                                     buttonVariants({ size: "lg" }),
-                                    "mt-6 bg-white text-black hover:bg-white/90 focus-visible:ring-white/60 max-sm:h-11"
+                                    "mt-6 bg-white text-black hover:bg-white/90 focus-visible:ring-white/60"
                                 )}>
                                 Join Discord
                                 <ArrowSquareOutIcon weight="bold" />
@@ -89,7 +89,7 @@ export default function HelpPage() {
                             href={REPO_URL}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:h-11")}>
+                            className={buttonVariants({ variant: "secondary", size: "lg" })}>
                             View repository
                             <ArrowSquareOutIcon weight="bold" />
                         </a>
@@ -98,7 +98,7 @@ export default function HelpPage() {
                         {GITHUB_LINKS.map(({ href, icon: Icon, label, description }) => (
                             <Item
                                 key={href}
-                                className="flex-nowrap rounded-none border-0 border-t border-border/40 first:border-t-0 focus-visible:ring-inset"
+                                variant="row"
                                 render={
                                     <a href={href} target="_blank" rel="noopener noreferrer">
                                         <ItemMedia>

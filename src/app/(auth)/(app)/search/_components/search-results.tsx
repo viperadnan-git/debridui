@@ -8,7 +8,6 @@ import { HighlightProvider } from "@/components/highlight";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { ScrollCarousel, ScrollCarouselItem } from "@/components/scroll-carousel";
 import { Button } from "@/components/ui/button";
-import { Item } from "@/components/ui/item";
 import { FileContextMenu } from "@/features/files/components/file-context-menu";
 import { PersonCard } from "@/features/media/components/person-card";
 import { FileDetails } from "@/features/search/components/file-details";
@@ -21,7 +20,7 @@ import type { TraktPersonFull } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
 import { FILTERS, type Filter, type SearchGroups } from "./search-groups";
 import { SearchSection } from "./search-section";
-import { RESULT_LIST, RESULT_ROW, TitleList, TitlesSkeleton } from "./title-results";
+import { ResultRow, TitleList, TitlesSkeleton } from "./title-results";
 
 interface SearchResultsProps {
     query: string;
@@ -102,7 +101,7 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
                                         <Button
                                             variant="secondary"
                                             size="lg"
-                                            className="w-full max-md:h-11"
+                                            className="w-full"
                                             onClick={() => {
                                                 setFilter("files");
                                                 window.scrollTo({ top: 0 });
@@ -156,19 +155,15 @@ export function SearchResults({ query, search, people: peopleSearch, groups, fil
 function FileList({ files }: { files: DebridFile[] }) {
     return (
         <FileContextMenu files={files}>
-            <div className={RESULT_LIST}>
+            <div className="grid gap-3">
                 {files.map((file) => (
-                    <Item
+                    <ResultRow
                         key={file.id}
-                        variant="muted"
                         data-file-id={file.id}
                         render={<Link href={getFileHref(file.id)} />}
-                        className={cn(
-                            RESULT_ROW,
-                            "bg-card [content-visibility:auto] [contain-intrinsic-size:auto_5rem] data-menu-open:bg-muted"
-                        )}>
+                        className="[content-visibility:auto] [contain-intrinsic-size:auto_5rem] data-menu-open:bg-muted">
                         <FileDetails file={file} />
-                    </Item>
+                    </ResultRow>
                 ))}
             </div>
         </FileContextMenu>

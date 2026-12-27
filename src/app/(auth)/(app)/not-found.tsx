@@ -9,7 +9,7 @@ export default function PageNotFound() {
             title="Nothing at this address"
             description="Check the link for typos, or start from Home."
             actions={
-                <Link href="/dashboard" className={buttonVariants({ size: "lg", className: "max-md:h-11" })}>
+                <Link href="/dashboard" className={buttonVariants({ size: "lg" })}>
                     Go to Home
                 </Link>
             }

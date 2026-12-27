@@ -1,8 +1,10 @@
+import { SkeletonText } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { CreditRoll } from "./credit-roll";
+import { HERO_FRAME } from "./hero-frame";
 import { HeroLogo } from "./hero-logo";
-import { HERO_FRAME } from "./media-header";
+import { HeroTextSkeleton } from "./hero-text-skeleton";
 
 /**
  * Leaves the next row in view and stays near the 16:9 of its artwork. Upright phones follow the poster instead,
@@ -28,20 +30,10 @@ export function HeroCarouselSkeleton() {
             {/* The artwork, faded like the media header's */}
             <Skeleton className="absolute inset-0 rounded-none mask-b-from-25% max-md:portrait:mask-b-to-62%" />
             <div className={HERO_CONTENT}>
-                <div className={HERO_TEXT}>
-                    <Skeleton className="h-16 w-56 sm:h-24 sm:w-80 lg:h-32" />
-                    <Skeleton className="h-5 w-64" />
-                    <Skeleton className="h-5 w-56 lg:hidden" />
-                    <div className="flex gap-3">
-                        <Skeleton className="h-11 rounded-4xl max-sm:flex-1 sm:w-44" />
-                        <Skeleton className="size-11 rounded-4xl sm:w-32" />
-                    </div>
-                    <div className={cn(HERO_OVERVIEW, "flex flex-col justify-around")}>
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full max-lg:hidden" />
-                        <Skeleton className="h-4 w-2/3" />
-                    </div>
-                </div>
+                <HeroTextSkeleton className={HERO_TEXT} facts={<Skeleton className="h-5 w-56 lg:hidden" />}>
+                    {/* Two lines, three from `lg` */}
+                    <SkeletonText lines={3} className={cn(HERO_OVERVIEW, "max-lg:*:first:hidden")} />
+                </HeroTextSkeleton>
                 <CreditRoll
                     className={HERO_CREDITS}
                     credits={[

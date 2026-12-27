@@ -6,6 +6,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { USER_ACCOUNTS_KEY } from "@/features/accounts/hooks/use-user-accounts";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { cn } from "@/lib/utils";
 import { RefreshButton } from "../_components/refresh-button";
 import { SettingsHeading, SettingsPage } from "../_components/settings-list";
 import { AccountCard } from "./_components/account-card";
@@ -30,7 +31,7 @@ export default function AccountsPage() {
             actions={
                 <>
                     <RefreshButton onRefresh={refresh} />
-                    <Link href="/settings/debrid/add" className={buttonVariants({ size: "lg" })}>
+                    <Link href="/settings/debrid/add" className={cn(buttonVariants({ size: "lg" }), "max-md:min-h-10")}>
                         <PlusIcon weight="bold" />
                         <span className="max-sm:sr-only">Add debrid</span>
                     </Link>

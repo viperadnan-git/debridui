@@ -4,6 +4,7 @@ import { CaretDownIcon, PlayIcon } from "@phosphor-icons/react";
 import { memo, useRef, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ExpandableText } from "@/components/expandable-text";
+import { SkeletonText } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Item, ItemDescription, ItemMedia } from "@/components/ui/item";
@@ -16,11 +17,11 @@ import { Rating } from "./rating";
 import { Sources } from "./sources";
 import { WatchButton } from "./watch-button";
 
-const ROW =
+const EPISODE_ROW =
     "relative grid items-start grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-4 lg:grid-cols-[2rem_15rem_minmax(0,1fr)] lg:gap-x-5";
-const THUMBNAIL = "relative aspect-video overflow-hidden rounded-lg bg-muted/30 sm:row-span-2";
+const EPISODE_THUMBNAIL = "relative aspect-video overflow-hidden rounded-lg bg-muted/30 sm:row-span-2";
 
-const FACTS = "flex items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums sm:text-sm";
+const EPISODE_FACTS = "flex items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums sm:text-sm";
 
 interface EpisodeCardProps {
     episode: TraktEpisode;
@@ -70,7 +71,7 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
             open={isOpen}
             onOpenChange={(open) => animateHeight(overviewRef.current, () => setIsOpen(open))}
             className={cn("transition-colors sm:rounded-xl", isOpen ? "bg-card" : "pointer-fine:hover:bg-card")}>
-            <Item className={ROW}>
+            <Item className={EPISODE_ROW}>
                 <span
                     className={cn(
                         "hidden self-center text-center text-2xl font-semibold tabular-nums lg:row-span-2 lg:block",
@@ -85,7 +86,7 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                             variant="ghost"
                             aria-label={`Play episode ${episode.number}, ${title}`}
                             className={cn(
-                                THUMBNAIL,
+                                EPISODE_THUMBNAIL,
                                 "group/thumb z-10 h-auto w-full border-0 p-0 has-[>svg]:p-0 data-loading:animate-pulse"
                             )}>
                             {image}
@@ -95,7 +96,7 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                         </Button>
                     </WatchButton>
                 ) : (
-                    <ItemMedia className={cn(THUMBNAIL, isUpcoming && "opacity-50")}>{image}</ItemMedia>
+                    <ItemMedia className={cn(EPISODE_THUMBNAIL, isUpcoming && "opacity-50")}>{image}</ItemMedia>
                 )}
 
                 {/* The trigger covers the whole row; the thumbnail sits above it */}
@@ -114,7 +115,7 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                             aria-hidden
                         />
                     </span>
-                    <span className={cn(FACTS, "flex-wrap")}>
+                    <span className={cn(EPISODE_FACTS, "flex-wrap")}>
                         {isLastPlayed && (
                             <span className="font-medium text-foreground dark:text-brand">Last played</span>
                         )}
@@ -139,7 +140,11 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                                 <ItemDescription className="leading-relaxed">{episode.overview}</ItemDescription>
                             ))}
                         {isOpen && (
-                            <div className={cn(FACTS, "h-8 empty:hidden group-has-[button]/overview:empty:flex")}>
+                            <div
+                                className={cn(
+                                    EPISODE_FACTS,
+                                    "h-8 empty:hidden group-has-[button]/overview:empty:flex"
+                                )}>
                                 {!isUpcoming && (
                                     <>
                                         {!showsDate && date}
@@ -168,14 +173,14 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
 
 export function EpisodeSkeleton() {
     return (
-        <Item className={ROW}>
+        <Item className={EPISODE_ROW}>
             <Skeleton className="hidden h-7 self-center lg:row-span-2 lg:block" />
-            <Skeleton className={THUMBNAIL} />
-            <div className="space-y-2 self-center sm:self-start sm:pt-1">
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-4 w-1/4 sm:h-5" />
+            <Skeleton className={EPISODE_THUMBNAIL} />
+            <div className="space-y-1 self-center sm:self-start sm:pt-1">
+                <SkeletonText className="w-3/4 text-base leading-snug sm:text-lg sm:leading-snug" />
+                <SkeletonText className="w-1/4 text-xs sm:text-sm" />
             </div>
-            <Skeleton className="h-11.5 max-sm:col-span-full" />
+            <SkeletonText lines={2} className="leading-relaxed max-sm:col-span-full" />
         </Item>
     );
 }

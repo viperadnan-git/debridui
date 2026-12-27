@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import type { ComponentProps } from "react";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { Item } from "@/components/ui/item";
 import { TitleDetails, TitleDetailsSkeleton } from "@/features/search/components/title-details";
 import { useRecordSearchPick } from "@/features/search/hooks/use-search-history";
@@ -8,8 +10,9 @@ import { getTitleHref, titleKey, toSearchPick } from "@/features/search/lib/sear
 import type { TraktSearchResult } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
 
-export const RESULT_LIST = "grid gap-3";
-export const RESULT_ROW = "flex-nowrap items-center gap-4 rounded-2xl p-2.5 pr-4";
+export function ResultRow({ className, ...props }: ComponentProps<typeof Item>) {
+    return <Item className={cn("flex-nowrap gap-4 bg-card p-2.5 pr-4", className)} {...props} />;
+}
 
 function TitleRow({ result }: { result: TraktSearchResult }) {
     const { mutate: recordPick } = useRecordSearchPick();
@@ -17,8 +20,7 @@ function TitleRow({ result }: { result: TraktSearchResult }) {
     if (!media) return null;
 
     return (
-        <Item
-            variant="muted"
+        <ResultRow
             render={
                 <Link
                     href={getTitleHref(result)}
@@ -28,18 +30,15 @@ function TitleRow({ result }: { result: TraktSearchResult }) {
                     }}
                 />
             }
-            className={cn(
-                RESULT_ROW,
-                "bg-card [content-visibility:auto] [contain-intrinsic-size:auto_10rem] sm:[contain-intrinsic-size:auto_10.25rem]"
-            )}>
+            className="[content-visibility:auto] [contain-intrinsic-size:auto_10rem] sm:[contain-intrinsic-size:auto_10.25rem]">
             <TitleDetails media={media} type={result.movie ? "movie" : "show"} />
-        </Item>
+        </ResultRow>
     );
 }
 
 export function TitleList({ results }: { results: TraktSearchResult[] }) {
     return (
-        <div className={RESULT_LIST}>
+        <div className="grid gap-3">
             {results.map((result) => (
                 <TitleRow key={titleKey(result)} result={result} />
             ))}
@@ -49,13 +48,12 @@ export function TitleList({ results }: { results: TraktSearchResult[] }) {
 
 export function TitlesSkeleton() {
     return (
-        <div className={RESULT_LIST}>
-            {Array.from({ length: 6 }, (_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                <div key={i} className={cn("flex bg-card", RESULT_ROW)}>
+        <div className="grid gap-3">
+            <SkeletonRepeat count={6}>
+                <ResultRow>
                     <TitleDetailsSkeleton />
-                </div>
-            ))}
+                </ResultRow>
+            </SkeletonRepeat>
         </div>
     );
 }

@@ -6,6 +6,7 @@ import { differenceInDays, format } from "date-fns";
 import Image from "next/image";
 import { type ReactNode, useMemo } from "react";
 import { toast } from "sonner";
+import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Item, ItemMedia } from "@/components/ui/item";
@@ -13,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { authClient } from "@/lib/auth-client";
 import { parseUserAgent } from "@/lib/media/player";
 import { cn, formatRelativeTime, formatSessionIp } from "@/lib/utils";
-import { ROW_DIVIDER, SettingsNote, SettingsRow, SettingsSection } from "../../_components/settings-list";
+import { SettingsNote, SettingsRow, SettingsSection } from "../../_components/settings-list";
 
 const USER_SESSIONS_KEY = ["user-sessions"];
 
@@ -28,14 +29,14 @@ const OS_LOGOS: Record<string, string> = {
 };
 
 // The details span a narrow row, and sit under the name in a wide one
-const ROW = cn(ROW_DIVIDER, "@container grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 py-3");
-const DETAILS = "space-y-1 text-xs leading-5 @max-lg:col-span-full @lg:col-start-2";
+const SESSION_ROW = "@container grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 py-3";
+const SESSION_DETAILS = "space-y-1 text-xs leading-5 @max-lg:col-span-full @lg:col-start-2";
 
 /** One colour and no browser logo, so a long list stays calm; the title names both */
 function DeviceLogo({ os }: { os: string }) {
     const logo = OS_LOGOS[os];
     return (
-        <div className="flex size-10 items-center justify-center rounded-xl bg-foreground/5">
+        <div className="flex size-10 items-center justify-center rounded-xl bg-fill">
             {logo ? (
                 <Image
                     src={`https://api.iconify.design/${logo}.svg`}
@@ -54,7 +55,7 @@ function DeviceLogo({ os }: { os: string }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <li className="min-w-0 rounded-lg bg-foreground/5 px-2 py-0.5 wrap-anywhere">
+        <li className="min-w-0 rounded-lg bg-fill px-2 py-0.5 wrap-anywhere">
             <span className="text-muted-foreground">{label}</span> {children}
         </li>
     );
@@ -130,20 +131,25 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                     </Button>
                 )
             }>
-            {isPending &&
-                [1, 2].map((i) => (
-                    <Item key={i} className={ROW}>
+            {isPending && (
+                <SkeletonRepeat count={2}>
+                    <Item variant="row" className={SESSION_ROW}>
                         <Skeleton className="size-10 rounded-xl" />
                         <div>
-                            <Skeleton className="my-0.5 h-4 w-36" />
-                            <Skeleton className="my-1 h-3 w-24" />
+                            <SkeletonText className="w-36 leading-5" />
+                            <SkeletonText className="w-24 text-xs leading-5" />
                         </div>
-                        <div className={DETAILS}>
-                            <Skeleton className="my-0.5 h-4 w-full" />
-                            <Skeleton className="h-6 w-2/3" />
+                        <div className={SESSION_DETAILS}>
+                            <SkeletonText />
+                            {/* The facts wrap in a narrow row */}
+                            <div className="space-y-1.5">
+                                <Skeleton className="h-6 w-2/5 @lg:hidden" />
+                                <Skeleton className="h-6 w-2/3" />
+                            </div>
                         </div>
                     </Item>
-                ))}
+                </SkeletonRepeat>
+            )}
             {sessionsError && <SettingsRow label="Could not load your devices" description={sessionsError.message} />}
             {sortedSessions.map((sessionItem) => {
                 const { os, summary } = parseUserAgent(sessionItem.userAgent);
@@ -156,7 +162,7 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                 const signedInAt = format(signedIn, "PPpp");
 
                 return (
-                    <Item key={sessionItem.id} className={ROW}>
+                    <Item key={sessionItem.id} variant="row" className={SESSION_ROW}>
                         <ItemMedia>
                             <DeviceLogo os={os} />
                         </ItemMedia>
@@ -186,7 +192,7 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                                 Sign out
                             </Button>
                         )}
-                        <div className={DETAILS}>
+                        <div className={SESSION_DETAILS}>
                             {/* One line until opened, so touch can read all of it too */}
                             <details className="group text-muted-foreground">
                                 <summary className="focus-ring cursor-pointer list-none truncate rounded-sm wrap-anywhere group-open:whitespace-normal [&::-webkit-details-marker]:hidden">

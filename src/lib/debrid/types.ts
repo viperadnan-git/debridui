@@ -48,10 +48,9 @@ export type DebridFile = {
 
 export type DebridFileList = {
     files: DebridFile[];
-    offset: number;
-    limit: number;
     hasMore: boolean;
-    total?: number;
+    /** Missing when the service does not say how many there are */
+    totalPages?: number;
 };
 
 export type DebridFileStatus =
@@ -155,8 +154,7 @@ export type WebDownloadAddResult = {
 
 export type WebDownloadList = {
     downloads: WebDownload[];
-    offset: number;
-    limit: number;
     hasMore: boolean;
-    total?: number;
+    /** Missing when the service does not say how many there are */
+    totalPages?: number;
 };

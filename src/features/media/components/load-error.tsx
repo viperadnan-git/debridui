@@ -2,7 +2,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { TraktError } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
-import { HERO_FRAME } from "./media-header";
+import { HERO_FRAME } from "./hero-frame";
 
 interface LoadErrorProps {
     subject: "title" | "person";

@@ -234,10 +234,8 @@ export default class AllDebridClient extends BaseClient {
 
         return {
             files,
-            offset,
-            limit,
             hasMore: endIndex < this.torrentOrder.length,
-            total: this.torrentOrder.length,
+            totalPages: Math.ceil(this.torrentOrder.length / limit),
         };
     }
 
@@ -487,10 +485,8 @@ export default class AllDebridClient extends BaseClient {
                 createdAt: new Date(link.date * 1000),
                 host: link.host,
             })),
-            offset,
-            limit,
             hasMore: offset + limit < total,
-            total,
+            totalPages: Math.ceil(total / limit),
         };
     }
 

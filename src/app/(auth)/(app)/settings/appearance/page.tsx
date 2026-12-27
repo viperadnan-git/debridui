@@ -56,7 +56,7 @@ export default function AppearancePage() {
                         key={value}
                         htmlFor={`theme-${value}`}
                         className="group cursor-pointer flex-col items-stretch gap-2.5">
-                        <div className="relative aspect-3/4 sm:aspect-4/3 overflow-hidden rounded-2xl border-2 border-border/50 transition-colors group-hover:border-border group-has-data-checked:border-primary">
+                        <div className="relative aspect-3/4 sm:aspect-4/3 overflow-hidden rounded-2xl border-2 border-hairline transition-colors group-hover:border-border group-has-data-checked:border-primary">
                             <MiniHome dark={value !== "light"} />
                             {value === "system" && <MiniHome className="[clip-path:polygon(0_0,100%_0,0_100%)]" />}
                         </div>

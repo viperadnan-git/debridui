@@ -43,7 +43,7 @@ export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSele
         return count + collectFileNodes(processFileNodes({ fileNodes, hideTrash, smartOrder: false })).length;
     }, 0);
 
-    const { deleteMutation, retryMutation, airlockMutation, supportsAirlock } = useFileMutationActions();
+    const { deleteFiles, isDeleting, retryMutation, airlockMutation, supportsAirlock } = useFileMutationActions();
     const { copyMutation, downloadMutation, playlistMutation } = useFileLinkActions(linkTargets);
     const hasLinks = linkTargets.length > 0;
 
@@ -92,8 +92,8 @@ export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSele
                 delete:
                     wholeFiles.length > 0
                         ? {
-                              isPending: deleteMutation.isPending,
-                              onClick: () => deleteMutation.mutate(wholeFiles.map((f) => f.id)),
+                              isPending: isDeleting,
+                              onClick: () => deleteFiles(wholeFiles),
                           }
                         : undefined,
             }}

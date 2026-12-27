@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 /** Three fill a phone. More of them scroll sideways there, so the next one shows at the edge */
 export const SMART_CHIPS = "-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none sm:gap-3 pointer-fine:flex-wrap";
 export const SMART_CHIP = "h-27 min-w-26 flex-1 rounded-2xl max-[22rem]:min-w-22.5 sm:min-w-28 sm:max-w-48";
-const SLOT = "m-1 flex h-9 items-center gap-1 rounded-xl px-2 text-xs font-medium sm:px-3 sm:text-sm";
+const RELEASE_SLOT = "m-1 flex h-9 items-center gap-1 rounded-xl px-2 text-xs font-medium sm:px-3 sm:text-sm";
 
 interface SmartChipProps {
     /** All of one resolution, best first */
@@ -40,7 +40,7 @@ export function SmartChip({ files, request }: SmartChipProps) {
             <button
                 type="button"
                 onClick={() => play(file)}
-                className="group/play flex min-h-0 flex-1 flex-col justify-between rounded-t-2xl px-3 pt-3 pb-1 text-left transition-colors focus-ring focus-visible:-outline-offset-2 active:bg-foreground/8 pointer-fine:hover:bg-foreground/5 max-[22rem]:px-2.5 sm:px-4">
+                className="group/play flex min-h-0 flex-1 flex-col justify-between rounded-t-2xl px-3 pt-3 pb-1 text-left transition-colors focus-ring focus-visible:-outline-offset-2 active:bg-fill-strong pointer-fine:hover:bg-fill max-[22rem]:px-2.5 sm:px-4">
                 <span className="flex items-center justify-between">
                     <span className="font-heading text-xl leading-none font-semibold tabular-nums max-[22rem]:text-lg max-[22rem]:leading-none">
                         <span className="sr-only">Play </span>
@@ -64,12 +64,12 @@ export function SmartChip({ files, request }: SmartChipProps) {
             </button>
 
             {files.length === 1 ? (
-                <p className={cn(SLOT, "text-muted-foreground")}>{release}</p>
+                <p className={cn(RELEASE_SLOT, "text-muted-foreground")}>{release}</p>
             ) : (
                 <DropdownMenu>
                     <DropdownMenuTrigger
                         className={cn(
-                            SLOT,
+                            RELEASE_SLOT,
                             // The touch area reaches the edges of the chip
                             "relative bg-background text-left transition-colors before:absolute before:-inset-1 focus-ring focus-visible:-outline-offset-2 data-popup-open:bg-foreground/10 dark:bg-foreground/8 dark:data-popup-open:bg-foreground/16 dark:pointer-fine:hover:bg-foreground/12"
                         )}>
@@ -91,7 +91,7 @@ export function SmartChip({ files, request }: SmartChipProps) {
                                     key={source.url}
                                     value={source.url}
                                     closeOnClick
-                                    className="min-h-13"
+                                    className="min-h-13 max-md:py-2"
                                     onClick={() => {
                                         haptic("tick");
                                         setChosenUrl(source.url);

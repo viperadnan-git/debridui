@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmHost } from "@/components/confirm-dialog";
 import { SplashScreen } from "@/components/splash-screen";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { PreviewDialog } from "@/features/preview/components/preview-dialog";
@@ -35,6 +36,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </main>
             <BottomTabBar />
             <PreviewDialog />
+            <ConfirmHost />
         </SearchProvider>
     );
 }

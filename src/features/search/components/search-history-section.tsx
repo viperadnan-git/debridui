@@ -71,7 +71,7 @@ export function SearchHistorySection({ onClose }: { onClose: () => void }) {
                             }}
                             className={cn(
                                 buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                                "text-muted-foreground opacity-0 group-hover/command-item:opacity-100 group-data-[selected=true]/command-item:opacity-100 hover:bg-foreground/10 pointer-coarse:size-11 pointer-coarse:opacity-100"
+                                "text-muted-foreground opacity-0 group-hover/command-item:opacity-100 group-data-[selected=true]/command-item:opacity-100 hover:bg-fill-strong pointer-coarse:size-11 pointer-coarse:opacity-100"
                             )}>
                             <XIcon weight="bold" />
                         </span>

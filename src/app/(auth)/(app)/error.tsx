@@ -17,7 +17,7 @@ export default function PageError({ error, retry }: { error: unknown; retry: () 
             description="Something broke while showing it. Try again, or open another page."
             error={error}
             actions={
-                <Button size="lg" className="max-md:h-11" onClick={retry}>
+                <Button size="lg" onClick={retry}>
                     Try again
                 </Button>
             }

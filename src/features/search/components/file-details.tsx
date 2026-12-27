@@ -10,7 +10,7 @@ export function FileDetails({ file }: { file: DebridFile }) {
 
     return (
         <>
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-foreground/6 text-muted-foreground">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-fill text-muted-foreground">
                 <FileIcon aria-hidden className="size-5" />
             </div>
             <div className="min-w-0 flex-1 space-y-2">

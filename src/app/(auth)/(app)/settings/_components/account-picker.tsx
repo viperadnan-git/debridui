@@ -81,7 +81,7 @@ export function AccountPicker() {
                 <Link
                     href="/settings/debrid/add"
                     aria-label="Add a debrid"
-                    className="focus-ring flex w-20 shrink-0 flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-foreground/20 text-xs font-medium text-muted-foreground active:bg-foreground/5">
+                    className="focus-ring flex w-20 shrink-0 flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-foreground/20 text-xs font-medium text-muted-foreground active:bg-fill-strong">
                     <PlusIcon weight="bold" className="size-5" />
                     Add
                 </Link>

@@ -15,7 +15,8 @@ interface LinksContextValue {
     isError: boolean;
     isRefetching: boolean;
     currentPage: number;
-    totalPages: number;
+    totalPages?: number;
+    hasMore: boolean;
     setPage: (page: number) => void;
     addDownloads: (links: string[]) => Promise<WebDownloadAddResult[]>;
     isAdding: boolean;
@@ -45,41 +46,33 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         queryKey: listKey,
         queryFn: () => client.getWebDownloadList({ offset, limit: WEB_DOWNLOADS_PAGE_SIZE }),
         retry: debridRetry(),
+        // Keeps the number of pages while the next one loads; its rows are not shown
+        placeholderData: (previous, previousQuery) =>
+            previousQuery?.queryKey[0] === currentAccount.id ? previous : undefined,
         refetchInterval: client.refreshInterval,
     });
+    const { data, isFetching, isPlaceholderData } = listQuery;
 
     // Merge API list with ephemeral links (if client supports them)
     const downloads = useMemo(() => {
-        const apiDownloads = listQuery.data?.downloads ?? [];
+        const apiDownloads = (isPlaceholderData ? undefined : data?.downloads) ?? [];
         if (!client.supportsEphemeralLinks) return apiDownloads;
         // Only show ephemeral links on first page
         if (currentPage !== 1) return apiDownloads;
         const apiIds = new Set(apiDownloads.map((d) => d.id));
         return [...ephemeralLinks.filter((d) => !apiIds.has(d.id)), ...apiDownloads];
-    }, [client.supportsEphemeralLinks, ephemeralLinks, listQuery.data, currentPage]);
-
-    // Calculate total pages (same pattern as useFileExplorer)
-    const totalPages = useMemo(() => {
-        const data = listQuery.data;
-        if (!data) return currentPage;
-
-        if (data.total !== undefined) {
-            return Math.ceil(data.total / WEB_DOWNLOADS_PAGE_SIZE);
-        }
-
-        if (!data.hasMore) {
-            return Math.ceil((offset + data.downloads.length) / WEB_DOWNLOADS_PAGE_SIZE);
-        }
-
-        return currentPage + 1;
-    }, [listQuery.data, offset, currentPage]);
+    }, [client.supportsEphemeralLinks, ephemeralLinks, data, isPlaceholderData, currentPage]);
 
     // Deleting everything on the last page leaves it empty, so go back to one that exists
-    const { data, isFetching } = listQuery;
     const isPastEnd = currentPage > 1 && !isFetching && data?.downloads.length === 0 && !data.hasMore;
+    const totalPages = data?.totalPages;
+    const hasMore = !isPlaceholderData && !!data?.hasMore;
     useEffect(() => {
-        if (isPastEnd) setPage(Math.max(1, Math.min(totalPages, currentPage - 1)), "replace");
-    }, [isPastEnd, totalPages, currentPage, setPage]);
+        if (!isPastEnd) return;
+        const previousPage = currentPage - 1;
+        const isPreviousKnown = queryClient.getQueryData([currentAccount.id, "webDownloads", "list", previousPage]);
+        setPage(Math.min(totalPages || (isPreviousKnown ? previousPage : 1), previousPage), "replace");
+    }, [isPastEnd, totalPages, currentPage, setPage, queryClient, currentAccount.id]);
 
     // Add/Unlock links
     const addMutation = useMutation({
@@ -152,11 +145,12 @@ export function LinksProvider({ children }: { children: ReactNode }) {
     const value = useMemo(
         () => ({
             downloads,
-            isLoading: listQuery.isLoading,
+            isLoading: listQuery.isLoading || isPlaceholderData,
             isError: listQuery.isError,
             isRefetching: listQuery.isRefetching,
             currentPage,
             totalPages,
+            hasMore,
             setPage,
             addDownloads: addMutation.mutateAsync,
             isAdding: addMutation.isPending,
@@ -187,8 +181,10 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         [
             downloads,
             listQuery,
+            isPlaceholderData,
             currentPage,
             totalPages,
+            hasMore,
             setPage,
             addMutation,
             saveMutation,

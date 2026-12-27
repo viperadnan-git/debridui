@@ -52,7 +52,7 @@ export default function DataPage() {
                         Export
                     </Button>
                 </SettingsRow>
-                <div {...dropzone.getRootProps()} className={cn(dropzone.isDragActive && "bg-foreground/10")}>
+                <div {...dropzone.getRootProps()} className={cn(dropzone.isDragActive && "bg-fill-strong")}>
                     <input {...dropzone.getInputProps()} />
                     <SettingsRow
                         label="Restore from a backup"

@@ -1,5 +1,6 @@
 import { ArrowSquareOutIcon, LightningIcon } from "@phosphor-icons/react";
 import { type ReactNode, useId, useState } from "react";
+import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,9 +19,9 @@ const ALL_ADDONS = "all";
 /** Shows most lists whole. Only very long ones are cut, as the rest of the page is below */
 const FIRST_ROWS = 40;
 
-const ROW = "relative border-t border-border/60";
+const SOURCE_ROW = "relative border-t border-hairline";
 /** The name, then the rest under it, or beside it where there is room */
-const ROW_TEXT = "grid grid-cols-1 gap-x-8 gap-y-1.5 lg:grid-cols-[2fr_3fr]";
+const SOURCE_TEXT = "grid grid-cols-1 gap-x-8 gap-y-1.5 lg:grid-cols-[2fr_3fr]";
 
 interface SourceListProps {
     request: StreamingRequest;
@@ -141,7 +142,7 @@ function ByAddon({ sources, children }: ByAddonProps) {
             {Array.from(new Set(sources.map(({ addonId }) => addonId)), (addonId) => {
                 const own = sources.filter((source) => source.addonId === addonId);
                 return (
-                    <section key={addonId} className="border-t border-border/60">
+                    <section key={addonId} className="border-t border-hairline">
                         <h3 className="px-4 pt-3 text-xs font-semibold wrap-anywhere text-muted-foreground">
                             {own[0].addonName}
                         </h3>
@@ -167,7 +168,7 @@ function SourceRow({ source, isBest, request }: SourceRowProps) {
     return (
         <li
             className={cn(
-                ROW,
+                SOURCE_ROW,
                 "[contain-intrinsic-size:auto_9rem] [content-visibility:auto] first:border-t-0 lg:[contain-intrinsic-size:auto_5.5rem]"
             )}>
             <button
@@ -176,7 +177,7 @@ function SourceRow({ source, isBest, request }: SourceRowProps) {
                 onClick={() => useStreamingStore.getState().playSource(source, request)}
                 aria-label={`Play ${label}${isCached ? ", cached" : ""}`}
                 aria-describedby={textId}
-                className="w-full px-4 py-3 text-left transition-colors focus-ring focus-visible:-outline-offset-2 enabled:active:bg-foreground/8 enabled:pointer-fine:hover:bg-foreground/5">
+                className="w-full px-4 py-3 text-left transition-colors focus-ring focus-visible:-outline-offset-2 enabled:active:bg-fill-strong enabled:pointer-fine:hover:bg-fill">
                 <SourceText id={textId} source={source} badges={<SourceBadges source={source} isBest={isBest} />} />
             </button>
             <div className="absolute top-1.5 right-4">
@@ -189,13 +190,13 @@ function SourceRow({ source, isBest, request }: SourceRowProps) {
 /** A message or a link from the addon, with nothing to play or add */
 function NoteRow({ note }: { note: AddonSource }) {
     return (
-        <li className={cn(ROW, "first:border-t-0")}>
+        <li className={cn(SOURCE_ROW, "first:border-t-0")}>
             {note.externalUrl ? (
                 <a
                     href={note.externalUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block px-4 py-3 transition-colors focus-ring focus-visible:-outline-offset-2 active:bg-foreground/8 pointer-fine:hover:bg-foreground/5">
+                    className="block px-4 py-3 transition-colors focus-ring focus-visible:-outline-offset-2 active:bg-fill-strong pointer-fine:hover:bg-fill">
                     <SourceText
                         source={note}
                         icon={
@@ -216,14 +217,14 @@ function NoteRow({ note }: { note: AddonSource }) {
     );
 }
 
-const BADGE = "rounded-md bg-foreground/7 px-1.5 text-[11px] text-muted-foreground";
+const SOURCE_BADGE = "rounded-md bg-fill px-1.5 text-[11px] text-muted-foreground";
 
 /** What we read from the entry. All that is ours in a row, so it stays quiet */
 function SourceBadges({ source, isBest }: { source: AddonSource; isBest: boolean }) {
     const { url, resolution, quality, size, isCached } = source;
     const badge = (text?: string | false) =>
         text && (
-            <Badge key={text} className={BADGE}>
+            <Badge key={text} className={SOURCE_BADGE}>
                 {text}
             </Badge>
         );
@@ -233,9 +234,9 @@ function SourceBadges({ source, isBest }: { source: AddonSource; isBest: boolean
         <span
             tabIndex={-1}
             className="flex gap-1 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap scrollbar-none">
-            {isBest && <Badge className={cn(BADGE, "text-foreground")}>Best match</Badge>}
+            {isBest && <Badge className={cn(SOURCE_BADGE, "text-foreground")}>Best match</Badge>}
             {isCached && (
-                <Badge className={cn(BADGE, "text-green-800 dark:text-green-500")}>
+                <Badge className={cn(SOURCE_BADGE, "text-green-800 dark:text-green-500")}>
                     <LightningIcon aria-hidden />
                     Cached
                 </Badge>
@@ -260,7 +261,9 @@ interface SourceTextProps {
 /** Everything the addon says, as it wrote it */
 function SourceText({ id, source: { title, description }, icon, badges }: SourceTextProps) {
     return (
-        <span id={id} className={cn(ROW_TEXT, "text-xs leading-relaxed wrap-anywhere text-muted-foreground lg:pr-14")}>
+        <span
+            id={id}
+            className={cn(SOURCE_TEXT, "text-xs leading-relaxed wrap-anywhere text-muted-foreground lg:pr-14")}>
             <span className="space-y-2">
                 <span className="block text-sm leading-snug font-medium text-foreground max-lg:pr-10">
                     {title}
@@ -279,20 +282,15 @@ export function SourceListSkeleton() {
         <div className="space-y-2">
             <PillPickerSkeleton />
             <div className="-mx-4">
-                {Array.from({ length: 10 }, (_, index) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: placeholders never move
-                    <div key={index} className={cn(ROW, ROW_TEXT, "px-4 py-3")}>
+                <SkeletonRepeat count={10}>
+                    <div className={cn(SOURCE_ROW, SOURCE_TEXT, "px-4 py-3 text-xs leading-relaxed")}>
                         <div className="space-y-2">
-                            <Skeleton className="h-5 w-3/5 lg:w-4/5" />
-                            <Skeleton className="h-5 w-4/5 lg:w-3/5" />
+                            <SkeletonText className="w-3/5 text-sm leading-snug lg:w-4/5" />
+                            <Skeleton className="h-5 w-2/5" />
                         </div>
-                        <div className="space-y-1">
-                            <Skeleton className="h-4 w-full lg:w-3/5" />
-                            <Skeleton className="h-4 w-3/4 lg:w-2/5" />
-                            <Skeleton className="h-4 w-1/3 lg:w-1/5" />
-                        </div>
+                        <SkeletonText lines={3} className="lg:w-3/5" />
                     </div>
-                ))}
+                </SkeletonRepeat>
             </div>
         </div>
     );

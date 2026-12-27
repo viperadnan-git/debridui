@@ -3,8 +3,6 @@ import type { MediaItem } from "@/lib/trakt";
 import { MediaRow } from "./media-row";
 import { MediaTile, type MediaTileOptions, MediaTileSkeleton, mediaKey } from "./media-tile";
 
-const TILE = "py-1 w-30 sm:w-36 lg:w-40 2xl:w-48";
-
 interface MediaSectionProps<T extends MediaItem> extends MediaTileOptions<T> {
     title: string;
     type?: "movie" | "show";
@@ -28,14 +26,14 @@ export function MediaSection<T extends MediaItem>({
         <MediaRow
             isLoading={isLoading}
             skeleton={
-                <div className={TILE}>
+                <div className="poster-width py-1">
                     <MediaTileSkeleton captionLines={caption ? captionLines : 0} />
                 </div>
             }
             {...row}>
             {items?.map((item, index) => (
                 <ScrollCarouselItem key={mediaKey(item, index)}>
-                    <div className={TILE}>
+                    <div className="poster-width py-1">
                         <MediaTile item={item} caption={caption} hideRating={hideRating} />
                     </div>
                 </ScrollCarouselItem>

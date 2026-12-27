@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { calculateAge, formatLocalizedDate, formatSessionIp, formatYear } from "./index";
+import { calculateAge, formatLocalizedDate, formatSessionIp, formatShortRelativeTime, formatYear } from "./index";
 
 const zone = process.env.TZ;
 afterEach(() => {
@@ -25,4 +25,15 @@ test("a session's IP says when it is only a network", () => {
     expect(formatSessionIp("2001:0db8:85a3:0012:0000:0000:0000:0000")).toBe("2001:db8:85a3:12::/64");
     expect(formatSessionIp("0000:0000:0000:0000:0000:0000:0000:0000")).toBeNull();
     expect(formatSessionIp("")).toBeNull();
+});
+
+test("a short relative time tells minutes from months", () => {
+    const ago = (minutes: number) => formatShortRelativeTime(new Date(Date.now() - minutes * 60_000));
+    expect([5, 60, 24 * 60, 90 * 24 * 60, 800 * 24 * 60].map(ago)).toEqual([
+        "5m ago",
+        "1h ago",
+        "1d ago",
+        "3mo ago",
+        "2y ago",
+    ]);
 });

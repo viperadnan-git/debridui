@@ -31,10 +31,10 @@ import { AccountPicker } from "./account-picker";
 const BUILD_DATE = new Date(process.env.NEXT_PUBLIC_BUILD_TIME || Date.now());
 
 // Grouped cards on phones, a plain list beside the page on wider screens
-const GROUP =
+const MENU_GROUP =
     "md:space-y-1 max-md:overflow-hidden max-md:rounded-4xl max-md:bg-card max-md:shadow-md max-md:ring-1 max-md:ring-foreground/5";
-const ROW =
-    "min-h-13 flex-nowrap gap-3 py-2 max-md:rounded-none max-md:border-0 max-md:border-t max-md:border-border/40 max-md:first:border-t-0 md:min-h-10 md:px-3 [a]:hover:bg-foreground/5 active:bg-foreground/10 aria-[current=page]:bg-muted";
+const MENU_ROW =
+    "min-h-13 gap-3 py-2 md:min-h-10 md:rounded-2xl md:border-0 md:px-3 active:bg-fill-strong aria-[current=page]:bg-muted";
 
 export function SettingsMenu() {
     const pathname = usePathname();
@@ -53,9 +53,10 @@ export function SettingsMenu() {
         <nav aria-label="Settings" className="space-y-5 md:space-y-4">
             <h1 className="text-2xl font-bold md:px-3 md:text-lg">Settings</h1>
 
-            <div className={GROUP}>
+            <div className={MENU_GROUP}>
                 <Item
-                    className={cn(ROW, "min-h-16")}
+                    variant="row"
+                    className={cn(MENU_ROW, "min-h-16")}
                     render={
                         <Link
                             href="/settings/account"
@@ -76,7 +77,7 @@ export function SettingsMenu() {
 
             <AccountPicker />
 
-            <div className={GROUP}>
+            <div className={MENU_GROUP}>
                 <MenuLink
                     href="/settings/playback"
                     icon={PlayIcon}
@@ -112,10 +113,11 @@ export function SettingsMenu() {
                 <MenuLink href="/settings/data" icon={DatabaseIcon} label="Data & backup" />
             </div>
 
-            <div className={GROUP}>
+            <div className={MENU_GROUP}>
                 <MenuLink href="/help" icon={QuestionIcon} label="Help" />
                 <Item
-                    className={cn(ROW, "cursor-pointer text-destructive hover:bg-destructive/10")}
+                    variant="row"
+                    className={cn(MENU_ROW, "cursor-pointer text-destructive hover:bg-destructive/10")}
                     render={
                         <button type="button" disabled={isLoggingOut} onClick={() => setConfirmLogout(true)}>
                             <SignOutIcon className="size-5 md:size-4" />
@@ -160,7 +162,8 @@ function MenuLink({
 
     return (
         <Item
-            className={ROW}
+            variant="row"
+            className={MENU_ROW}
             render={
                 <Link href={href} aria-current={isCurrent ? "page" : undefined}>
                     <Icon className="size-5 shrink-0 text-muted-foreground md:size-4" />

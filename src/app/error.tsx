@@ -18,12 +18,10 @@ export default function RootError({ error, retry }: { error: unknown; retry: () 
             error={error}
             actions={
                 <>
-                    <Button size="lg" className="max-md:h-11" onClick={retry}>
+                    <Button size="lg" onClick={retry}>
                         Try again
                     </Button>
-                    <Link
-                        href="/dashboard"
-                        className={buttonVariants({ variant: "secondary", size: "lg", className: "max-md:h-11" })}>
+                    <Link href="/dashboard" className={buttonVariants({ variant: "secondary", size: "lg" })}>
                         Go to Home
                     </Link>
                 </>

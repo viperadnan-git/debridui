@@ -327,8 +327,9 @@ export function useBackup() {
                                 return (
                                     <Item
                                         key={key}
+                                        variant="row"
                                         size="xs"
-                                        className="cursor-pointer rounded-none border-0 border-t border-border/50 first:border-t-0 hover:bg-muted/50 has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
+                                        className="has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
                                         render={
                                             <label htmlFor={`backup-${key}`}>
                                                 <Checkbox

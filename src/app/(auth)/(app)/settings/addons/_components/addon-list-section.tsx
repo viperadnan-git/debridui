@@ -7,6 +7,7 @@ import { isSortable } from "@dnd-kit/react/sortable";
 import { PuzzlePieceIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { useUpdateAddonOrders, useUserAddons } from "@/features/addons/hooks/use-addons";
 import type { Addon } from "@/lib/addons/types";
 import { haptic } from "@/lib/haptics";
@@ -43,7 +44,11 @@ export function AddonListSection() {
                 title="Your addons"
                 description="Sources and catalogs follow this order. Drag to change it."
             />
-            {isLoading && [1, 2, 3].map((i) => <AddonCardSkeleton key={i} />)}
+            {isLoading && (
+                <SkeletonRepeat count={3}>
+                    <AddonCardSkeleton />
+                </SkeletonRepeat>
+            )}
             {error && <EmptyState title="Could not load your addons" description={error.message} />}
             {!isLoading && !error && addons.length === 0 && (
                 <EmptyState

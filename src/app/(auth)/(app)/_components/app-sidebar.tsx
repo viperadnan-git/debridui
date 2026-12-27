@@ -49,7 +49,7 @@ export function AppSidebar() {
                 collapsible="none"
                 role="navigation"
                 aria-label="Main"
-                className="fixed inset-y-0 left-0 z-40 box-content h-auto w-12 border-r border-border/50 px-3 py-4 max-md:hidden">
+                className="fixed inset-y-0 left-0 z-40 box-content h-auto w-12 border-r border-hairline px-3 py-4 max-md:hidden">
                 <SidebarHeader className="p-0 pb-5">
                     <SidebarMenu>
                         <RailLink href="/dashboard" label="DebridUI">

@@ -1,4 +1,4 @@
-import { differenceInYears, formatDistanceToNow, formatDuration, parseISO } from "date-fns";
+import { differenceInYears, formatDistanceToNow, formatDistanceToNowStrict, formatDuration, parseISO } from "date-fns";
 import { del } from "idb-keyval";
 import { toast } from "sonner";
 import { ACCOUNT_TYPE_LABELS, CORS_PROXY_URL, EXTENSION_TO_FILE_TYPE, STREAMING_STORAGE_KEY } from "@/lib/constants";
@@ -44,6 +44,12 @@ export const formatSpeed = (bytesPerSec?: number) => {
 
 export const formatRelativeTime = (date: Date) => {
     return formatDistanceToNow(new Date(date), { addSuffix: true });
+};
+
+/** "1h ago", for where width is short. Months are "mo", as "m" is minutes */
+export const formatShortRelativeTime = (date: Date) => {
+    const [count, unit] = formatDistanceToNowStrict(date).split(" ");
+    return `${count}${unit.startsWith("mo") ? "mo" : unit[0]} ago`;
 };
 
 /** Better Auth keeps only the /64 network of an IPv6 address, so say so; a local one is all zeros */

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
+import { SkeletonText, SkeletonTile } from "@/components/skeletons";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,11 +32,13 @@ export function BoxOffice() {
                 isLoading={!data && !error}
                 error={error}
                 skeleton={
-                    <div className="w-60 space-y-2 py-1 sm:w-72 lg:w-80">
-                        <Skeleton className="aspect-video rounded-lg" />
+                    <SkeletonTile aspect="aspect-video" className="w-60 py-1 sm:w-72 lg:w-80">
                         <Skeleton className="h-1" />
-                        <Skeleton className="h-5.5 w-3/5" />
-                    </div>
+                        <div className="flex justify-between leading-snug">
+                            <SkeletonText className="w-3/5" />
+                            <SkeletonText className="w-14" />
+                        </div>
+                    </SkeletonTile>
                 }>
                 {data?.map(({ movie, revenue = 0 }, index) => {
                     if (!movie) return null;

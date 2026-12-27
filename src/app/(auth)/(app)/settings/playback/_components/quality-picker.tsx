@@ -13,7 +13,7 @@ import {
     type QualityRange,
     type StreamingSettings,
 } from "@/stores/settings";
-import { ROW_DIVIDER, SettingsRow } from "../../_components/settings-list";
+import { SettingsRow } from "../../_components/settings-list";
 
 const LADDER = RESOLUTIONS.toReversed();
 
@@ -90,7 +90,8 @@ export function QualityPicker({
                 {options.map(({ id, name, description, range }) => (
                     <Item
                         key={id}
-                        className={cn("min-h-15 cursor-pointer flex-nowrap hover:bg-foreground/5", ROW_DIVIDER)}
+                        variant="row"
+                        className="min-h-15"
                         render={
                             <label htmlFor={`quality-${id}`}>
                                 <RadioGroupItem id={`quality-${id}`} value={id} />

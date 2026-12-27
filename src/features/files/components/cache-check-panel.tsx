@@ -14,7 +14,6 @@ import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { EmptyState } from "@/components/empty-state";
-import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
 import { LinkBox } from "@/components/link-box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -259,7 +258,7 @@ export function CacheCheckPanel({
 
                     {rows.length ? (
                         <>
-                            <div className="flex h-10 shrink-0 items-center gap-2 border-y border-border/50 bg-muted/20 px-5 text-sm text-muted-foreground tabular-nums">
+                            <div className="flex h-10 shrink-0 items-center gap-2 border-y border-hairline bg-muted/20 px-5 text-sm text-muted-foreground tabular-nums">
                                 {isChecking && <Spinner />}
                                 <span role="status" className={cn(failed && !isChecking && "text-destructive")}>
                                     {summary}
@@ -287,7 +286,7 @@ export function CacheCheckPanel({
                                     />
                                 ))}
                             </ul>
-                            <DrawerFooter className="flex-row border-t border-border/50 p-4 *:flex-1 max-md:*:h-11">
+                            <DrawerFooter className="flex-row border-t border-hairline p-4 *:flex-1">
                                 {canCheck && (
                                     <Button
                                         variant={picked.length ? "secondary" : "default"}
@@ -375,12 +374,13 @@ const CacheRow = memo(function CacheRow({
     const name = result?.filename || row.label;
 
     return (
-        <li className="relative flex items-start gap-3 border-b border-border/50 py-3 pr-3 pl-5 transition-colors last:border-b-0 hover:bg-foreground/5">
+        <li className="relative flex items-start gap-3 border-b border-hairline py-3 pr-3 pl-5 transition-colors last:border-b-0 hover:bg-fill">
             <Checkbox
                 id={row.hash}
                 checked={selected}
                 onCheckedChange={(next) => onToggle(row.hash, next)}
-                className={cn("mt-0.5", EXPLORER_CHECKBOX)}
+                variant="brand"
+                className="mt-0.5"
             />
             <div className="min-w-0 flex-1 space-y-1">
                 {/* Stretched over the row, so all of it but the buttons toggles */}

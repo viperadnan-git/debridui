@@ -62,7 +62,7 @@ function useAddSource({ magnet, url }: AddonSource) {
 }
 
 // Small enough for a list row, with a touch area of 44px
-const BUTTON = "relative h-8 shrink-0 before:absolute before:-inset-1.75";
+const ADD_BUTTON = "relative h-8 shrink-0 before:absolute before:-inset-1.75";
 
 /** Adds a source to the files of the debrid; after that it leads to the file */
 export function AddSourceButton({ source, label }: { source: AddonSource; label: string }) {
@@ -73,7 +73,7 @@ export function AddSourceButton({ source, label }: { source: AddonSource; label:
         return (
             <DropdownMenu>
                 <DropdownMenuTrigger
-                    render={<Button variant="secondary" size="sm" className={cn(BUTTON, "gap-1 px-2")} />}
+                    render={<Button variant="secondary" size="sm" className={cn(ADD_BUTTON, "gap-1 px-2")} />}
                     aria-label={`${isReady ? "In your files" : "Downloading to your files"}: ${label}`}>
                     {isReady ? (
                         <CheckIcon weight="bold" className="text-green-800 dark:text-green-500" />
@@ -108,7 +108,7 @@ export function AddSourceButton({ source, label }: { source: AddonSource; label:
         <Button
             variant="secondary"
             size="icon-sm"
-            className={BUTTON}
+            className={ADD_BUTTON}
             title="Add to your files"
             aria-label={`Add to your files: ${label}`}
             disabled={!!added}

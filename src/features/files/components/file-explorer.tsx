@@ -21,8 +21,19 @@ import { QuickSettings } from "./quick-settings";
 import { SortControls } from "./sort-controls";
 
 export function FileExplorer() {
-    const { files, query, isIdSearch, isLoading, isError, isRefetching, refetch, currentPage, totalPages, setPage } =
-        useFileExplorer();
+    const {
+        files,
+        query,
+        isIdSearch,
+        isLoading,
+        isError,
+        isRefetching,
+        refetch,
+        currentPage,
+        totalPages,
+        hasMore,
+        setPage,
+    } = useFileExplorer();
 
     const selectFiles = useSelectionStore((state) => state.selectFiles);
     const selectedCount = useSelectionStore(({ selected }) => files.filter(({ id }) => selected.has(id)).length);
@@ -103,9 +114,12 @@ export function FileExplorer() {
                 )}
             </ExplorerList>
 
-            {!isLoading && totalPages > 1 && (
-                <ListPagination currentPage={currentPage} totalPages={totalPages} onPageChange={setPage} />
-            )}
+            <ListPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                hasMore={hasMore}
+                onPageChange={setPage}
+            />
 
             <FileSelectionBar
                 files={files}

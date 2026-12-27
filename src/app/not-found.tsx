@@ -23,12 +23,10 @@ export default function NotFound() {
             }
             actions={
                 <>
-                    <Link href="/dashboard" className={buttonVariants({ size: "lg", className: "max-md:h-11" })}>
+                    <Link href="/dashboard" className={buttonVariants({ size: "lg" })}>
                         Go to Home
                     </Link>
-                    <Link
-                        href="/files"
-                        className={buttonVariants({ variant: "secondary", size: "lg", className: "max-md:h-11" })}>
+                    <Link href="/files" className={buttonVariants({ variant: "secondary", size: "lg" })}>
                         Browse files
                     </Link>
                 </>

@@ -23,16 +23,20 @@ Use tokens, not palette colours or hex values. Name colours by role, never by lo
 | -------------------------------- | ------------------------------------------------------------------------ |
 | `background`, `card`, `popover`  | Page; raised surfaces; menus, sheets and dialogs                         |
 | `primary`                        | The main action, checked controls, the chosen season                     |
-| `secondary`, `accent`            | Quiet fills; hover and focus fills                                       |
+| `secondary`, `accent`            | Solid quiet fills; the focused item in a menu                            |
+| `fill`, `fill-strong`            | See-through fills: hover, chips and icon tiles; pressed, selected, drops |
+| `hairline`                       | Lines between rows and sections, and quiet outlines                      |
 | `foreground`, `muted-foreground` | Main text; secondary text and metadata                                   |
 | `brand`                          | Rating stars where people choose a title, progress bars, small marks     |
 | `brand-text`                     | Yellow as text or an icon; dark gold in light mode, so it stays readable |
 | `destructive`                    | Errors and deleting                                                      |
 
 - Design in dark: it decides the look. Light must stay readable and complete, but never shapes or holds back the dark design. Tokens cover most of it; add a `dark:` pair only where they cannot.
+- Don't write `border-border/N` or `bg-foreground/N` for these; use `hairline` and the fills. A control that already starts filled, a mark that shows data, and anything over artwork may set its own strength.
 - Depth is a lighter surface. A shadow is invisible on black.
 - Over artwork use `text-white`, not `text-primary`, which turns black in light mode. Anything on artwork sits in a `dark` wrapper, as title logos are mostly white.
 - Status text is `-400` in dark. In light, green, emerald and amber are `-800`, other colours `-700`, so it reads on its own tint.
+- Downloading is blue and uploading is green, in the badge, the progress and the speed. Transfers that are not moving are grey.
 - Status is never colour alone; pair it with a word or an icon.
 
 ### Type
@@ -52,6 +56,13 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 
 ## Guidelines
 
+### Shared styles
+
+- A colour, line or fill comes from a token.
+- A changed look for a shared component is a variant of that component, not a class string passed to it.
+- Layout that content and its skeleton share can be a constant in their file, with a name that says what it is: `EPISODE_ROW`, not `ROW`.
+- Export a class string only for layout that several files must keep the same, such as `HERO_SLIDE` for the lazy hero and its skeleton. Keep it in a light file: importing it loads everything that file imports.
+
 ### Controls
 
 - One main button per view. Never give a destructive action the main style.
@@ -59,7 +70,8 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
     - Drawer on phones (the default): anything the person acts on, such as forms, choices, lists and confirmations. It keeps controls near the thumb and closes with a swipe.
     - Dialog on phones (`drawerOnMobile={false}`): media the person watches or looks at, such as trailers and file previews. Swiping to close would clash with seeking, panning and scrolling.
 - Settings whose effect shows on the page behind them go in a `Popover`, so the change is seen at once.
-- Ask with `ConfirmDialog` before anything that cannot be undone, with the number of items in the title.
+- Ask with `ConfirmDialog` before anything that cannot be undone, with the number of items in the title. When several places start the action, the action itself asks, with `askToConfirm`.
+- Page chrome, such as the tab bar and the selection bar, stays under `z-50`, the layer of dialogs and menus.
 - Everything in a context menu is also reachable elsewhere.
 - Never nest a button in a row that is itself a button; lay it beside the row.
 - What people open a page for is on the page, never behind a dialog. When experts need more of it, a switch swaps the view in place and the app remembers it. `Sources` has quick play, on by default, with one `SmartChip` per resolution, and a normal mode with every entry.
@@ -68,13 +80,14 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - A bare `Switch` needs a settings row to name it. Anywhere else, draw the two views it goes between in its track, as `QuickPlaySwitch` does.
 - Toasts are a neutral `popover` surface: only the icon carries the status colour.
 - The selection bar is dark in both themes, with no shadow or border. On a dark page a light line along its top edge lifts it. Only the delete icon is coloured.
+- What was selected stays selected after an action, except items the action finished with: deleted, removed or retried. Failed ones stay, to try again.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
 - Links that wrap artwork or rows use the `focus-ring` utility.
 - Names in search results go in `Highlight`, which marks the searched words with a `brand` tint. The list sets the words with `HighlightProvider`.
 
 ### Touch and haptics
 
-- Touch targets are at least 44px on phones, except in dense file rows, where the whole row is the target.
+- Touch targets are at least 44px on phones, except in dense file rows, where the whole row is the target. Menu items and `size="lg"` buttons are that tall by themselves; other sizes need `max-md:h-11` or a larger tap area. Page header buttons stay 40px, level with the title.
 - Never set `overscroll-behavior` on the page: it turns off pull to refresh.
 - Vibrate through `haptic()`, never `navigator.vibrate`, as it follows the person's setting. `tick` when a choice changes, `hold` when press and hold takes effect. Never for tabs, buttons, links, toasts or scrolling.
 
@@ -84,8 +97,10 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - The app layout sets page padding, so `px-4` on a page doubles it.
 - Phones get a back button from the app layout; pages must not add their own.
 - A layout never hides its `children`. If phones and wider screens show different things at a route, its `page.tsx` chooses. Next.js scrolls to the page after navigation, and does nothing when the page is hidden.
+- Posters in rows that scroll sideways use the `poster-width` utility. The top 10 has its own width, matched to its numbers.
 - Rows that scroll sideways reach the edge of the screen, so it is clear there is more.
 - The page, order and search of a list live in the URL through [nuqs](https://nuqs.dev), so back and refresh keep them.
+- Pages use `ListPagination`. Never guess how many there are: when the service does not say, the numbers end in a gap after the next page.
 
 ### Artwork and titles
 
@@ -102,7 +117,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 ### Files and links
 
 - Never rewrite or split a release name, and never show less per row to look cleaner.
-- Flat rows with thin lines: no cards, no gaps. Progress fills the row's background, so it costs no height.
+- Flat rows with thin lines (`Item variant="row"`, also for settings): no cards, no gaps. Progress fills the row's background, so it costs no height.
 - Phones select by press and hold, without checkboxes. Larger screens have checkboxes and Shift-click.
 - A panel that must keep its own drops needs `noDragEventsBubbling`, as the whole page takes dropped files.
 
@@ -121,10 +136,19 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 
 Content replaces its skeleton without moving anything.
 
-- Build the skeleton from the same wrapper, padding, gaps and number of lines. Size text lines by line height (`h-5` for `text-sm`).
+- Build skeletons from `src/components/skeletons.tsx`, never `animate-pulse` on a plain `div`:
+    - `SkeletonText` for text. Give it the type classes of the real text, which set its height, and never a height by hand.
+    - `SkeletonTile` for artwork with text under it.
+    - `SkeletonRepeat` for several of the same, instead of `Array.from`.
+    - `Skeleton` for anything else, in the shape of what it stands for: a round button, a pill, artwork with its fade.
+- Look for a skeleton that already exists before drawing one, such as `MediaTileSkeleton`, `PillPickerSkeleton` or `HeroTextSkeleton`. `MediaHeaderSkeleton` is the example to follow.
+- Keep a component's skeleton in its file, with the same wrapper, padding, gaps and number of lines. Change both together.
+- Draw blocks, not details: one bar for a group of icons, and no badges or logos inside a shape.
+- Where text wraps on phones, the skeleton has the extra line there too.
+- Skeletons are for content whose shape is known. A `Spinner` is for an action in progress, or content of unknown size.
 - Don't return `null` while loading. Text that arrives late reserves its lines with `min-h-[2lh]`.
 - Never re-sort a list while people reach for it. Add late results below or, where the order matters, hold them back until the ones before them are in.
-- Check on a cold cache with slow responses that [layout shift](https://web.dev/articles/cls) is zero on phone and desktop.
+- Compare the skeleton with the loaded page on a cold cache with slow responses: rows are equally tall, and [layout shift](https://web.dev/articles/cls) is zero on phone and desktop.
 
 ### Motion
 

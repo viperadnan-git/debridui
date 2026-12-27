@@ -2,6 +2,7 @@ import { CaretRightIcon, FilmSlateIcon, TelevisionSimpleIcon, WarningCircleIcon 
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ScrollCarousel, ScrollCarouselItem } from "@/components/scroll-carousel";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 
 interface MediaRowProps {
@@ -62,12 +63,13 @@ export function MediaRow({ title, note, type, href, action, isLoading, error, sk
                 </Alert>
             ) : (
                 <ScrollCarousel aria-label={[title, kind, note].filter(Boolean).join(", ")}>
-                    {isLoading
-                        ? Array.from({ length: 10 }, (_, i) => (
-                              // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                              <ScrollCarouselItem key={i}>{skeleton}</ScrollCarouselItem>
-                          ))
-                        : children}
+                    {isLoading ? (
+                        <SkeletonRepeat count={10}>
+                            <ScrollCarouselItem>{skeleton}</ScrollCarouselItem>
+                        </SkeletonRepeat>
+                    ) : (
+                        children
+                    )}
                 </ScrollCarousel>
             )}
         </section>

@@ -4,7 +4,7 @@ import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useEffect, useRef } from "react";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { InputGroupInput } from "@/components/ui/input-group";
-import { SEARCH_INPUT, SearchField } from "@/features/search/components/search-field";
+import { SearchField } from "@/features/search/components/search-field";
 import { SearchFilters } from "@/features/search/components/search-filters";
 import { useSearchHistory } from "@/features/search/hooks/use-search-history";
 import { MIN_QUERY_LENGTH, usePeopleSearch, useSearchLogic } from "@/features/search/hooks/use-search-logic";
@@ -73,10 +73,7 @@ export function SearchView() {
                         placeholder="Films, series, people or files"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        className={cn(
-                            SEARCH_INPUT,
-                            "[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
-                        )}
+                        className="[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                     />
                 </SearchField>
             </form>

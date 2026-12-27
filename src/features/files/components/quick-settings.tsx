@@ -46,7 +46,7 @@ export function QuickSettings() {
                 </PopoverHeader>
                 <div>
                     {OPTIONS.map(({ key, label, description }) => (
-                        <Item key={key} size="xs" className="relative flex-nowrap hover:bg-foreground/5">
+                        <Item key={key} size="xs" className="relative flex-nowrap hover:bg-fill">
                             <ItemContent>
                                 <ItemTitle>
                                     {/* Stretched over the row, so all of it toggles */}

@@ -69,7 +69,7 @@ export function BottomTabBar() {
     return (
         <nav
             aria-label="Primary"
-            className="md:hidden fixed inset-x-0 bottom-0 z-50 touch-manipulation border-t bg-card/95 px-2 backdrop-blur-xl supports-backdrop-filter:bg-card/85 pb-safe">
+            className="md:hidden fixed inset-x-0 bottom-0 z-40 touch-manipulation border-t bg-card/95 px-2 backdrop-blur-xl supports-backdrop-filter:bg-card/85 pb-safe">
             <ul className="relative grid h-14 grid-cols-5 items-center">
                 <li
                     aria-hidden
@@ -164,7 +164,10 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
         if (!isOpen.current) return;
         // Lifting the finger after a hold would still click: closing the menu and opening the page
         event.preventDefault();
-        itemUnderFinger.current?.click();
+        // `click()` counts as the keyboard, and focus given back to a tab would then draw its ring
+        itemUnderFinger.current?.dispatchEvent(
+            new PointerEvent("click", { bubbles: true, cancelable: true, detail: 1, pointerType: "touch" })
+        );
         itemUnderFinger.current = null;
     };
 
@@ -208,11 +211,7 @@ function AccountMenu({ children }: { children: React.ReactNode }) {
                             switchAccount(id);
                         }}>
                         {userAccounts.map((account) => (
-                            <ContextMenuRadioItem
-                                closeOnClick
-                                key={account.id}
-                                value={account.id}
-                                className="min-h-11 gap-3">
+                            <ContextMenuRadioItem closeOnClick key={account.id} value={account.id} className="gap-3">
                                 <ServiceIcon
                                     type={account.type as AccountType}
                                     className="size-5"

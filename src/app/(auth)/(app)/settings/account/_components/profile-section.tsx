@@ -61,7 +61,7 @@ export function ProfileSection({ session }: { session: Session | null }) {
             <Form {...form}>
                 <form
                     onSubmit={form.handleSubmit((v) => mutation.mutateAsync(v))}
-                    className="space-y-4 border-t border-border/40 p-4">
+                    className="space-y-4 border-t border-hairline p-4">
                     <div className="grid items-start gap-4 lg:grid-cols-2">
                         <FormField
                             control={form.control}

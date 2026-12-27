@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MediaCard } from "@/features/media/components/media-card";
 import { MediaRow } from "@/features/media/components/media-row";
+import { MediaTileSkeleton } from "@/features/media/components/media-tile";
 import { useTraktMostSearched } from "@/features/media/hooks/use-trakt";
 import { ClearHistoryButton } from "@/features/search/components/clear-history-button";
 import {
@@ -25,9 +27,6 @@ import type { TraktMediaItem } from "@/lib/trakt";
 import { cn } from "@/lib/utils";
 import { SearchSection } from "./search-section";
 
-/** As the poster rows on Home */
-const POSTER_WIDTH = "w-30 sm:w-36 lg:w-40 2xl:w-48";
-
 export function Recent() {
     const { data: history, isLoading } = useSearchHistory();
 
@@ -36,8 +35,8 @@ export function Recent() {
             title="Recent"
             isLoading={isLoading}
             skeleton={
-                <div className={cn("py-1", POSTER_WIDTH)}>
-                    <Skeleton className="aspect-2/3 rounded-lg" />
+                <div className="poster-width py-1">
+                    <MediaTileSkeleton />
                 </div>
             }
             action={<ClearHistoryButton disabled={isLoading} />}>
@@ -59,7 +58,7 @@ function RecentPoster({ entry }: { entry: SearchHistory }) {
 
     return (
         <ContextMenu>
-            <ContextMenuTrigger className={cn("group/recent relative py-1", POSTER_WIDTH)}>
+            <ContextMenuTrigger className="group/recent relative poster-width py-1">
                 <MediaCard
                     media={toHistoryMedia(entry)}
                     type={metadata.type}
@@ -85,7 +84,7 @@ function RecentPoster({ entry }: { entry: SearchHistory }) {
 
 /** One large tile and two rows of four beside and below it */
 const TILES = 9;
-const TILE = "first:col-span-2 md:first:row-span-2 md:first:aspect-auto aspect-video rounded-lg";
+const BACKDROP_TILE = "first:col-span-2 md:first:row-span-2 md:first:aspect-auto aspect-video rounded-lg";
 
 export function MostSearched() {
     const { data: items, isError, refetch } = useTraktMostSearched(TILES);
@@ -104,18 +103,19 @@ export function MostSearched() {
                 </Alert>
             ) : (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                    {items
-                        ? items.map((item, index) => (
-                              <BackdropTile
-                                  key={(item.movie ?? item.show)?.ids?.slug ?? index}
-                                  item={item}
-                                  isLarge={index === 0}
-                              />
-                          ))
-                        : Array.from({ length: TILES }, (_, i) => (
-                              // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                              <Skeleton key={i} className={TILE} />
-                          ))}
+                    {items ? (
+                        items.map((item, index) => (
+                            <BackdropTile
+                                key={(item.movie ?? item.show)?.ids?.slug ?? index}
+                                item={item}
+                                isLarge={index === 0}
+                            />
+                        ))
+                    ) : (
+                        <SkeletonRepeat count={TILES}>
+                            <Skeleton className={BACKDROP_TILE} />
+                        </SkeletonRepeat>
+                    )}
                 </div>
             )}
         </SearchSection>
@@ -136,7 +136,7 @@ function BackdropTile({ item, isLarge }: { item: TraktMediaItem; isLarge: boolea
             href={`/${item.movie ? "movie" : "show"}s/${media.ids.slug}`}
             className={cn(
                 "group dark relative block overflow-hidden bg-muted/30 text-foreground transition-transform duration-300 ease-out outline-none active:scale-[0.98] focus-ring",
-                TILE
+                BACKDROP_TILE
             )}>
             {backdrop && !backdropFailed ? (
                 <img

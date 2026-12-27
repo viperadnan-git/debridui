@@ -223,20 +223,18 @@ export default class TorBoxClient extends BaseClient {
         offset?: number;
         limit?: number;
     } = {}): Promise<DebridFileList> {
+        // No total is sent, so one extra item tells if there is a next page. It may send one more than asked.
         // bypass_cache is required: without it an edit (airlock, rename) reads back its old value
         const data = await this.makeRequest<TorBoxTorrent[]>(
-            `/torrents/mylist?bypass_cache=true&offset=${offset}&limit=${limit}`
+            `/torrents/mylist?bypass_cache=true&offset=${offset}&limit=${limit + 1}`
         );
 
-        const paginatedTorrents = Array.isArray(data) ? data : [];
-
-        const files: DebridFile[] = paginatedTorrents.map((torrent) => this.mapToDebridFile(torrent));
+        const torrents = Array.isArray(data) ? data : [];
+        const files = torrents.slice(0, limit).map((torrent) => this.mapToDebridFile(torrent));
 
         return {
             files,
-            offset,
-            limit,
-            hasMore: limit === paginatedTorrents.length,
+            hasMore: torrents.length > limit,
         };
     }
 
@@ -545,15 +543,13 @@ export default class TorBoxClient extends BaseClient {
 
     async getWebDownloadList({ offset, limit }: { offset: number; limit: number }): Promise<WebDownloadList> {
         const data = await this.makeRequest<TorBoxWebDownload[]>(
-            `/webdl/mylist?bypass_cache=true&offset=${offset}&limit=${limit}`
+            `/webdl/mylist?bypass_cache=true&offset=${offset}&limit=${limit + 1}`
         );
         const downloads = Array.isArray(data) ? data : [];
 
         return {
-            downloads: downloads.map((dl) => this.mapToWebDownload(dl)),
-            offset,
-            limit,
-            hasMore: downloads.length === limit,
+            downloads: downloads.slice(0, limit).map((dl) => this.mapToWebDownload(dl)),
+            hasMore: downloads.length > limit,
         };
     }
 

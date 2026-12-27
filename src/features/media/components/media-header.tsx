@@ -4,6 +4,7 @@ import { FilmSlateIcon } from "@phosphor-icons/react";
 import { memo, type ReactNode, useEffect, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ExpandableText } from "@/components/expandable-text";
+import { SkeletonText } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,6 +13,8 @@ import { getBackdropUrl, getPosterUrl } from "@/lib/media/images";
 import type { TraktMedia, TraktPerson } from "@/lib/trakt";
 import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
 import { CreditRoll } from "./credit-roll";
+import { HERO_FRAME } from "./hero-frame";
+import { HeroTextSkeleton } from "./hero-text-skeleton";
 import { MediaTitle } from "./media-title";
 import { MoviePlayButton, ShowPlayButton } from "./play-button";
 import { Rating } from "./rating";
@@ -24,11 +27,7 @@ interface MediaHeaderProps {
 }
 
 // Phones and tablets get these from the cast row and About instead
-const CREDITS = "max-lg:hidden [--credit-axis:5rem]";
-
-/** Always dark: title logos are mostly white artwork, and so is the app header it is pulled up behind */
-export const HERO_FRAME =
-    "dark relative -mx-4 -mt-[calc(var(--page-top)+var(--header-h))] bg-background text-foreground";
+const HEADER_CREDITS = "max-lg:hidden [--credit-axis:5rem]";
 
 function HeroFrame({ art, children }: { art: ReactNode; children: ReactNode }) {
     return (
@@ -58,23 +57,20 @@ function EndsAt({ minutes }: { minutes: number }) {
     );
 }
 
-function NextEpisode({ mediaId, status }: { mediaId: string; status?: string }) {
+/** When the next episode airs, or the status without one */
+function ShowStatus({ mediaId, status }: { mediaId: string; status?: string }) {
     const { data: next, isPending } = useTraktNextEpisode(mediaId);
 
     // Always one line, so the date arriving late moves nothing
     return (
         <p
             className={cn(
-                "min-h-[1lh] text-sm font-medium",
+                "min-h-[1lh] text-sm font-medium first-letter:uppercase",
                 next?.first_aired ? "text-brand" : "text-muted-foreground"
             )}>
-            {next?.first_aired ? (
-                <>
-                    Season {next.season}, episode {next.number} airs {formatLocalizedDate(next.first_aired)}
-                </>
-            ) : (
-                !isPending && <span className="inline-block first-letter:uppercase">{status}</span>
-            )}
+            {next?.first_aired
+                ? `Season ${next.season}, episode ${next.number} airs ${formatLocalizedDate(next.first_aired)}`
+                : !isPending && status}
         </p>
     );
 }
@@ -89,8 +85,6 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
     const image = getBackdropUrl(media.images) ?? poster;
     const imdbId = media.ids?.imdb;
     const trailerId = getYouTubeId(media.trailer);
-
-    const isFinished = media.status === "ended" || media.status === "canceled";
 
     const names = (list?: { person: TraktPerson }[]) =>
         list?.slice(0, 3).map(({ person }) => ({
@@ -166,13 +160,10 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                             </span>
                         )}
                         {type === "show" && !!media.aired_episodes && <span>{media.aired_episodes} episodes</span>}
-                        {type === "show" && isFinished && (
-                            <span className="text-muted-foreground capitalize">{media.status}</span>
-                        )}
                         {media.certification && <Badge variant="outline">{media.certification}</Badge>}
                     </div>
 
-                    {type === "show" && !isFinished && <NextEpisode mediaId={mediaId} status={media.status} />}
+                    {type === "show" && <ShowStatus mediaId={mediaId} status={media.status} />}
 
                     <div className="flex gap-3">
                         {imdbId &&
@@ -199,7 +190,7 @@ export const MediaHeader = memo(function MediaHeader({ media, mediaId, type }: M
                     {media.overview && <ExpandableText text={media.overview} className="min-h-[3lh]" />}
                 </div>
 
-                <CreditRoll credits={credits} className={CREDITS} />
+                <CreditRoll credits={credits} className={HEADER_CREDITS} />
             </div>
         </HeroFrame>
     );
@@ -212,22 +203,14 @@ export function MediaHeaderSkeleton({ type }: { type?: "movie" | "show" }) {
                 <Skeleton className="absolute inset-x-0 top-0 rounded-none mask-b-from-25% portrait:aspect-2/3 portrait:mask-b-to-62% md:portrait:aspect-4/5 landscape:h-full" />
             }>
             <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
-                <div className="space-y-4">
-                    <Skeleton className="h-16 w-56 sm:h-24 sm:w-80 lg:h-32" />
-                    <Skeleton className="h-5 w-64" />
-                    {type === "show" && <Skeleton className="h-5 w-52" />}
-                    <div className="flex gap-3">
-                        <Skeleton className="h-16 rounded-4xl max-sm:flex-1 sm:w-80" />
-                        <Skeleton className="size-16 rounded-4xl sm:w-32" />
-                    </div>
-                    <div className="flex h-[3lh] max-w-2xl flex-col justify-around text-sm leading-relaxed md:text-base">
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-2/3" />
-                    </div>
-                </div>
+                <HeroTextSkeleton
+                    size="lg"
+                    className="space-y-4"
+                    facts={type === "show" && <Skeleton className="h-5 w-52" />}>
+                    <SkeletonText lines={3} className="max-w-2xl text-sm leading-relaxed sm:text-base" />
+                </HeroTextSkeleton>
                 <CreditRoll
-                    className={CREDITS}
+                    className={HEADER_CREDITS}
                     credits={[
                         { role: "Starring", names: [], pendingLines: 3 },
                         { role: type === "show" ? "Created by" : "Director", names: [], pendingLines: 1 },

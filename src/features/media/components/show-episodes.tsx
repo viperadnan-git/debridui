@@ -6,6 +6,7 @@ import { parseAsInteger, parseAsString, useQueryStates } from "nuqs";
 import { memo, useMemo } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { SectionDivider } from "@/components/layout/section-divider";
+import { SkeletonRepeat } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ItemGroup } from "@/components/ui/item";
@@ -87,10 +88,9 @@ function EpisodeList({
 function EpisodeListSkeleton({ count = 10 }: { count?: number }) {
     return (
         <div className="-mx-4 flex flex-col gap-1">
-            {Array.from({ length: count }, (_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                <EpisodeSkeleton key={i} />
-            ))}
+            <SkeletonRepeat count={count}>
+                <EpisodeSkeleton />
+            </SkeletonRepeat>
         </div>
     );
 }

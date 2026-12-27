@@ -1,122 +1,66 @@
 "use client";
 
-import { CaretDoubleLeftIcon, CaretDoubleRightIcon, CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import {
-    Pagination,
-    PaginationContent,
-    PaginationEllipsis,
-    PaginationItem,
-    PaginationLink,
-} from "@/components/ui/pagination";
+import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem } from "@/components/ui/pagination";
+import { pageSlots } from "@/lib/utils/pagination";
 
-interface PaginationProps {
+interface ListPaginationProps {
     currentPage: number;
-    totalPages: number;
+    /** Leave out when the service does not say; `hasMore` then decides if there is a next page */
+    totalPages?: number;
+    hasMore: boolean;
     onPageChange: (page: number) => void;
-    disabled?: boolean;
 }
 
-export function ListPagination({ currentPage, totalPages, onPageChange, disabled = false }: PaginationProps) {
-    const renderPageNumbers = () => {
-        const pages = [];
-        const maxVisible = 3;
-
-        if (totalPages <= maxVisible + 2) {
-            for (let i = 1; i <= totalPages; i++) {
-                pages.push(i);
-            }
-        } else {
-            if (currentPage <= maxVisible) {
-                for (let i = 1; i <= maxVisible + 1; i++) {
-                    pages.push(i);
-                }
-                pages.push("ellipsis");
-                pages.push(totalPages);
-            } else if (currentPage >= totalPages - maxVisible + 1) {
-                pages.push(1);
-                pages.push("ellipsis");
-                for (let i = totalPages - maxVisible; i <= totalPages; i++) {
-                    pages.push(i);
-                }
-            } else {
-                pages.push(1);
-                pages.push("ellipsis");
-                for (let i = currentPage - 1; i <= currentPage + 1; i++) {
-                    pages.push(i);
-                }
-                pages.push("ellipsis");
-                pages.push(totalPages);
-            }
-        }
-
-        return pages;
-    };
+export function ListPagination({ currentPage, totalPages, hasMore, onPageChange }: ListPaginationProps) {
+    const lastPage = totalPages === undefined && hasMore ? undefined : Math.max(totalPages ?? 1, currentPage);
+    if (lastPage === 1) return null;
 
     return (
-        <Pagination className="mt-6">
-            <PaginationContent>
+        <Pagination className="mt-3">
+            <PaginationContent className="w-full justify-between gap-0.5 sm:w-auto sm:gap-1">
                 <PaginationItem>
                     <Button
                         variant="ghost"
-                        size="icon"
-                        onClick={() => onPageChange(1)}
-                        disabled={disabled || currentPage === 1}
-                        className="size-9"
-                        aria-label="First page">
-                        <CaretDoubleLeftIcon weight="bold" className="size-4" />
+                        className="max-md:h-11 max-sm:w-11"
+                        disabled={currentPage === 1}
+                        onClick={() => onPageChange(currentPage - 1)}>
+                        <CaretLeftIcon weight="bold" data-icon="inline-start" />
+                        <span className="max-sm:sr-only">Previous</span>
                     </Button>
+                </PaginationItem>
+
+                {/* As wide as five slots, so Next stays under the pointer from page to page */}
+                <PaginationItem className="sm:min-w-49 max-md:sm:min-w-59">
+                    <PaginationContent className="justify-center gap-0.5 sm:gap-1">
+                        {pageSlots(currentPage, lastPage).map((page, index) => (
+                            <PaginationItem key={page ?? `gap-${index}`}>
+                                {page === null ? (
+                                    <PaginationEllipsis className="text-muted-foreground" />
+                                ) : (
+                                    <Button
+                                        variant={page === currentPage ? "secondary" : "ghost"}
+                                        aria-label={`Page ${page}`}
+                                        aria-current={page === currentPage ? "page" : undefined}
+                                        className="min-w-9 px-2 tabular-nums max-md:h-11 max-md:min-w-11 max-[22rem]:min-w-9"
+                                        onClick={() => onPageChange(page)}>
+                                        {page}
+                                    </Button>
+                                )}
+                            </PaginationItem>
+                        ))}
+                    </PaginationContent>
                 </PaginationItem>
 
                 <PaginationItem>
                     <Button
                         variant="ghost"
-                        size="icon"
-                        onClick={() => onPageChange(currentPage - 1)}
-                        disabled={disabled || currentPage === 1}
-                        className="size-9"
-                        aria-label="Previous page">
-                        <CaretLeftIcon weight="bold" className="size-4" />
-                    </Button>
-                </PaginationItem>
-
-                {renderPageNumbers().map((page, index) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                    <PaginationItem key={index}>
-                        {page === "ellipsis" ? (
-                            <PaginationEllipsis />
-                        ) : (
-                            <PaginationLink
-                                onClick={() => !disabled && onPageChange(page as number)}
-                                isActive={currentPage === page}
-                                className={disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}>
-                                {page}
-                            </PaginationLink>
-                        )}
-                    </PaginationItem>
-                ))}
-
-                <PaginationItem>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => onPageChange(currentPage + 1)}
-                        disabled={disabled || currentPage === totalPages}
-                        className="size-9"
-                        aria-label="Next page">
-                        <CaretRightIcon weight="bold" className="size-4" />
-                    </Button>
-                </PaginationItem>
-
-                <PaginationItem>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => onPageChange(totalPages)}
-                        disabled={disabled || currentPage === totalPages}
-                        className="size-9"
-                        aria-label="Last page">
-                        <CaretDoubleRightIcon weight="bold" className="size-4" />
+                        className="max-md:h-11 max-sm:w-11"
+                        disabled={currentPage === lastPage}
+                        onClick={() => onPageChange(currentPage + 1)}>
+                        <span className="max-sm:sr-only">Next</span>
+                        <CaretRightIcon weight="bold" data-icon="inline-end" />
                     </Button>
                 </PaginationItem>
             </PaginationContent>

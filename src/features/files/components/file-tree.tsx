@@ -4,7 +4,6 @@ import { CaretRightIcon, CopyIcon, DownloadSimpleIcon, PlayCircleIcon } from "@p
 import { memo, useCallback, useMemo, useState } from "react";
 import { List, type RowComponentProps } from "react-window";
 import { toast } from "sonner";
-import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
 import { Highlight } from "@/components/highlight";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -155,7 +154,7 @@ const TreeNode = memo(function TreeNode({
         // biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button and Checkbox are the keyboard targets
         <div
             className={cn(
-                "relative flex h-9 items-center gap-2 rounded-sm md:h-8 transition-colors duration-200 hover:bg-foreground/5",
+                "relative flex h-9 items-center gap-2 rounded-sm md:h-8 transition-colors duration-200 hover:bg-fill",
                 "text-[13px]/4 mobile-touch:select-none md:text-sm",
                 hasChildren && "cursor-pointer",
                 isIndeterminate && "mobile-touch:bg-brand/5",
@@ -193,7 +192,8 @@ const TreeNode = memo(function TreeNode({
                 onCheckedChange={toggleSelected}
                 onClick={(e) => e.stopPropagation()}
                 aria-label={`Select ${node.name}`}
-                className={cn(EXPLORER_CHECKBOX, "mobile-touch:not-focus:sr-only")}
+                variant="brand"
+                className="mobile-touch:not-focus:sr-only"
             />
 
             {/* On phones the size goes under the name, so the name gets the full width */}

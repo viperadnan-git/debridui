@@ -1,4 +1,5 @@
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
+import { SkeletonText } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MediaCard } from "@/features/media/components/media-card";
 import { MediaRow } from "@/features/media/components/media-row";
@@ -25,7 +26,7 @@ export function TopTen({ items, ...row }: TopTenProps) {
                         <Skeleton className="mr-1 h-20 w-14 sm:h-24 sm:w-18 lg:h-30 lg:w-22" />
                         <Skeleton className={`aspect-2/3 rounded-lg ${POSTER_WIDTH}`} />
                     </div>
-                    <Skeleton className="ml-auto h-4 w-20 sm:h-5" />
+                    <SkeletonText className="ml-auto w-20 text-xs sm:text-sm" />
                 </div>
             }
             {...row}>

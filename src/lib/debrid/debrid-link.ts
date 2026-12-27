@@ -23,7 +23,7 @@ import { searchFiles } from "./search";
 import { buildTree } from "./tree";
 
 const API_URL = "https://debrid-link.com/api/v2";
-const PER_PAGE = 100; // API clamps perPage to 20..100
+const PER_PAGE = 100; // The API takes 20 to 500
 
 interface TorrentFile {
     id: string;
@@ -185,18 +185,13 @@ export default class DebridLinkClient extends BaseClient {
     }
 
     async getTorrentList({ offset = 0, limit = 20 } = {}): Promise<DebridFileList> {
-        const page = Math.floor(offset / PER_PAGE);
-        const { torrents, pagination } = await this.listTorrents(`page=${page}&perPage=${PER_PAGE}`);
-
-        const start = offset - page * PER_PAGE;
-        const slice = torrents.slice(start, start + limit);
-        const morePages = pagination ? pagination.next !== -1 : false;
+        const page = Math.floor(offset / limit);
+        const { torrents, pagination } = await this.listTorrents(`page=${page}&perPage=${limit}`);
 
         return {
-            files: slice.map(DebridLinkClient.mapToDebridFile),
-            offset,
-            limit,
-            hasMore: start + limit < torrents.length || morePages,
+            files: torrents.map(DebridLinkClient.mapToDebridFile),
+            hasMore: (pagination?.next ?? -1) !== -1,
+            totalPages: pagination?.pages,
         };
     }
 
@@ -425,15 +420,13 @@ export default class DebridLinkClient extends BaseClient {
     }
 
     async getWebDownloadList({ offset, limit }: { offset: number; limit: number }): Promise<WebDownloadList> {
-        const page = Math.floor(offset / PER_PAGE);
-        const response = await this.makeRequest<DownloaderLink[]>(`/downloader/list?page=${page}&perPage=${PER_PAGE}`);
-        const links = response.value ?? [];
-
-        const start = offset - page * PER_PAGE;
-        const slice = links.slice(start, start + limit);
+        const page = Math.floor(offset / limit);
+        const { value, pagination } = await this.makeRequest<DownloaderLink[]>(
+            `/downloader/list?page=${page}&perPage=${limit}`
+        );
 
         return {
-            downloads: slice.map((link) => ({
+            downloads: (value ?? []).map((link) => ({
                 id: link.id,
                 name: link.name ?? link.filename ?? link.id,
                 originalLink: link.url ?? link.link ?? "",
@@ -443,9 +436,8 @@ export default class DebridLinkClient extends BaseClient {
                 createdAt: new Date((link.created ?? link.time ?? 0) * 1000),
                 host: link.host,
             })),
-            offset,
-            limit,
-            hasMore: start + limit < links.length || (response.pagination?.next ?? -1) !== -1,
+            hasMore: (pagination?.next ?? -1) !== -1,
+            totalPages: pagination?.pages,
         };
     }
 

@@ -41,7 +41,7 @@ export function UserMenu() {
                             size="icon"
                             aria-label="Account"
                             className="fixed top-4 right-4 z-50 rounded-full">
-                            <Avatar className="size-7 rounded-full border border-border/50">
+                            <Avatar className="size-7 rounded-full border border-hairline">
                                 <AvatarImage src={image || ""} alt={label} />
                                 <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>
                             </Avatar>
@@ -52,7 +52,7 @@ export function UserMenu() {
                     <DropdownMenuGroup>
                         <DropdownMenuLabel className="p-0">
                             <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                                <Avatar className="size-8 rounded-md border border-border/50">
+                                <Avatar className="size-8 rounded-md border border-hairline">
                                     <AvatarImage src={image || ""} alt={label} />
                                     <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>
                                 </Avatar>

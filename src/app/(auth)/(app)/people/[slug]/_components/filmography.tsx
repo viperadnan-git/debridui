@@ -7,10 +7,10 @@ import { EmptyState } from "@/components/empty-state";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { MediaFooter } from "@/features/media/components/media-footer";
 import { MediaGrid } from "@/features/media/components/media-grid";
 import { MediaSection } from "@/features/media/components/media-section";
+import { PillPickerSkeleton } from "@/features/media/components/pill-picker";
 import { useTraktPersonMovies, useTraktPersonShows } from "@/features/media/hooks/use-trakt";
 import { SearchFilters } from "@/features/search/components/search-filters";
 import type { TraktPersonFull } from "@/lib/trakt";
@@ -59,9 +59,7 @@ export function Filmography({ slug, person }: FilmographyProps) {
                     // People without a photo rarely have enough credits for that row
                     <div className="space-y-4">
                         <SectionDivider label="Filmography" />
-                        <div className="py-1">
-                            <Skeleton className="h-9 w-28 rounded-full" />
-                        </div>
+                        <PillPickerSkeleton count={1} />
                         <MediaGrid caption={creditCaption} captionLines={2} />
                     </div>
                 )}

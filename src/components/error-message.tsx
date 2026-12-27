@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 
-const POSTER = "relative aspect-2/3 w-24 shrink-0 overflow-hidden rounded-lg sm:w-32";
-const DIGIT =
+const SHELF_POSTER = "relative aspect-2/3 w-24 shrink-0 overflow-hidden rounded-lg sm:w-32";
+const SHELF_DIGIT =
     "shrink-0 bg-linear-to-b from-foreground/90 to-foreground/15 bg-clip-text font-heading text-[9rem] leading-none font-bold text-transparent sm:text-[12rem]";
 
 interface ErrorMessageProps {
@@ -82,7 +82,7 @@ export function ErrorMessage({ tone, title, description, error, actions }: Error
 function Shelf({ tone }: { tone: ErrorMessageProps["tone"] }) {
     const missing = tone === "missing";
     const side = [0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className={POSTER}>
+        <div key={i} className={SHELF_POSTER}>
             <ArtPlaceholder className="bg-neutral-200 dark:bg-neutral-900" />
         </div>
     ));
@@ -92,17 +92,17 @@ function Shelf({ tone }: { tone: ErrorMessageProps["tone"] }) {
             aria-hidden
             className="flex w-full items-center justify-center gap-3 overflow-hidden py-6 mask-x-from-70% select-none sm:gap-4">
             {side}
-            {missing && <span className={DIGIT}>4</span>}
+            {missing && <span className={SHELF_DIGIT}>4</span>}
             {missing ? (
-                <div className={cn(POSTER, "border-2 border-dashed border-muted-foreground/50")}>
+                <div className={cn(SHELF_POSTER, "border-2 border-dashed border-muted-foreground/50")}>
                     <ArtPlaceholder className="animate-poster-leave bg-brand" />
                 </div>
             ) : (
-                <div className={cn(POSTER, "z-10 translate-y-2 rotate-8 animate-poster-tip")}>
+                <div className={cn(SHELF_POSTER, "z-10 translate-y-2 rotate-8 animate-poster-tip")}>
                     <ArtPlaceholder className="bg-brand" />
                 </div>
             )}
-            {missing && <span className={DIGIT}>4</span>}
+            {missing && <span className={SHELF_DIGIT}>4</span>}
             {side}
         </div>
     );

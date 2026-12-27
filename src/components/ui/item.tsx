@@ -34,6 +34,8 @@ const itemVariants = cva(
                 default: "border-transparent",
                 outline: "border-border",
                 muted: "border-transparent bg-muted/50",
+                // Rows of a list or card, split by lines
+                row: "flex-nowrap rounded-none border-0 border-t border-hairline first:border-t-0 focus-visible:ring-inset [a]:hover:bg-fill [label]:cursor-pointer [label]:hover:bg-fill",
             },
             size: {
                 default: "gap-3.5 px-4 py-3.5",

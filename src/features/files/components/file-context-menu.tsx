@@ -28,7 +28,7 @@ export function FileContextMenu({ files, children }: { files: DebridFile[]; chil
     const { copyMutation, downloadMutation, playlistMutation } = useFileLinkActions(file ? [[file, true]] : [], {
         fileName: file?.name,
     });
-    const { deleteMutation, retryMutation, airlockMutation, supportsAirlock } = useFileMutationActions();
+    const { deleteFiles, retryMutation, airlockMutation, supportsAirlock } = useFileMutationActions();
 
     return (
         <ContextMenu onOpenChange={onOpenChange}>
@@ -66,7 +66,7 @@ export function FileContextMenu({ files, children }: { files: DebridFile[]; chil
                         </ContextMenuItem>
                     )}
                     {(file.status === "failed" || (supportsAirlock && isFinished(file))) && <ContextMenuSeparator />}
-                    <ContextMenuItem variant="destructive" onClick={() => deleteMutation.mutate([file.id])}>
+                    <ContextMenuItem variant="destructive" onClick={() => deleteFiles([file])}>
                         <TrashIcon />
                         Delete
                     </ContextMenuItem>

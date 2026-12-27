@@ -1,10 +1,10 @@
 "use client";
 
 import { format } from "date-fns";
+import { SkeletonText } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useDebridUserInfo } from "@/features/accounts/hooks/use-user-accounts";
 import { useAuth } from "@/features/auth/components/auth-provider";
@@ -40,7 +40,7 @@ export function AccountCard({ account, isCurrent }: { account: UserAccount; isCu
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-4 border-t border-border/40 pt-3 @2xl:gap-8 @2xl:border-t-0 @2xl:pt-0">
+                <div className="flex items-center justify-between gap-4 border-t border-hairline pt-3 @2xl:gap-8 @2xl:border-t-0 @2xl:pt-0">
                     <div className="tabular-nums @2xl:text-right">
                         {user ? (
                             <>
@@ -62,8 +62,8 @@ export function AccountCard({ account, isCurrent }: { account: UserAccount; isCu
                             <p className="text-destructive">Could not load the plan</p>
                         ) : (
                             <>
-                                <Skeleton className="h-7 w-32 @2xl:h-9 @2xl:w-44" />
-                                <Skeleton className="mt-1 h-4 w-28 @2xl:ml-auto" />
+                                <SkeletonText className="w-32 text-xl leading-7 @2xl:ml-auto @2xl:w-44 @2xl:text-3xl @2xl:leading-9" />
+                                <SkeletonText className="w-28 @2xl:ml-auto" />
                             </>
                         )}
                     </div>

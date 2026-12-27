@@ -87,6 +87,9 @@
     --color-accent-foreground: var(--accent-foreground);
     --color-destructive: var(--destructive);
     --color-border: var(--border);
+    --color-hairline: color-mix(in oklab, var(--border) 50%, transparent);
+    --color-fill: color-mix(in oklab, var(--foreground) 5%, transparent);
+    --color-fill-strong: color-mix(in oklab, var(--foreground) 10%, transparent);
     --color-input: var(--input);
     --color-sidebar: var(--background);
     --color-sidebar-foreground: var(--foreground);
@@ -136,6 +139,11 @@
             transform: translateY(35%) rotate(8deg);
         }
     }
+}
+
+/* Posters in rows that scroll sideways */
+@utility poster-width {
+    @apply w-30 sm:w-36 lg:w-40 2xl:w-48;
 }
 
 /* Keyboard focus for elements that are not shadcn components */

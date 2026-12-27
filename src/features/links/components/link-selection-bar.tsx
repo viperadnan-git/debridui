@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { SelectionBar } from "@/components/selection-bar";
+import { confirmRemove } from "@/features/links/hooks/use-link-actions";
 import type { WebDownload } from "@/lib/debrid/types";
 import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
 import { useLinks } from "./links-provider";
@@ -10,6 +11,7 @@ import { useLinks } from "./links-provider";
 interface LinkSelectionBarProps {
     selectedDownloads: WebDownload[];
     onClearSelection: () => void;
+    onDeselect: (ids: string[]) => void;
     isAllSelected: boolean;
     onToggleAll: () => void;
 }
@@ -17,6 +19,7 @@ interface LinkSelectionBarProps {
 export function LinkSelectionBar({
     selectedDownloads,
     onClearSelection,
+    onDeselect,
     isAllSelected,
     onToggleAll,
 }: LinkSelectionBarProps) {
@@ -69,16 +72,17 @@ export function LinkSelectionBar({
 
     // Sequential: each retry re-adds the link, which providers may rate-limit
     const handleRetry = withLoading("retry", async () => {
-        let retried = 0;
+        const retried: string[] = [];
         for (const d of failedDownloads) {
             try {
                 await retryDownload(d);
-                retried++;
+                retried.push(d.id);
             } catch (error) {
                 toast.error(error instanceof Error ? error.message : `Failed to retry ${d.name}`);
             }
         }
-        if (retried > 0) toast.success(`Retrying ${plural(retried, "download")}`);
+        onDeselect(retried);
+        if (retried.length > 0) toast.success(`Retrying ${plural(retried.length, "download")}`);
     });
 
     const handleAirlock = withLoading("airlock", async () => {
@@ -96,19 +100,22 @@ export function LinkSelectionBar({
     });
 
     const handleDelete = withLoading("delete", async () => {
-        let deleted = 0;
+        const deleted: string[] = [];
         for (const d of selectedDownloads) {
             try {
                 await deleteDownload(d.id);
-                deleted++;
+                deleted.push(d.id);
             } catch {}
         }
-        if (deleted === 0) {
+        if (deleted.length === 0) {
             toast.error("Failed to remove downloads");
             return;
         }
-        toast.success(`Removed ${deleted} download${deleted !== 1 ? "s" : ""}`);
-        onClearSelection();
+        const failed = selectedDownloads.length - deleted.length;
+        toast.success(
+            `Removed ${plural(deleted.length, "download")}${failed > 0 ? `, failed to remove ${failed}` : ""}`
+        );
+        onDeselect(deleted);
     });
 
     // One action at a time
@@ -132,7 +139,10 @@ export function LinkSelectionBar({
                     airlockTargets.length > 0
                         ? { ...action("airlock", handleAirlock), unlock: isUnairlocking }
                         : undefined,
-                delete: { ...action("delete", handleDelete), text: "Remove" },
+                delete: {
+                    ...action("delete", async () => (await confirmRemove(selectedDownloads)) && handleDelete()),
+                    text: "Remove",
+                },
             }}
         />
     );

@@ -2,15 +2,15 @@
 
 import { CaretDownIcon, LockIcon } from "@phosphor-icons/react";
 import { memo, useContext } from "react";
-import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
 import { Highlight } from "@/components/highlight";
+import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TouchSelectingContext, useTouchSelect } from "@/hooks/use-touch-select";
 import type { DebridFile } from "@/lib/debrid/types";
-import { cn, formatRelativeTime, formatSize, formatSpeed } from "@/lib/utils";
+import { cn, formatRelativeTime, formatShortRelativeTime, formatSize, formatSpeed } from "@/lib/utils";
 import { FileStatusBadge } from "./file-status-badge";
 
 interface FileListItemProps {
@@ -25,8 +25,15 @@ interface FileListItemProps {
 
 const FILE_ROW = "flex items-center gap-2.5 px-3 py-1.5 md:py-2";
 
-const PAUSED_PROGRESS = { fill: "bg-foreground/5", text: "text-muted-foreground" };
-const ACTIVE_PROGRESS = { fill: "bg-brand/15", text: "text-brand-text" };
+// The colours of `FileStatusBadge`; a transfer that is not moving is grey
+const DOWNLOAD = { fill: "bg-blue-500/15", text: "text-blue-700 dark:text-blue-400" };
+const UPLOAD = { fill: "bg-green-500/15", text: "text-green-800 dark:text-green-400" };
+const IDLE = { fill: "bg-fill", text: "text-muted-foreground" };
+const TRANSFER_STYLES: Partial<Record<DebridFile["status"], typeof IDLE>> = {
+    downloading: DOWNLOAD,
+    uploading: UPLOAD,
+    seeding: UPLOAD,
+};
 
 // Extracted sub-components for cleaner code and better readability
 const SizeDisplay = memo(function SizeDisplay({
@@ -42,7 +49,7 @@ const SizeDisplay = memo(function SizeDisplay({
             <>
                 <span>{formattedSize}</span>
                 <span className="text-muted-foreground/60">·</span>
-                <span>{formatSize(downloaded)} done</span>
+                <span>{formatSize(downloaded)}</span>
             </>
         );
     }
@@ -52,7 +59,7 @@ const SizeDisplay = memo(function SizeDisplay({
             <>
                 <span>{formattedSize}</span>
                 <span className="text-muted-foreground/60">·</span>
-                <span>{formatSize(uploaded)} sent</span>
+                <span>{formatSize(uploaded)}</span>
             </>
         );
     }
@@ -87,9 +94,7 @@ const TransferDetails = memo(function TransferDetails({
                 <>
                     <span className="text-muted-foreground/60">·</span>
                     <Tooltip>
-                        <TooltipTrigger
-                            render={<span className="text-brand-text">{formatSpeed(downloadSpeed)}</span>}
-                        />
+                        <TooltipTrigger render={<span className={DOWNLOAD.text}>{formatSpeed(downloadSpeed)}</span>} />
                         <TooltipContent>Download speed</TooltipContent>
                     </Tooltip>
                 </>
@@ -98,7 +103,7 @@ const TransferDetails = memo(function TransferDetails({
                 <>
                     <span className="text-muted-foreground/60">·</span>
                     <Tooltip>
-                        <TooltipTrigger render={<span className="text-brand-text">{formatSpeed(uploadSpeed)}</span>} />
+                        <TooltipTrigger render={<span className={UPLOAD.text}>{formatSpeed(uploadSpeed)}</span>} />
                         <TooltipContent>Upload speed</TooltipContent>
                     </Tooltip>
                 </>
@@ -123,7 +128,15 @@ const TimeDisplay = memo(function TimeDisplay({
 
     return (
         <Tooltip>
-            <TooltipTrigger delay={2000} render={<span className="cursor-pointer">{formatRelativeTime(date)}</span>} />
+            <TooltipTrigger
+                delay={2000}
+                render={
+                    <span className="cursor-pointer">
+                        <span className="md:hidden">{formatShortRelativeTime(date)}</span>
+                        <span className="max-md:hidden">{formatRelativeTime(date)}</span>
+                    </span>
+                }
+            />
             <TooltipContent>
                 {label} {date.toLocaleString()}
             </TooltipContent>
@@ -142,7 +155,7 @@ export const FileListItem = memo(function FileListItem({
     const touchSelect = useTouchSelect(() => onToggleSelect(false));
     const selecting = useContext(TouchSelectingContext);
     const showProgress = !!file.progress && file.status !== "completed";
-    const progressStyle = file.status === "paused" ? PAUSED_PROGRESS : ACTIVE_PROGRESS;
+    const progressStyle = TRANSFER_STYLES[file.status] ?? IDLE;
 
     return (
         <>
@@ -151,8 +164,8 @@ export const FileListItem = memo(function FileListItem({
                 data-file-id={file.id}
                 className={cn(
                     FILE_ROW,
-                    "relative isolate border-b border-border/50 transition-colors duration-200 data-menu-open:bg-foreground/5 max-md:select-none",
-                    canExpand && "cursor-pointer hover:bg-foreground/5",
+                    "relative isolate border-b border-hairline transition-colors duration-200 data-menu-open:bg-fill max-md:select-none",
+                    canExpand && "cursor-pointer hover:bg-fill",
                     isSelected === "indeterminate" && "mobile-touch:bg-brand/5",
                     isSelected === true && "mobile-touch:bg-brand/10",
                     className
@@ -178,7 +191,7 @@ export const FileListItem = memo(function FileListItem({
                     <Checkbox
                         checked={isSelected === true}
                         indeterminate={isSelected === "indeterminate"}
-                        className={EXPLORER_CHECKBOX}
+                        variant="brand"
                         onCheckedChange={() => onToggleSelect(false)}
                         onClick={(e) => {
                             e.stopPropagation();
@@ -265,15 +278,13 @@ export const FileListItem = memo(function FileListItem({
 
 function FileRowSkeleton() {
     return (
-        <div className={cn(FILE_ROW, "border-b border-border/50 bg-card")}>
-            <Skeleton className="size-4 shrink-0 mobile-touch:hidden" />
+        <div className={cn(FILE_ROW, "border-b border-hairline bg-card")}>
+            <Skeleton className="size-4 shrink-0 rounded-[5px] mobile-touch:hidden" />
             <div className="min-w-0 flex-1 space-y-0.5">
-                <div className="flex h-5 items-center">
-                    <Skeleton className="h-4 w-2/3" />
-                </div>
-                <div className="flex h-4 items-center justify-between">
-                    <Skeleton className="h-3 w-14" />
-                    <Skeleton className="h-3 w-24" />
+                <SkeletonText className="w-2/3 text-sm/5" />
+                <div className="flex justify-between text-xs">
+                    <SkeletonText className="w-14" />
+                    <SkeletonText className="w-24" />
                 </div>
             </div>
         </div>
@@ -282,11 +293,8 @@ function FileRowSkeleton() {
 
 export function FileListLoading() {
     return (
-        <>
-            {Array.from({ length: 8 }).map((_, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                <FileRowSkeleton key={i} />
-            ))}
-        </>
+        <SkeletonRepeat count={8}>
+            <FileRowSkeleton />
+        </SkeletonRepeat>
     );
 }

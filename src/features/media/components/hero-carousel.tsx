@@ -20,8 +20,8 @@ import {
     HERO_TEXT,
     HeroCarouselSkeleton,
 } from "./hero-carousel-skeleton";
+import { HERO_FRAME } from "./hero-frame";
 import { HeroLogo } from "./hero-logo";
-import { HERO_FRAME } from "./media-header";
 import { mediaKey } from "./media-tile";
 import { MediaTitle } from "./media-title";
 import { Rating } from "./rating";
@@ -31,7 +31,7 @@ import { WatchButton } from "./watch-button";
 const sized = (url: string, size: "full" | "thumb") => url.replace("/medium/", `/${size}/`);
 
 /** 44px, the least a touch target may be */
-const ACTION = "h-11 gap-2 px-5 [&_svg]:size-5";
+const HERO_ACTION = "h-11 gap-2 px-5 [&_svg]:size-5";
 
 interface HeroSlideProps {
     item: TraktMediaItem;
@@ -106,14 +106,14 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                         {type === "show" ? (
                             <Link
                                 href={`${href}?season=latest#seasons`}
-                                className={cn(buttonVariants({ size: "lg" }), ACTION, "max-sm:flex-1")}>
+                                className={cn(buttonVariants({ size: "lg" }), HERO_ACTION, "max-sm:flex-1")}>
                                 <PlayIcon aria-hidden />
                                 Browse episodes
                             </Link>
                         ) : (
                             media.ids?.imdb && (
                                 <WatchButton request={{ imdbId: media.ids.imdb, type, media }}>
-                                    <Button size="lg" className={cn(ACTION, "max-sm:flex-1")}>
+                                    <Button size="lg" className={cn(HERO_ACTION, "max-sm:flex-1")}>
                                         <PlayIcon aria-hidden />
                                         Watch now
                                     </Button>
@@ -124,7 +124,7 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
                             href={href}
                             className={cn(
                                 buttonVariants({ variant: "secondary", size: "lg" }),
-                                ACTION,
+                                HERO_ACTION,
                                 "max-sm:w-11 max-sm:px-0"
                             )}>
                             <InfoIcon aria-hidden />
