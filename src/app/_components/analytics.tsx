@@ -1,5 +1,6 @@
 export function Analytics() {
-    const scriptTag = process.env.NEXT_PUBLIC_ANALYTICS_SCRIPT;
+    // Destructured so the build does not inline it: a tag pasted into built code breaks on its quotes
+    const { NEXT_PUBLIC_ANALYTICS_SCRIPT: scriptTag } = process.env;
 
     if (!scriptTag) {
         return null;

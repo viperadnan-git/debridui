@@ -15,9 +15,9 @@ export function SiteFooter() {
             <div className="max-w-2xl space-y-4 text-sm leading-relaxed text-muted-foreground">
                 <Image src="/logo.svg" alt="DebridUI" width={100} height={22} className="h-5 w-auto dark:invert" />
                 <p>
-                    DebridUI is a client interface only and does not provide, host, or stream any content. It connects
-                    to third-party debrid service APIs to display authorized users&apos; private files. Users are solely
-                    responsible for ensuring their use complies with applicable laws and service terms.
+                    DebridUI is a client interface only and does not host or supply any content. It connects to
+                    third-party debrid service APIs to show and play authorized users&apos; private files. Users are
+                    solely responsible for ensuring their use complies with applicable laws and service terms.
                 </p>
                 <p>
                     Film artwork by{" "}

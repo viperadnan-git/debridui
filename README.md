@@ -19,7 +19,7 @@
 </div>
 
 > [!IMPORTANT]
-> DebridUI does not provide, host, or stream any content. It is a client interface that connects to third-party debrid service APIs to show an authorized user's own files. [Read the full disclaimer](DISCLAIMER.md).
+> DebridUI does not host or supply any content. It is a client interface that connects to third-party debrid service APIs to show and play an authorized user's own files. [Read the full disclaimer](DISCLAIMER.md).
 
 ## Overview
 
@@ -85,7 +85,7 @@ All settings are environment variables. [`.env.example`](.env.example) is the re
 | `SMTP_URL`, `SMTP_FROM`                                | Turn on email verification and password reset by emailed code         |
 | `EMAIL_OTP_EXPIRY_MINUTES`                             | Lifetime of an emailed code. Defaults to `15`                         |
 | `NEXT_PUBLIC_DISCORD_URL`                              | Show a link to your Discord community                                 |
-| `NEXT_PUBLIC_ANALYTICS_SCRIPT`                         | URL of an analytics script to load                                    |
+| `NEXT_PUBLIC_ANALYTICS_SCRIPT`                         | Full `<script>` tag of your analytics                                 |
 
 ### CORS proxy
 

@@ -54,7 +54,7 @@ export function AddonListSection() {
                 <EmptyState
                     icon={<PuzzlePieceIcon />}
                     title="No addons yet"
-                    description="Without one, Play has no sources to choose from. Paste a link above, or start with a suggestion."
+                    description="Without one, Play has no sources to choose from. Paste a link above to add one."
                 />
             )}
             {addons.length > 0 && (
