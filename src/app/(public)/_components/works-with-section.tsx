@@ -21,7 +21,7 @@ function NameList({ title, children }: { title: string; children: ReactNode }) {
 export function WorksWithSection() {
     return (
         <section className="mx-auto grid max-w-7xl gap-14 px-4 py-14 md:gap-20 md:px-8 md:py-20">
-            <NameList title="Supported providers">
+            <NameList title="Supported debrid services">
                 {Object.values(AccountType).map((type) => (
                     <li key={type} className="flex items-center gap-2.5 md:gap-3.5">
                         <Image

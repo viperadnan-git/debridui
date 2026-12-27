@@ -21,7 +21,7 @@ const STRUCTURED_DATA = JSON.stringify({
     "@context": "https://schema.org",
     "@graph": [
         // Gives search results the site's name
-        { "@type": "WebSite", name: "DebridUI", url: SITE_URL },
+        { "@type": "WebSite", name: "DebridUI", alternateName: "Debrid UI", url: SITE_URL },
         {
             "@type": "SoftwareApplication",
             name: "DebridUI",

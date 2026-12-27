@@ -73,12 +73,15 @@ export function HeroSection() {
                 </header>
 
                 <div className="mx-auto mt-auto w-full max-w-7xl px-4 pt-[34svh] pb-20 md:px-8 md:pb-16 lg:pt-24">
-                    <p className="mb-3 font-medium text-brand-text">Open Source Debrid Client</p>
                     <h1 className="text-[clamp(2.25rem,12.3vw,3rem)] leading-none font-semibold tracking-tight sm:text-6xl lg:text-7xl xl:text-8xl">
+                        <span className="mb-3 block font-sans text-base leading-normal font-medium tracking-normal text-brand-text">
+                            Open Source Debrid Client
+                        </span>{" "}
                         <span className="block">Your media,</span> one interface
                     </h1>
-                    <p className="mt-5 max-w-lg text-base leading-relaxed text-foreground/80 md:text-lg">
-                        Manage files, discover content, and stream to any player — with stremio addons support.
+                    <p className="mt-5 max-w-lg text-base leading-relaxed text-pretty text-foreground/80 md:text-lg">
+                        Manage your Real-Debrid, TorBox and AllDebrid files, discover movies and shows, and stream to
+                        any player, with Stremio addons.
                     </p>
                     <div className="mt-7 flex gap-3">
                         <Link href="/dashboard" className={cn(buttonVariants({ size: "xl" }), "max-sm:flex-1")}>
