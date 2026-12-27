@@ -3,7 +3,6 @@
 import { WarningIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
 import { SkeletonRepeat } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
@@ -31,7 +30,6 @@ interface SourcesProps {
 export function Sources({ request, nested, className }: SourcesProps) {
     const {
         data: sources,
-        inOrder,
         isLoading,
         failedAddons,
         hasAddons,
@@ -41,13 +39,6 @@ export function Sources({ request, nested, className }: SourcesProps) {
 
     const ranked = rankSources(sources, streaming, request);
     const groups = groupByResolution(ranked, streaming);
-
-    // A late addon could move the chips under a thumb, so they wait for all of them. Asking one again keeps them.
-    const [hasSettled, setHasSettled] = useState(!isLoading);
-    if (!isLoading && !hasSettled) setHasSettled(true);
-
-    // The list follows the order of the addons, so a later one waits for those before it
-    const listed = hasSettled ? sources : inOrder;
 
     // Nothing to show but the failure, which is not the same as nothing found
     const hasFailed = !sources.length && failedAddons.length > 0;
@@ -66,9 +57,9 @@ export function Sources({ request, nested, className }: SourcesProps) {
                 {(isLoading || sources.length > 0) && <QuickPlaySwitch />}
             </div>
 
-            {!quickPlay && listed.length ? (
-                <SourceList request={request} sources={listed} best={ranked.find(({ url }) => url)} />
-            ) : isLoading && (!quickPlay || !hasSettled || !groups.length) ? (
+            {!quickPlay && sources.length ? (
+                <SourceList request={request} sources={sources} best={ranked.find(({ url }) => url)} />
+            ) : isLoading && !groups.length ? (
                 <ViewSkeleton quickPlay={quickPlay} />
             ) : groups.length ? (
                 <div className={SMART_CHIPS}>

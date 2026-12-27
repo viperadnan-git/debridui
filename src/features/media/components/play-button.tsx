@@ -45,7 +45,7 @@ function FileDetail({ request }: { request: StreamingRequest }) {
     const source = selectBestSource(sources, streaming, request);
     const file =
         source &&
-        [source.resolution && getResolutionLabel(source), source.quality, source.size].filter(Boolean).join(" ");
+        [source.resolution && getResolutionLabel(source), source.size, source.quality].filter(Boolean).join(" ");
 
     let detail = file || "Best available file";
     if (isLoading) detail = "Finding the best file";

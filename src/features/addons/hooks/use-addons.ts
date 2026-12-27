@@ -275,12 +275,6 @@ export const sourcesQueryKey = (
     tvParams?: TvSearchParams
 ) => ["addon", addonId, "sources", imdbId, mediaType, tvParams?.season, tvParams?.episode] as const;
 
-/** What the addons sent, up to the first one still searching */
-export function upToFirstLoading<T>(results: Pick<UseQueryResult<T[]>, "data" | "isLoading">[]): T[] {
-    const loading = results.findIndex((result) => result.isLoading);
-    return results.slice(0, loading < 0 ? undefined : loading).flatMap((result) => result.data ?? []);
-}
-
 /**
  * Hook to fetch sources from stream-capable addons only.
  * Filters via manifest capability check before issuing stream requests.
@@ -295,7 +289,6 @@ export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSources
     const combine = useCallback(
         (results: UseQueryResult<AddonSource[]>[]) => ({
             data: results.flatMap((result) => result.data ?? []),
-            inOrder: upToFirstLoading(results),
             isLoading: results.some((result) => result.isLoading),
             failedAddons: results
                 .map((result, index) => (result.isError ? enabledAddons[index]?.name : undefined))
@@ -305,7 +298,7 @@ export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSources
     );
 
     // Individual query per addon for progressive loading
-    const { data, inOrder, isLoading, failedAddons } = useQueries({
+    const { data, isLoading, failedAddons } = useQueries({
         queries: enabledAddons.map((addon) => ({
             queryKey: sourcesQueryKey(addon.id, imdbId, mediaType, tvParams),
             queryFn: () => fetchAddonSources(addon, imdbId, mediaType, tvParams),
@@ -321,8 +314,6 @@ export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSources
 
     return {
         data,
-        /** `data` that no late addon can still land above. An addon may be missing until all manifests are in. */
-        inOrder: isAddonsLoading ? [] : inOrder,
         isLoading: isAddonsLoading || isLoading,
         failedAddons: [...unreachable, ...failedAddons],
         hasAddons: enabledAddons.length > 0 || unreachable.length > 0,

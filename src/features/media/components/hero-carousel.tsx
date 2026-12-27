@@ -1,6 +1,6 @@
 "use client";
 
-import { InfoIcon, PlayIcon } from "@phosphor-icons/react";
+import { InfoIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { type KeyboardEvent, memo, useEffect, useRef, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
@@ -32,6 +32,11 @@ const sized = (url: string, size: "full" | "thumb") => url.replace("/medium/", `
 
 /** 44px, the least a touch target may be */
 const HERO_ACTION = "h-11 gap-2 px-5 [&_svg]:size-5";
+
+/** Dots left behind keep their progress while it fades, so it rewinds on return */
+const restartAnimation = (element: HTMLElement | null) => {
+    for (const animation of element?.getAnimations() ?? []) animation.currentTime = 0;
+};
 
 interface HeroSlideProps {
     item: TraktMediaItem;
@@ -73,7 +78,12 @@ const HeroSlide = memo(function HeroSlide({ item, index, isActive }: HeroSlidePr
             <div className="absolute inset-0 bg-linear-to-t from-background via-background/50 via-30% to-transparent to-70% max-md:portrait:hidden" />
             <div className="absolute inset-0 bg-linear-to-r from-background/85 via-background/40 via-40% to-transparent to-70% max-md:portrait:hidden" />
 
-            <div className={cn(HERO_CONTENT, "transition-opacity duration-500", !isActive && "opacity-0")}>
+            <div
+                className={cn(
+                    HERO_CONTENT,
+                    "transition-opacity ease-out",
+                    isActive ? "duration-300" : "opacity-0 duration-150"
+                )}>
                 <div className={HERO_TEXT}>
                     <MediaTitle media={media} />
                     {media.tagline && (
@@ -161,6 +171,7 @@ interface HeroCarouselProps {
 export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: HeroCarouselProps) {
     const scrollerRef = useRef<HTMLDivElement>(null);
     const [current, setCurrent] = useState(0);
+    const [isPaused, setIsPaused] = useState(false);
     const { data, isLoading } = useTraktTrendingMixed(10);
     const items = data?.mixed;
     const hasItems = !!items?.length;
@@ -177,15 +188,24 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
         const scroller = scrollerRef.current;
         if (!scroller) return;
         const next = (index + items.length) % items.length;
-        // Only neighbours slide; anything further would sweep past every title between
-        const behavior = Math.abs(next - current) === 1 ? "auto" : "instant";
-        scroller.scrollTo({ left: next * scroller.clientWidth, behavior });
+        // Only neighbours slide; anything further would sweep past every title between, so it fades in
+        const isNeighbour = Math.abs(next - current) === 1;
+        scroller.scrollTo({ left: next * scroller.clientWidth, behavior: isNeighbour ? "auto" : "instant" });
+        if (!isNeighbour && next !== current) {
+            scroller.animate({ opacity: [0, 1] }, { duration: 300, easing: "ease-out" });
+        }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        // Alt or Cmd with an arrow is the browser's back and forward
+        if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
-        showSlide(current + (event.key === "ArrowLeft" ? -1 : 1));
+        const scroller = scrollerRef.current;
+        if (!scroller) return;
+        // Instant, so quick presses each count
+        const next = (current + (event.key === "ArrowLeft" ? -1 : 1) + items.length) % items.length;
+        scroller.scrollTo({ left: next * scroller.clientWidth, behavior: "instant" });
     };
 
     return (
@@ -222,21 +242,27 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                                 onClick={() => showSlide(index)}
                                 aria-label={`Show ${media?.title}`}
                                 aria-current={isActive || undefined}
-                                className="group/dot flex h-11 items-center rounded-full px-1.5 focus-ring lg:h-8">
+                                className="group/dot flex h-11 items-center rounded-full px-0.5 focus-ring lg:h-8">
+                                {/* Clipped, not resized: the other dots stay put and the ends stay round */}
                                 <span
                                     className={cn(
-                                        "block h-1.5 overflow-hidden rounded-full transition-colors",
+                                        "block h-1.5 w-5 transition-[clip-path,background-color] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)]",
                                         isActive
-                                            ? "w-6 bg-foreground/40"
-                                            : "w-1.5 bg-foreground/30 pointer-fine:group-hover/dot:bg-foreground/70"
+                                            ? "bg-foreground/40 [clip-path:inset(0_0_round_3px)]"
+                                            : "bg-foreground/30 [clip-path:inset(0_7px_round_3px)] pointer-fine:group-hover/dot:bg-foreground/70"
                                     )}>
-                                    {isActive && (
-                                        // The dot is the autoplay timer. paused! because the animation shorthand resets play state
-                                        <span
-                                            onAnimationEnd={() => showSlide(current + 1)}
-                                            className="block h-full origin-left rounded-full bg-brand motion-safe:animate-hero-progress group-hover/hero:paused! group-active/hero:paused! group-has-[:is(a,button):focus-visible]/hero:paused!"
-                                        />
-                                    )}
+                                    {/* The dot is the autoplay timer. paused! because the animation shorthand resets play state */}
+                                    <span
+                                        ref={isActive ? restartAnimation : undefined}
+                                        onAnimationEnd={() => showSlide(current + 1)}
+                                        className={cn(
+                                            "block h-full rounded-full bg-brand motion-safe:animate-hero-progress",
+                                            isActive
+                                                ? "group-hover/hero:paused! group-active/hero:paused! group-has-[:is(a,button):focus-visible]/hero:paused!"
+                                                : "paused! opacity-0 transition-opacity duration-150 ease-out",
+                                            isPaused && "paused!"
+                                        )}
+                                    />
                                 </span>
                             </TooltipTrigger>
                             <TooltipContent className="block w-56 max-w-none p-1 text-left">
@@ -259,6 +285,17 @@ export const HeroCarousel = memo(function HeroCarousel({ autoFocus = false }: He
                         </Tooltip>
                     );
                 })}
+                <button
+                    type="button"
+                    onClick={() => setIsPaused(!isPaused)}
+                    aria-label={isPaused ? "Play slideshow" : "Pause slideshow"}
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-foreground/60 transition-colors focus-ring motion-reduce:hidden lg:h-8 lg:w-8 pointer-fine:hover:text-foreground">
+                    {isPaused ? (
+                        <PlayIcon aria-hidden className="size-4" />
+                    ) : (
+                        <PauseIcon aria-hidden className="size-4" />
+                    )}
+                </button>
             </div>
         </section>
     );

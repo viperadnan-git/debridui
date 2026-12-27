@@ -1,6 +1,6 @@
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getTraktList, type TraktListId } from "@/features/media/utils/lists";
-import { TraktError, type TraktIdType, traktClient } from "@/lib/trakt";
+import { isTraktRefusal, TraktError, type TraktIdType, traktClient } from "@/lib/trakt";
 
 // Cache duration constants
 const CACHE_DURATION = {
@@ -8,6 +8,9 @@ const CACHE_DURATION = {
     STANDARD: 6 * 60 * 60 * 1000, // 6 hours
     LONG: 24 * 60 * 60 * 1000, // 24 hours
 } as const;
+
+/** React Query's three tries, except for what Trakt does not have */
+const retry = (failureCount: number, error: Error) => failureCount < 3 && !isTraktRefusal(error);
 
 // Generic Trakt query hook factory
 // biome-ignore lint/suspicious/noExplicitAny: rest tuple type erases call-site inference; replace when a typed alternative emerges
@@ -21,6 +24,7 @@ function createTraktHook<T extends any[], R>(
             queryKey: ["trakt", ...keyParts, ...args],
             queryFn: () => fn(...args),
             staleTime: cacheDuration,
+            retry,
         });
     };
 }
@@ -117,6 +121,7 @@ export function useTraktMedia({
         queryKey: ["trakt", "media", id, type],
         queryFn: () => (type === "movie" ? traktClient.getMovie(id) : traktClient.getShow(id)),
         staleTime: CACHE_DURATION.LONG,
+        retry,
         enabled: !!id && !!type,
     });
 
@@ -124,6 +129,7 @@ export function useTraktMedia({
         queryKey: ["trakt", "lookup", idType, id],
         queryFn: () => traktClient.idLookup(idType, id),
         staleTime: CACHE_DURATION.LONG,
+        retry,
         enabled: !!id && !type,
     });
 
@@ -151,6 +157,7 @@ export function useTraktPeople(id: string, type: "movies" | "shows" = "movies") 
         queryKey: ["trakt", "people", id, type],
         queryFn: () => traktClient.getPeople(id, type),
         staleTime: CACHE_DURATION.LONG,
+        retry,
     });
 }
 

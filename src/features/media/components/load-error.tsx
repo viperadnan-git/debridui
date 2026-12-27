@@ -1,8 +1,7 @@
-import { EmptyState } from "@/components/empty-state";
-import { Button } from "@/components/ui/button";
-import { TraktError } from "@/lib/trakt";
-import { cn } from "@/lib/utils";
-import { HERO_FRAME } from "./hero-frame";
+import Link from "next/link";
+import { ErrorMessage } from "@/components/error-message";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { isTraktRefusal } from "@/lib/trakt";
 
 interface LoadErrorProps {
     subject: "title" | "person";
@@ -12,29 +11,37 @@ interface LoadErrorProps {
 
 /** In place of a whole title or person page */
 export function LoadError({ subject, error, onRetry }: LoadErrorProps) {
-    const isMissing = error instanceof TraktError && error.status === 404;
+    if (isTraktRefusal(error)) {
+        return (
+            <ErrorMessage
+                tone="missing"
+                title={subject === "title" ? "Title not found" : "Person not found"}
+                description="Trakt has nothing at this address. Check the link for typos, or search by name."
+                actions={
+                    <>
+                        <Link href="/search" className={buttonVariants({ size: "lg" })}>
+                            Search by name
+                        </Link>
+                        <Link href="/dashboard" className={buttonVariants({ variant: "secondary", size: "lg" })}>
+                            Go to Home
+                        </Link>
+                    </>
+                }
+            />
+        );
+    }
 
     return (
-        <div className={cn(HERO_FRAME, "flex min-h-[60svh]")}>
-            <EmptyState
-                title={
-                    <h1>
-                        {isMissing
-                            ? `${subject === "title" ? "Title" : "Person"} not found`
-                            : `This ${subject} could not be loaded`}
-                    </h1>
-                }
-                description={
-                    isMissing
-                        ? "Trakt has nothing at this address. Search by name instead."
-                        : "Check your connection, then try again."
-                }>
-                {!isMissing && (
-                    <Button variant="secondary" onClick={onRetry}>
-                        Try again
-                    </Button>
-                )}
-            </EmptyState>
-        </div>
+        <ErrorMessage
+            tone="failed"
+            title={`This ${subject} could not be loaded`}
+            description="Trakt did not answer. Check your connection, then try again."
+            error={error}
+            actions={
+                <Button size="lg" onClick={onRetry}>
+                    Try again
+                </Button>
+            }
+        />
     );
 }

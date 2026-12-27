@@ -147,7 +147,6 @@ Content replaces its skeleton without moving anything.
 - Where text wraps on phones, the skeleton has the extra line there too.
 - Skeletons are for content whose shape is known. A `Spinner` is for an action in progress, or content of unknown size.
 - Don't return `null` while loading. Text that arrives late reserves its lines with `min-h-[2lh]`.
-- Never re-sort a list while people reach for it. Add late results below or, where the order matters, hold them back until the ones before them are in.
 - Compare the skeleton with the loaded page on a cold cache with slow responses: rows are equally tall, and [layout shift](https://web.dev/articles/cls) is zero on phone and desktop.
 
 ### Motion

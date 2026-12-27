@@ -359,6 +359,10 @@ export class TraktError extends Error {
     }
 }
 
+/** Nothing at the address: 404, or 400 for an id it cannot read, such as `0`. Asking again changes nothing */
+export const isTraktRefusal = (error: unknown) =>
+    error instanceof TraktError && (error.status === 404 || error.status === 400);
+
 export class TraktClient {
     private readonly baseUrl: string;
     private readonly clientId: string;
