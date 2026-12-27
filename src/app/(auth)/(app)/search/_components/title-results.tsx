@@ -30,7 +30,7 @@ function TitleRow({ result }: { result: TraktSearchResult }) {
                     }}
                 />
             }
-            className="[content-visibility:auto] [contain-intrinsic-size:auto_10rem] sm:[contain-intrinsic-size:auto_10.25rem]">
+            className="[content-visibility:auto] [contain-intrinsic-size:auto_8.875rem] sm:[contain-intrinsic-size:auto_10.25rem]">
             <TitleDetails media={media} type={result.movie ? "movie" : "show"} />
         </ResultRow>
     );

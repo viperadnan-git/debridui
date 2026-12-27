@@ -1,6 +1,5 @@
 import { UserIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { Highlight } from "@/components/highlight";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { resolveImageUrl } from "@/lib/media/images";
 import type { TraktPerson } from "@/lib/trakt";
@@ -26,9 +25,7 @@ export function PersonCard({ person, caption }: { person: TraktPerson; caption?:
                 )}
             </AspectRatio>
             <div className="min-h-[3lh] text-sm leading-snug">
-                <p className="line-clamp-2 font-medium text-balance">
-                    <Highlight>{person.name}</Highlight>
-                </p>
+                <p className="line-clamp-2 font-medium text-balance">{person.name}</p>
                 <p className="truncate text-muted-foreground first-letter:uppercase">{caption}</p>
             </div>
         </Link>

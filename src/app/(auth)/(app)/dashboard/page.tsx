@@ -1,20 +1,11 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { ContinueWatching } from "@/features/media/components/continue-watching";
-import { HeroCarouselSkeleton } from "@/features/media/components/hero-carousel-skeleton";
+import { HeroCarousel } from "@/features/media/components/hero-carousel";
 import { MediaFooter } from "@/features/media/components/media-footer";
 import { AddonCatalogs } from "./_components/addon-catalogs";
 import { BoxOffice } from "./_components/box-office";
 import { TraktRow } from "./_components/trakt-row";
-
-const HeroCarousel = dynamic(
-    () => import("@/features/media/components/hero-carousel").then((m) => ({ default: m.HeroCarousel })),
-    {
-        loading: () => <HeroCarouselSkeleton />,
-        ssr: false,
-    }
-);
 
 export default function DashboardPage() {
     return (

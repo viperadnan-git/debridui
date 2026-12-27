@@ -5,7 +5,7 @@ import { useQueryState } from "nuqs";
 import { useMemo } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { SectionDivider } from "@/components/layout/section-divider";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { MediaFooter } from "@/features/media/components/media-footer";
 import { MediaGrid } from "@/features/media/components/media-grid";
@@ -74,11 +74,13 @@ export function Filmography({ slug, person }: FilmographyProps) {
             <section className="space-y-4">
                 <SectionDivider label="Filmography" />
                 {failed.length > 0 && (
-                    <Alert className="items-center *:[svg]:translate-y-0">
+                    <Alert>
                         <WarningCircleIcon weight="fill" />
-                        <AlertTitle className="flex flex-wrap items-center justify-between gap-3">
+                        <AlertTitle>
                             {failed.length === 2 ? "Films and series" : movies.isError ? "Films" : "Series"} could not
                             be loaded
+                        </AlertTitle>
+                        <AlertAction>
                             <Button
                                 variant="secondary"
                                 size="sm"
@@ -86,7 +88,7 @@ export function Filmography({ slug, person }: FilmographyProps) {
                                 onClick={() => failed.forEach((query) => void query.refetch())}>
                                 Try again
                             </Button>
-                        </AlertTitle>
+                        </AlertAction>
                     </Alert>
                 )}
                 {department ? (

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
 import { SkeletonRepeat } from "@/components/skeletons";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -95,12 +95,12 @@ export function MostSearched() {
             {isError ? (
                 <Alert>
                     <WarningCircleIcon weight="fill" />
-                    <AlertTitle className="flex items-center justify-between gap-4">
-                        Trakt did not answer
+                    <AlertTitle>Trakt did not answer</AlertTitle>
+                    <AlertAction>
                         <Button variant="secondary" size="sm" onClick={() => refetch()}>
                             Try again
                         </Button>
-                    </AlertTitle>
+                    </AlertAction>
                 </Alert>
             ) : (
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

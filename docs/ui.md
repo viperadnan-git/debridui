@@ -38,7 +38,7 @@ Use tokens, not palette colours or hex values. Name colours by role, never by lo
 - Status text is `-400` in dark. In light, green, emerald and amber are `-800`, other colours `-700`, so it reads on its own tint.
 - Downloading is blue and uploading is green, in the badge, the progress and the speed. Transfers that are not moving are grey.
 - The landing feature icons each have their own colour, in the same shades as status text. The cards in its wheel are posters (`PosterCard`): one colour each, the same in both themes, with a large icon in another shade of it as the art. Debrid services to choose from are square ones, with the real logo as the art. The chosen one opens up into `ServicePoster`, with its `ServiceIcon`.
-- Status is never colour alone; pair it with a word or an icon.
+- Status is never colour alone; pair it with a word or an icon. In search results a blue icon is a film and a violet one a series, with the word only for screen readers.
 
 ### Type
 
@@ -67,7 +67,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 
 ### Controls
 
-- One main button per view. Never give a destructive action the main style.
+- One main button per view. A button in an `Alert` goes in `AlertAction`, never in the title. Never give a destructive action the main style.
 - Write one `Dialog`; below 768px it opens as a bottom drawer by itself. Never branch on `useIsMobile` for it.
     - Drawer on phones (the default): anything the person acts on, such as forms, choices, lists and confirmations. It keeps controls near the thumb and closes with a swipe.
     - Dialog on phones (`drawerOnMobile={false}`): media the person watches or looks at, such as trailers and file previews. Swiping to close would clash with seeking, panning and scrolling.
@@ -87,7 +87,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - What was selected stays selected after an action, except items the action finished with: deleted, removed or retried. Failed ones stay, to try again.
 - What a click works on has the pointer cursor. `globals.css` sets it for buttons and Base UI controls; labels and clickable rows add `cursor-pointer`.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
-- Names in search results go in `Highlight`, which marks the searched words with a `brand` tint. The list sets the words with `HighlightProvider`.
+- File names in search results go in `Highlight`, which marks the searched words with a `brand` tint. The list sets the words with `HighlightProvider`. Titles and people from Trakt stay plain.
 
 ### Touch, keyboard and haptics
 
@@ -112,7 +112,8 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 ### Artwork and titles
 
 - People are squarish cards (4:5) and titles are posters (2:3).
-- Trakt's `fanart` of a person is often one film's poster, title and all. Use the headshot.
+- Trakt's `fanart` of a person is mostly one film's poster, title and all. Use the headshot.
+- Show a headshot whole, without fades: the face fills it, and its background can be white or black. Only upright phones have it across the screen, fading out below the face.
 - A closed row in a list shows only what helps to choose. The rest shows once it opens, as `EpisodeCard` does with the date and rating.
 - The landing page is led by artwork from Blender Studio's open films, which CC BY lets us show. The footer credits them. Never show other films there, or someone's real files, also not in its screenshots. Its endless and scroll-linked motion is CSS, in `landing.module.css`: `MovingArt` adds the pause button, and browsers without scroll timelines get a still picture.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
