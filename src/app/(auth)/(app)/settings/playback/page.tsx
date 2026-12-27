@@ -1,6 +1,9 @@
 "use client";
 
+import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
+import { toast } from "sonner";
 import { PlayerIcon } from "@/components/player-icon";
+import { Button } from "@/components/ui/button";
 import {
     Select,
     SelectContent,
@@ -14,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { haptic } from "@/lib/haptics";
 import { detectPlatform, isSupportedPlayer, PLAYER_PLATFORM_SUPPORT } from "@/lib/media/player";
 import type { MediaPlayer } from "@/lib/schemas";
+import { askToConfirm } from "@/stores/confirm";
 import { type StreamingSettings, useSettingsStore } from "@/stores/settings";
 import { SettingsNote, SettingsPage, SettingsRow, SettingsSection } from "../_components/settings-list";
 import { getPlayerSetupInstruction } from "./_components/player-setup-instructions";
@@ -37,8 +41,37 @@ export default function PlaybackPage() {
 
     const updateStreaming = (updates: Partial<StreamingSettings>) => set("streaming", { ...streaming, ...updates });
 
+    const restoreDefaults = async () => {
+        const confirmed = await askToConfirm({
+            title: "Restore defaults?",
+            description: "This resets your player, quality and Play options, including your custom quality.",
+            confirmText: "Restore",
+        });
+        if (!confirmed) return;
+
+        const { resetKey, setMultiple } = useSettingsStore.getState();
+        resetKey("mediaPlayer");
+        resetKey("streaming");
+        toast.success("Defaults restored", {
+            description: "Player, quality and Play options",
+            action: { label: "Undo", onClick: () => setMultiple({ mediaPlayer, streaming }) },
+        });
+    };
+
     return (
-        <SettingsPage title="Playback" info="Choose your player and what happens when you press Play.">
+        <SettingsPage
+            title="Playback"
+            info="Choose your player and what happens when you press Play."
+            actions={
+                <Button
+                    variant="secondary"
+                    size="icon-lg"
+                    onClick={restoreDefaults}
+                    aria-label="Restore defaults"
+                    title="Restore defaults">
+                    <ArrowCounterClockwiseIcon weight="bold" className="size-5" />
+                </Button>
+            }>
             <SettingsSection title="Player">
                 <SettingsRow
                     className="max-sm:flex-col max-sm:items-stretch"
@@ -94,9 +127,9 @@ export default function PlaybackPage() {
 
             <SettingsSection
                 title="Quality"
-                description="Play picks the best source within these limits, or the closest one. The bars run from 360p to 4K.">
+                description="Play picks the best file around this size, or the closest one. The bars run from 360p to 4K.">
                 <QualityPicker
-                    streaming={streaming}
+                    settings={{ streaming, mediaPlayer }}
                     onChange={(updates) => {
                         haptic("tick");
                         updateStreaming(updates);

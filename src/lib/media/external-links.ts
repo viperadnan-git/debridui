@@ -16,7 +16,7 @@ export interface MediaLink {
  * (notimdb.com, imdb.com.phish.co) do not match.
  */
 const PROVIDERS: { idType: TraktIdType; source: string; pattern: RegExp; typeFrom?: RegExp }[] = [
-    // imdb.com/title/tt0111161 — optional locale segment: imdb.com/de/title/tt0384766
+    // imdb.com/title/tt0000001 — optional locale segment: imdb.com/de/title/tt0000002
     {
         idType: "imdb",
         source: "IMDb",

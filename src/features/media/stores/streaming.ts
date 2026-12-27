@@ -8,8 +8,10 @@ import {
 import { recordPlayback } from "@/features/media/actions/playback-history";
 import { selectBestSource } from "@/features/media/utils/source-selector";
 import { usePreviewStore } from "@/features/preview/stores/preview";
+import { getSize } from "@/lib/addons/parser";
 import type { AddonSource, TvSearchParams } from "@/lib/addons/types";
 import { openInPlayer } from "@/lib/media/player";
+import { getQualityLimits } from "@/lib/media/quality";
 import { queryClient } from "@/lib/query-client";
 import { MediaPlayer } from "@/lib/schemas";
 import type { Media } from "@/lib/trakt";
@@ -91,7 +93,7 @@ function showSourceToast({ source, title, isCached, autoPlay, allowUncached, onP
         return;
     }
 
-    const meta = [source.resolution, source.quality, source.size].filter(Boolean).join(" · ");
+    const meta = [source.resolution, source.quality, getSize(source)].filter(Boolean).join(" · ");
     const cacheStatus = isCached ? "Cached" : "Not cached";
     const description = `${meta} · ${cacheStatus}`.replace(/^ · /, "");
 
@@ -137,7 +139,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
         const title = formatTitle(request);
 
         // Build descriptive filename with source metadata
-        const metaLabel = [source.resolution, source.quality, source.size].filter(Boolean).join(" ");
+        const metaLabel = [source.resolution, source.quality, getSize(source)].filter(Boolean).join(" ");
         const fileName = metaLabel ? `${title} [${metaLabel}]` : title;
 
         if (mediaPlayer === MediaPlayer.BROWSER) {
@@ -202,8 +204,8 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
 
             const allSources = results.flat();
 
-            const streamingSettings = useSettingsStore.getState().get("streaming");
-            const source = selectBestSource(allSources, streamingSettings, request);
+            const { settings } = useSettingsStore.getState();
+            const source = selectBestSource(allSources, getQualityLimits(settings), request);
 
             if (!source) {
                 set({ activeRequest: null });
@@ -223,8 +225,8 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
                 source,
                 title,
                 isCached: !!source.isCached,
-                autoPlay: streamingSettings.autoPlay,
-                allowUncached: streamingSettings.allowUncached,
+                autoPlay: settings.streaming.autoPlay,
+                allowUncached: settings.streaming.allowUncached,
                 onPlay: () => playSource(source, { imdbId, type, tvParams, media }),
             });
         } catch (error) {

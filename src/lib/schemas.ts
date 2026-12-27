@@ -119,19 +119,21 @@ export const serverSettingsSchema = z.object({
     tmdb_api_key: z.string().max(256).optional(),
 });
 
-const streamingResolutionSchema = z.union([z.enum(Resolution), z.literal("any")]);
-const streamingSourceQualitySchema = z.union([z.enum(SourceQuality), z.literal("any")]);
+const rangeOf = <T extends z.ZodType>(value: T) => z.object({ min: value.nullable(), max: value.nullable() });
 
-export const qualityRangeSchema = z.object({
-    minResolution: streamingResolutionSchema,
-    maxResolution: streamingResolutionSchema,
-    minSourceQuality: streamingSourceQualitySchema,
-    maxSourceQuality: streamingSourceQualitySchema,
+/** What Play may pick; null is no limit */
+export const qualityLimitsSchema = z.object({
+    resolution: rangeOf(z.enum(Resolution)),
+    release: rangeOf(z.enum(SourceQuality)),
+    /** The size to aim for. By the hour, so one number suits movies and episodes */
+    gbPerHour: z.number().positive().nullable(),
 });
 
+export type QualityLimits = z.infer<typeof qualityLimitsSchema>;
+
 export const streamingSettingsSchema = z.object({
-    profileId: z.enum(["max-quality", "high-quality", "balanced", "data-saver", "low-bandwidth", "custom"]),
-    customRange: qualityRangeSchema,
+    quality: z.enum(["auto", "max", "4k", "1080p", "720p", "custom"]),
+    custom: qualityLimitsSchema,
     allowUncached: z.boolean(),
     autoPlay: z.boolean(),
 });
@@ -149,6 +151,8 @@ export const settingsSchema = z.object({
     streaming: streamingSettingsSchema,
     tmdbApiKey: serverSettingsSchema.shape.tmdb_api_key.unwrap(),
 });
+
+export type SettingsData = z.infer<typeof settingsSchema>;
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 

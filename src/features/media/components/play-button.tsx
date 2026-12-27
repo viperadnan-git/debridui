@@ -9,6 +9,8 @@ import { useTraktShowEpisodes } from "@/features/media/hooks/use-trakt";
 import type { StreamingRequest } from "@/features/media/stores/streaming";
 import { getResolutionLabel } from "@/features/media/utils/source-groups";
 import { selectBestSource } from "@/features/media/utils/source-selector";
+import { getSize } from "@/lib/addons/parser";
+import { getQualityLimits } from "@/lib/media/quality";
 import type { TraktMedia } from "@/lib/trakt";
 import { useSettingsStore } from "@/stores/settings";
 import { WatchButton } from "./watch-button";
@@ -41,11 +43,11 @@ function PlayFace({ label, detail, ...props }: { label: string; detail: ReactNod
 function FileDetail({ request }: { request: StreamingRequest }) {
     const { imdbId, type, tvParams } = request;
     const { data: sources, isLoading } = useAddonSources({ imdbId, mediaType: type, tvParams });
-    const streaming = useSettingsStore((s) => s.settings.streaming);
-    const source = selectBestSource(sources, streaming, request);
+    const limits = useSettingsStore((s) => getQualityLimits(s.settings));
+    const source = selectBestSource(sources, limits, request);
     const file =
         source &&
-        [source.resolution && getResolutionLabel(source), source.size, source.quality].filter(Boolean).join(" ");
+        [source.resolution && getResolutionLabel(source), getSize(source), source.quality].filter(Boolean).join(" ");
 
     let detail = file || "Best available file";
     if (isLoading) detail = "Finding the best file";

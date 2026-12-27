@@ -1,90 +1,9 @@
-import type { z } from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { Resolution, SourceQuality } from "@/lib/addons/types";
-import {
-    type DeepPartial,
-    MediaPlayer,
-    pickValid,
-    type qualityRangeSchema,
-    settingsSchema,
-    type streamingSettingsSchema,
-} from "@/lib/schemas";
+import { type DeepPartial, MediaPlayer, pickValid, type SettingsData, settingsSchema } from "@/lib/schemas";
 
-export type QualityRange = z.infer<typeof qualityRangeSchema>;
-export type StreamingResolution = QualityRange["minResolution"];
-export type StreamingSettings = z.infer<typeof streamingSettingsSchema>;
-export type QualityProfileId = StreamingSettings["profileId"];
-
-export interface QualityProfile {
-    range: QualityRange;
-    /** Average data rate, sound included */
-    maxMbps?: number;
-    /** Between files that look equally good, take the smaller one */
-    prefersSmall?: boolean;
-    /** Share of the usual data that still counts as looking good */
-    enough?: number;
-}
-
-interface QualityPreset extends QualityProfile {
-    id: QualityProfileId;
-    name: string;
-    description: string;
-}
-
-const resolutions = (minResolution: StreamingResolution, maxResolution: StreamingResolution): QualityRange => ({
-    minResolution,
-    maxResolution,
-    minSourceQuality: "any",
-    maxSourceQuality: "any",
-});
-
-export const QUALITY_PROFILES: QualityPreset[] = [
-    {
-        id: "max-quality",
-        name: "Maximum",
-        description: "No limits",
-        range: resolutions("any", "any"),
-    },
-    {
-        id: "high-quality",
-        name: "High",
-        description: "Up to 4K and 13 GB an hour",
-        range: resolutions(Resolution.FHD_1080P, "any"),
-        maxMbps: 30,
-    },
-    {
-        id: "balanced",
-        name: "Balanced",
-        description: "Up to 1080p and 6 GB an hour",
-        range: resolutions(Resolution.SD_480P, Resolution.FHD_1080P),
-        maxMbps: 14,
-        prefersSmall: true,
-    },
-    {
-        id: "data-saver",
-        name: "Data Saver",
-        description: "Up to 720p and 2 GB an hour",
-        range: resolutions(Resolution.SD_480P, Resolution.HD_720P),
-        maxMbps: 5,
-        prefersSmall: true,
-        enough: 0.5,
-    },
-    {
-        id: "low-bandwidth",
-        name: "Low Bandwidth",
-        description: "Up to 720p and 1 GB an hour",
-        range: resolutions("any", Resolution.HD_720P),
-        maxMbps: 3,
-        prefersSmall: true,
-        enough: 0.5,
-    },
-];
-
-export function getActiveProfile({ profileId, customRange }: StreamingSettings): QualityProfile {
-    if (profileId === "custom") return { range: customRange };
-    return QUALITY_PROFILES.find(({ id }) => id === profileId) ?? QUALITY_PROFILES[2]; // fallback to balanced
-}
+export type StreamingSettings = SettingsData["streaming"];
 
 type SettingPreset<T> = {
     value: T;
@@ -95,8 +14,6 @@ type SettingConfig<T> = {
     defaultValue: T;
     presets?: SettingPreset<T>[];
 };
-
-export type SettingsData = z.infer<typeof settingsSchema>;
 
 type SettingsConfig = { [K in keyof SettingsData]: SettingConfig<SettingsData[K]> };
 
@@ -170,12 +87,11 @@ const settingsConfig: SettingsConfig = {
     },
     streaming: {
         defaultValue: {
-            profileId: "high-quality",
-            customRange: {
-                minResolution: Resolution.FHD_1080P,
-                maxResolution: "any",
-                minSourceQuality: SourceQuality.WEBRIP,
-                maxSourceQuality: SourceQuality.BLURAY,
+            quality: "auto",
+            custom: {
+                resolution: { min: Resolution.FHD_1080P, max: null },
+                release: { min: SourceQuality.WEBRIP, max: SourceQuality.BLURAY },
+                gbPerHour: null,
             },
             allowUncached: false,
             autoPlay: true,
@@ -225,8 +141,34 @@ const deepMerge = <T extends Record<string, unknown>>(target: T, source: DeepPar
     return result;
 };
 
+const OLD_PROFILES: Record<string, StreamingSettings["quality"]> = {
+    "max-quality": "max",
+    "high-quality": "4k",
+    balanced: "1080p",
+    "data-saver": "720p",
+    "low-bandwidth": "720p",
+    custom: "custom",
+};
+
+/** Browsers and backup files may still have the quality profiles from before `quality` */
+function migrateStreaming(input: unknown): unknown {
+    const settings = input as { streaming?: Record<string, unknown> } | null | undefined;
+    const { profileId, customRange, ...rest } = settings?.streaming ?? {};
+    if (typeof profileId !== "string" || !Object.hasOwn(OLD_PROFILES, profileId)) return input;
+
+    const limit = (key: string) => {
+        const value = (customRange as Record<string, unknown> | undefined)?.[key];
+        return value === "any" ? null : value;
+    };
+    const custom = {
+        resolution: { min: limit("minResolution"), max: limit("maxResolution") },
+        release: { min: limit("minSourceQuality"), max: limit("maxSourceQuality") },
+    };
+    return { ...settings, streaming: { ...rest, quality: OLD_PROFILES[profileId], custom } };
+}
+
 export function normalizeSettings(input: unknown, base: SettingsData = getDefaultSettings()): SettingsData {
-    return deepMerge(base, pickValid(settingsSchema, input));
+    return deepMerge(base, pickValid(settingsSchema, migrateStreaming(input)));
 }
 
 export const useSettingsStore = create<SettingsStore>()(

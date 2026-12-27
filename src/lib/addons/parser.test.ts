@@ -18,7 +18,7 @@ test("source quality is read the same with spaces, dots or nothing between the w
 test("picture and sound formats are read from a release name", () => {
     const cases: [string, string[]][] = [
         [
-            "Dune.2024.2160p.BluRay.x265.DV.HDR10.TrueHD.7.1.Atmos-GRP",
+            "Movie.2024.2160p.BluRay.x265.DV.HDR10.TrueHD.7.1.Atmos-GRP",
             ["HEVC", "Dolby Vision", "HDR", "Atmos", "TrueHD"],
         ],
         ["Movie 2160p WEB-DL HDR10+ H.265 DDP5.1", ["HEVC", "HDR10+"]],
@@ -44,7 +44,7 @@ test("any resolution an addon names is read, wherever it is written, and has its
 
 test("a full disc is told apart from a season pack or an encode", () => {
     const cases: [string, boolean][] = [
-        ["DUNE.PART.TWO.2024.4K.UHD.COMPLETE.BLURAY-MassModz", true],
+        ["MOVIE.PART.TWO.2024.4K.UHD.COMPLETE.BLURAY-GRP", true],
         ["Movie.2020.COMPLETE.UHD.BLURAY.HEVC-GRP", true],
         ["Movie 2020 1080p Blu-ray AVC DTS-HD MA 5.1 BD50", true],
         ["Movie.2020.iso", true],
@@ -52,14 +52,14 @@ test("a full disc is told apart from a season pack or an encode", () => {
         ["Show Season 1 Complete BluRay 1080p", false],
         ["Movie.2020.COMPLETE.BluRay.1080p.x265-GRP", false],
         ["Movie.2020.2160p.UHD.BluRay.REMUX.HEVC-GRP", false],
-        ["Gundam Wing COMPLETE (TV series + OVA)(BD AV1 1080p)", false],
+        ["Demo Show COMPLETE (TV series + OVA)(BD AV1 1080p)", false],
     ];
     for (const [title, disc] of cases) expect([title, isFullDisc({ title })]).toEqual([title, disc]);
 });
 
 test("only web pages are kept as links to open", () => {
-    const link = (externalUrl?: string) => parseStream({ name: "Netflix", externalUrl }, "a", "A").externalUrl;
-    expect(link("https://www.netflix.com/title/1")).toBe("https://www.netflix.com/title/1");
+    const link = (externalUrl?: string) => parseStream({ name: "Service", externalUrl }, "a", "A").externalUrl;
+    expect(link("https://www.example.com/title/1")).toBe("https://www.example.com/title/1");
     for (const other of [
         "javascript:alert(1)",
         " javascript:https://a.example",

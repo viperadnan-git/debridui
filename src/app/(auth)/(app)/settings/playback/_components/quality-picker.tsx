@@ -3,42 +3,56 @@
 import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getResolutionIndex, RESOLUTIONS, SOURCE_QUALITIES } from "@/lib/addons/parser";
-import { Resolution } from "@/lib/addons/types";
+import { getResolutionLabel } from "@/features/media/utils/source-groups";
+import { getResolutionSteps } from "@/features/media/utils/source-selector";
+import { RESOLUTIONS, SOURCE_QUALITIES } from "@/lib/addons/parser";
+import { getAutoPreset, getQualityLimits, QUALITY_PRESETS } from "@/lib/media/quality";
+import type { QualityLimits, SettingsData } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
-import {
-    getActiveProfile,
-    QUALITY_PROFILES,
-    type QualityProfileId,
-    type QualityRange,
-    type StreamingSettings,
-} from "@/stores/settings";
+import type { StreamingSettings } from "@/stores/settings";
 import { SettingsRow } from "../../_components/settings-list";
 
+type Quality = StreamingSettings["quality"];
+
 const LADDER = RESOLUTIONS.toReversed();
-
-const RESOLUTION_OPTIONS = [
-    { value: "any", label: "Any" },
-    ...LADDER.map((value) => ({ value, label: value === Resolution.UHD_4K ? "4K" : value })),
-];
-
-const SOURCE_OPTIONS = [{ value: "any", label: "Any" }, ...SOURCE_QUALITIES.map((value) => ({ value, label: value }))];
+const ANY = { value: null, label: "Any" };
 
 const RANGES = [
-    { label: "Resolution", min: "minResolution", max: "maxResolution", options: RESOLUTION_OPTIONS },
-    { label: "Source", min: "minSourceQuality", max: "maxSourceQuality", options: SOURCE_OPTIONS },
+    {
+        key: "resolution",
+        label: "Resolution",
+        options: [ANY, ...LADDER.map((value) => ({ value, label: getResolutionLabel({ resolution: value }) }))],
+    },
+    { key: "release", label: "Release", options: [ANY, ...SOURCE_QUALITIES.map((value) => ({ value, label: value }))] },
 ] as const;
 
-/** One bar per resolution, 360p up to 4K; the lit ones are allowed */
-function ResolutionLadder({ range, selected }: { range: QualityRange; selected: boolean }) {
-    const best = range.maxResolution === "any" ? 0 : getResolutionIndex(range.maxResolution);
-    const worst = range.minResolution === "any" ? Infinity : getResolutionIndex(range.minResolution);
+/** GB an hour, and what most files of that size are */
+const SIZES = [
+    [1, "Light 720p"],
+    [1.5, "Good 720p"],
+    [2, "Light 1080p"],
+    [4, "Good 1080p"],
+    [6, "Best 1080p"],
+    [8, "Light 4K"],
+    [12, "Good 4K"],
+    [20, "Best 4K"],
+    [30, "Untouched 4K Blu-ray"],
+] as const;
+const SIZE_OPTIONS = [
+    { ...ANY, hint: "No limit" },
+    ...SIZES.map(([value, hint]) => ({ value, label: `${value} GB an hour`, hint })),
+];
 
+const MOVIE_HOURS = 2;
+
+const CUSTOM_ROW = "animate-in fade-in-0 max-sm:flex-wrap max-sm:*:basis-full";
+
+/** One bar per resolution, 360p up to 4K; the lit ones are allowed */
+function ResolutionLadder({ limits, selected }: { limits: QualityLimits; selected: boolean }) {
     return (
         <span className="flex h-6 items-end gap-0.75" aria-hidden>
             {LADDER.map((resolution, step) => {
-                const index = getResolutionIndex(resolution);
-                const allowed = index >= best && index <= worst;
+                const allowed = !getResolutionSteps({ resolution }, limits);
                 return (
                     <span
                         key={resolution}
@@ -54,40 +68,77 @@ function ResolutionLadder({ range, selected }: { range: QualityRange; selected: 
     );
 }
 
-export function QualityPicker({
-    streaming,
+function LimitSelect({
+    label,
+    prefix,
+    options,
+    value,
     onChange,
 }: {
-    streaming: StreamingSettings;
+    label: string;
+    prefix?: string;
+    options: readonly { value: string | number | null; label: string; hint?: string }[];
+    value: string | number | null;
+    onChange: (value: string | number | null) => void;
+}) {
+    return (
+        <Select<string | number | null> items={options} value={value} onValueChange={onChange}>
+            <SelectTrigger aria-label={label} className="min-w-0 flex-1 sm:w-44">
+                {prefix && <span className="text-muted-foreground">{prefix}</span>}
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end" className="w-auto min-w-(--anchor-width)">
+                <SelectGroup>
+                    {options.map((option) => (
+                        <SelectItem key={option.label} value={option.value}>
+                            {option.label}
+                            {option.hint && (
+                                <span className="ml-auto pl-4 text-xs font-normal text-muted-foreground">
+                                    {option.hint}
+                                </span>
+                            )}
+                        </SelectItem>
+                    ))}
+                </SelectGroup>
+            </SelectContent>
+        </Select>
+    );
+}
+
+export function QualityPicker({
+    settings,
+    onChange,
+}: {
+    settings: Pick<SettingsData, "streaming" | "mediaPlayer">;
     onChange: (updates: Partial<StreamingSettings>) => void;
 }) {
-    const isCustom = streaming.profileId === "custom";
+    const { quality, custom } = settings.streaming;
+    const auto = QUALITY_PRESETS[getAutoPreset(settings.mediaPlayer)];
 
-    const selectProfile = (profileId: QualityProfileId) => {
-        // Custom starts from the profile being left
-        onChange(
-            profileId === "custom" ? { profileId, customRange: getActiveProfile(streaming).range } : { profileId }
-        );
-    };
+    const select = (next: Quality) =>
+        // Custom starts from the quality being left
+        onChange(next === "custom" ? { quality: next, custom: getQualityLimits(settings) } : { quality: next });
+    const setLimits = (updates: Partial<QualityLimits>) => onChange({ custom: { ...custom, ...updates } });
 
     const options = [
-        ...QUALITY_PROFILES,
         {
-            id: "custom" as const,
-            name: "Custom",
-            description: "Set your own limits",
-            range: streaming.customRange,
+            id: "auto",
+            name: "Auto",
+            description: `${auto.name} for this player and device. ${auto.description}`,
+            limits: auto.limits,
         },
+        ...Object.entries(QUALITY_PRESETS).map(([id, preset]) => ({ id, ...preset })),
+        { id: "custom", name: "Custom", description: "Set your own limits", limits: custom },
     ];
 
     return (
         <>
             <RadioGroup
                 aria-label="Quality"
-                value={streaming.profileId}
-                onValueChange={(value) => selectProfile(value as QualityProfileId)}
+                value={quality}
+                onValueChange={(value) => select(value as Quality)}
                 className="gap-0">
-                {options.map(({ id, name, description, range }) => (
+                {options.map(({ id, name, description, limits }) => (
                     <Item
                         key={id}
                         variant="row"
@@ -99,48 +150,46 @@ export function QualityPicker({
                                     <ItemTitle>{name}</ItemTitle>
                                     <ItemDescription>{description}</ItemDescription>
                                 </ItemContent>
-                                <ResolutionLadder range={range} selected={streaming.profileId === id} />
+                                <ResolutionLadder limits={limits} selected={quality === id} />
                             </label>
                         }
                     />
                 ))}
             </RadioGroup>
 
-            {isCustom &&
-                RANGES.map(({ label, min, max, options }) => (
+            {quality === "custom" && (
+                <>
+                    {RANGES.map(({ key, label, options }) => (
+                        <SettingsRow key={key} label={label} className={CUSTOM_ROW}>
+                            {(["min", "max"] as const).map((side) => (
+                                <LimitSelect
+                                    key={side}
+                                    label={`${side === "min" ? "Lowest" : "Highest"} ${label.toLowerCase()}`}
+                                    prefix={side === "min" ? "From" : "To"}
+                                    options={options}
+                                    value={custom[key][side]}
+                                    onChange={(value) => setLimits({ [key]: { ...custom[key], [side]: value } })}
+                                />
+                            ))}
+                        </SettingsRow>
+                    ))}
                     <SettingsRow
-                        key={label}
-                        label={label}
-                        className="animate-in fade-in-0 max-sm:flex-wrap max-sm:*:basis-full">
-                        {[min, max].map((side) => (
-                            <Select
-                                key={side}
-                                items={options}
-                                value={streaming.customRange[side] as string}
-                                onValueChange={(value) =>
-                                    onChange({
-                                        customRange: { ...streaming.customRange, [side]: value } as QualityRange,
-                                    })
-                                }>
-                                <SelectTrigger
-                                    aria-label={`${side === min ? "Lowest" : "Highest"} ${label.toLowerCase()}`}
-                                    className="min-w-0 flex-1 sm:w-44">
-                                    <span className="text-muted-foreground">{side === min ? "From" : "To"}</span>
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {options.map((option) => (
-                                            <SelectItem key={option.value} value={option.value}>
-                                                {option.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        ))}
+                        label="Size"
+                        description={
+                            custom.gbPerHour
+                                ? `Around ${custom.gbPerHour * MOVIE_HOURS} GB for a 2-hour movie, or smaller`
+                                : "Takes the largest file"
+                        }
+                        className={CUSTOM_ROW}>
+                        <LimitSelect
+                            label="Size"
+                            options={SIZE_OPTIONS}
+                            value={custom.gbPerHour}
+                            onChange={(value) => setLimits({ gbPerHour: value as number | null })}
+                        />
                     </SettingsRow>
-                ))}
+                </>
+            )}
         </>
     );
 }

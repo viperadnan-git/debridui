@@ -96,16 +96,19 @@ const FORMAT_REGEXES: [string, RegExp][] = [
 export const detectFormats = (text: string): string[] =>
     FORMAT_REGEXES.filter(([, regex]) => regex.test(text)).map(([format]) => format);
 
-export const getFormats = ({ title, description }: Pick<AddonSource, "title" | "description">) =>
-    detectFormats(`${title} ${description ?? ""}`);
+type SourceText = Pick<AddonSource, "title" | "description">;
+
+export const getText = ({ title, description = "" }: SourceText) => `${title} ${description}`;
+
+export const getFormats = (source: SourceText) => detectFormats(getText(source));
 
 const DISC_REGEX = /\bcomplete[ ._-]+(?:uhd[ ._-]+)?blu[ ._-]?ray\b|\bbdmv\b|\bbd(?:25|50|66|100)\b|\.iso\b/i;
 /** Season packs call themselves complete too, and an encode is an ordinary video file */
 const NOT_DISC_REGEX = /\bs\d{1,2}(?:\b|e\d)|\bseason\b|\bx26[45]\b|\bremux\b/i;
 
 /** A copy of the whole Blu-ray disc, menus and all, which most players cannot open */
-export function isFullDisc({ title, description = "" }: Pick<AddonSource, "title" | "description">): boolean {
-    const text = `${title} ${description}`;
+export function isFullDisc(source: SourceText): boolean {
+    const text = getText(source);
     return DISC_REGEX.test(text) && !NOT_DISC_REGEX.test(text);
 }
 
@@ -159,6 +162,10 @@ export function extractSize(stream: AddonStream): string | undefined {
     }
     return undefined;
 }
+
+/** Torrentio has the size in its title, which `extractSize` leaves out */
+export const getSize = ({ size, description }: AddonSource): string | undefined =>
+    size ?? description?.match(FILE_SIZE_REGEX)?.[0];
 
 const RESOLUTION_ALIASES: Record<string, string> = { "4k": Resolution.UHD_4K, "8k": "4320p" };
 

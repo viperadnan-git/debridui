@@ -11,7 +11,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { useAddonSources } from "@/features/addons/hooks/use-addons";
 import type { StreamingRequest } from "@/features/media/stores/streaming";
 import { getResolutionLabel, groupByResolution } from "@/features/media/utils/source-groups";
-import { rankSources } from "@/features/media/utils/source-selector";
+import { selectBestSource } from "@/features/media/utils/source-selector";
+import { getQualityLimits } from "@/lib/media/quality";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
 import { NothingToPlay } from "./nothing-to-play";
@@ -63,15 +64,14 @@ interface SourcesBodyProps {
 
 function SourcesBody({ request, result, hasFailed }: SourcesBodyProps) {
     const { data: sources, isLoading, failedAddons, hasAddons } = result;
-    const streaming = useSettingsStore((s) => s.settings.streaming);
+    const limits = useSettingsStore((s) => getQualityLimits(s.settings));
     const quickPlay = useSettingsStore((s) => s.settings.quickPlay);
 
-    const ranked = rankSources(sources, streaming, request);
-    const groups = groupByResolution(ranked, streaming);
-
     if (!quickPlay && sources.length) {
-        return <SourceList request={request} sources={sources} best={ranked.find(({ url }) => url)} />;
+        return <SourceList request={request} sources={sources} best={selectBestSource(sources, limits, request)} />;
     }
+
+    const groups = groupByResolution(sources, limits, request);
     if (groups.length) {
         return (
             <div className={SMART_CHIPS}>
