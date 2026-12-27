@@ -134,6 +134,9 @@ export const IDLE_REFETCH_INTERVAL = 30000;
 export const WEB_DOWNLOADS_PAGE_SIZE = 50;
 export const USER_AGENT = "DebridUI";
 // External links
+/** The public site, also for copies hosted elsewhere, so search engines count them as one */
+export const SITE_URL = "https://debridui.viperadnan.com";
+export const REPO_URL = "https://github.com/viperadnan-git/debridui";
 export const DISCORD_URL = process.env.NEXT_PUBLIC_DISCORD_URL;
 export const CORS_PROXY_URL = process.env.NEXT_PUBLIC_CORS_PROXY_URL || "https://corsproxy.io/?url=";
 

@@ -16,10 +16,18 @@ const LOGOS = {
     facebook: simpleIcon("facebook"),
     tiktok: simpleIcon("tiktok/a0a0a0"),
     youtube: simpleIcon("youtube"),
+    github: simpleIcon("github/black"),
     tvdb: "https://wsrv.nl/?url=https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/tvdb.png&w=96&output=webp",
 };
 
-/** The mark of a site a title or person is linked to */
+/** The mark of a site that is linked to */
 export function SiteLogo({ name, className }: { name: keyof typeof LOGOS; className: string }) {
-    return <img src={LOGOS[name]} alt="" loading="lazy" className={cn("shrink-0 object-contain", className)} />;
+    return (
+        <img
+            src={LOGOS[name]}
+            alt=""
+            loading="lazy"
+            className={cn("shrink-0 object-contain", name === "github" && "dark:invert", className)}
+        />
+    );
 }

@@ -1,0 +1,199 @@
+/* Scroll-linked and endless motion for the landing page, in CSS so none of it waits for a script */
+
+.row {
+    animation: drift 100s linear infinite;
+}
+
+.row:nth-child(even) {
+    animation-direction: reverse;
+    animation-duration: 125s;
+}
+
+/* Each row holds its pictures twice, so half its width is one full turn */
+@keyframes drift {
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+/* Cards sit 8 degrees apart and repeat after nine, so 72 degrees is one full turn */
+.arc {
+    --card: 10.75rem;
+    --reach: calc(var(--card) * 7.7);
+    height: calc(var(--card) * 1.6);
+}
+
+@media (width >= 48rem) {
+    .arc {
+        --card: clamp(13rem, 16vw, 24rem);
+    }
+}
+
+.wheel {
+    height: calc(var(--reach) * 2);
+    animation: turn 64s linear infinite;
+}
+
+.card {
+    left: calc(var(--card) / -2);
+    width: var(--card);
+    transform: rotate(calc(var(--index) * 8deg));
+    transform-origin: 50% var(--reach);
+}
+
+@keyframes turn {
+    to {
+        transform: rotate(-72deg);
+    }
+}
+
+[data-paused] .row,
+[data-paused] .wheel {
+    animation-play-state: paused;
+}
+
+/* A row to scroll, on the inside of a ring: the screen in the middle is flat, the others turn towards
+   it. All share one cell, and `--slot` is the place of each in the row. Browsers without scroll timelines, and people who ask for less motion, get a flat row. */
+.strip {
+    --width: min(66vw, 22rem);
+    --gap: 1rem;
+    /* The ring: the turn from one screen to the next, and its radius in screens */
+    --angle: 22deg;
+    --reach: calc(var(--width) * 2.75);
+    --step: calc(var(--width) + var(--gap));
+    display: grid;
+    grid-template-columns: 100%;
+}
+
+/* Makes the row long enough for the last slot to reach the middle */
+.strip::after {
+    content: "";
+    grid-area: 1 / 1;
+    width: calc(var(--step) * var(--slots) + 100%);
+}
+
+@media (width >= 48rem) {
+    .strip {
+        --width: min(60vw, 64rem, 105svh);
+        --gap: 1.5rem;
+        --angle: 36deg;
+        --reach: calc(var(--width) * 1.6);
+    }
+}
+
+.screen {
+    position: relative;
+    left: calc(50% - var(--width) / 2 + var(--step) * var(--slot));
+    grid-area: 1 / 1;
+    width: var(--width);
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .screen {
+            view-timeline: --screen inline;
+        }
+
+        /* From two screens right of the middle to two left of it */
+        .screen button {
+            animation: ring linear both;
+            animation-timeline: --screen;
+            animation-range: cover calc(50% - var(--step) * 2) cover calc(50% + var(--step) * 2);
+        }
+    }
+}
+
+/* Half a screen at a time around the ring. The first translate takes back the place in the row, so all
+   screens share one vanishing point. Invisible at both ends: a screen that moves to the other end of the row
+   is drawn once with its old turn, right in front of the camera. */
+@keyframes ring {
+    0%,
+    0.5%,
+    99.5%,
+    100% {
+        opacity: 0;
+    }
+
+    from {
+        transform: translateX(calc(var(--step) * -2)) perspective(calc(var(--width) * 2.2))
+            translate3d(calc(var(--reach) * sin(var(--angle) * 2)), 0, calc(var(--reach) * (1 - cos(var(--angle) * 2))))
+            rotateY(calc(var(--angle) * -2));
+    }
+
+    1%,
+    99% {
+        opacity: 1;
+    }
+
+    12.5% {
+        transform: translateX(calc(var(--step) * -1.5)) perspective(calc(var(--width) * 2.2))
+            translate3d(
+                calc(var(--reach) * sin(var(--angle) * 1.5)),
+                0,
+                calc(var(--reach) * (1 - cos(var(--angle) * 1.5)))
+            )
+            rotateY(calc(var(--angle) * -1.5));
+    }
+
+    25% {
+        transform: translateX(calc(var(--step) * -1)) perspective(calc(var(--width) * 2.2))
+            translate3d(calc(var(--reach) * sin(var(--angle) * 1)), 0, calc(var(--reach) * (1 - cos(var(--angle) * 1))))
+            rotateY(calc(var(--angle) * -1));
+    }
+
+    37.5% {
+        transform: translateX(calc(var(--step) * -0.5)) perspective(calc(var(--width) * 2.2))
+            translate3d(
+                calc(var(--reach) * sin(var(--angle) * 0.5)),
+                0,
+                calc(var(--reach) * (1 - cos(var(--angle) * 0.5)))
+            )
+            rotateY(calc(var(--angle) * -0.5));
+    }
+
+    50% {
+        transform: translateX(calc(var(--step) * 0)) perspective(calc(var(--width) * 2.2))
+            translate3d(calc(var(--reach) * sin(var(--angle) * 0)), 0, calc(var(--reach) * (1 - cos(var(--angle) * 0))))
+            rotateY(calc(var(--angle) * 0));
+    }
+
+    62.5% {
+        transform: translateX(calc(var(--step) * 0.5)) perspective(calc(var(--width) * 2.2))
+            translate3d(
+                calc(var(--reach) * sin(var(--angle) * -0.5)),
+                0,
+                calc(var(--reach) * (1 - cos(var(--angle) * -0.5)))
+            )
+            rotateY(calc(var(--angle) * 0.5));
+    }
+
+    75% {
+        transform: translateX(calc(var(--step) * 1)) perspective(calc(var(--width) * 2.2))
+            translate3d(
+                calc(var(--reach) * sin(var(--angle) * -1)),
+                0,
+                calc(var(--reach) * (1 - cos(var(--angle) * -1)))
+            )
+            rotateY(calc(var(--angle) * 1));
+    }
+
+    87.5% {
+        transform: translateX(calc(var(--step) * 1.5)) perspective(calc(var(--width) * 2.2))
+            translate3d(
+                calc(var(--reach) * sin(var(--angle) * -1.5)),
+                0,
+                calc(var(--reach) * (1 - cos(var(--angle) * -1.5)))
+            )
+            rotateY(calc(var(--angle) * 1.5));
+    }
+
+    to {
+        transform: translateX(calc(var(--step) * 2)) perspective(calc(var(--width) * 2.2))
+            translate3d(
+                calc(var(--reach) * sin(var(--angle) * -2)),
+                0,
+                calc(var(--reach) * (1 - cos(var(--angle) * -2)))
+            )
+            rotateY(calc(var(--angle) * 2));
+    }
+}

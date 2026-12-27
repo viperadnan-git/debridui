@@ -37,6 +37,7 @@ Use tokens, not palette colours or hex values. Name colours by role, never by lo
 - Over artwork use `text-white`, not `text-primary`, which turns black in light mode. Anything on artwork sits in a `dark` wrapper, as title logos are mostly white.
 - Status text is `-400` in dark. In light, green, emerald and amber are `-800`, other colours `-700`, so it reads on its own tint.
 - Downloading is blue and uploading is green, in the badge, the progress and the speed. Transfers that are not moving are grey.
+- The landing feature icons each have their own colour, in the same shades as status text. The cards in its wheel are posters: one colour each, the same in both themes, with a large icon in another shade of it as the art.
 - Status is never colour alone; pair it with a word or an icon.
 
 ### Type
@@ -52,6 +53,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 
 - Marks drawn with lines have no useful solid version: give carets, arrows, `X`, `Check`, `Plus`, `Minus`, `Link`, dots, refresh, magnifier, upload and download `weight="bold"`.
 - Files without `"use client"` import from `@phosphor-icons/react/ssr` and set the weight themselves.
+- Logos of linked sites, GitHub included, come from a CDN through `SiteLogo`, not Phosphor.
 - Debrid services use `ServiceIcon`; their real logos are only for choosing a service and the landing page.
 
 ## Guidelines
@@ -107,6 +109,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - People are squarish cards (4:5) and titles are posters (2:3).
 - Trakt's `fanart` of a person is often one film's poster, title and all. Use the headshot.
 - A closed row in a list shows only what helps to choose. The rest shows once it opens, as `EpisodeCard` does with the date and rating.
+- The landing page is led by artwork from Blender Studio's open films, which CC BY lets us show. The footer credits them. Never show other films there, or someone's real files, also not in its screenshots. Its endless and scroll-linked motion is CSS, in `landing.module.css`: `MovingArt` adds the pause button, and browsers without scroll timelines get a still picture.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
 - Nobody controls what an addon sends. Build buttons, tabs and filters from what arrived, never from a fixed list, and leave out what is not there.
 - Normal mode in `Sources` shows entries as the addon wrote them, in its order, with its name once above them. All we add is a row of quiet badges.

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Outfit } from "next/font/google";
 import "./globals.css";
+import { SITE_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { Analytics } from "./_components/analytics";
 import Providers from "./providers";
@@ -11,8 +12,8 @@ const outfit = Outfit({ subsets: ["latin", "latin-ext"], variable: "--font-outfi
 const siteConfig = {
     name: "DebridUI",
     description:
-        "A modern debrid client for managing your files, discovering trending movies and shows — with addon support and streaming to your preferred media player.",
-    url: "https://debridui.viperadnan.com",
+        "Open source client for Real-Debrid, TorBox, AllDebrid and more. Manage files, discover movies and shows, use Stremio addons, and stream to any player.",
+    url: SITE_URL,
     ogImage: "/banner.png",
     keywords: [
         "debrid",
@@ -31,9 +32,6 @@ const siteConfig = {
 
 export const metadata: Metadata = {
     metadataBase: new URL(siteConfig.url),
-    alternates: {
-        canonical: "/",
-    },
     title: {
         default: siteConfig.name,
         template: `%s | ${siteConfig.name}`,
@@ -46,22 +44,18 @@ export const metadata: Metadata = {
         type: "website",
         locale: "en_US",
         url: siteConfig.url,
-        title: siteConfig.name,
-        description: siteConfig.description,
         siteName: siteConfig.name,
         images: [
             {
                 url: siteConfig.ogImage,
                 width: 1200,
                 height: 630,
-                alt: siteConfig.name,
+                alt: "DebridUI, an open source debrid client: your media, one interface",
             },
         ],
     },
     twitter: {
         card: "summary_large_image",
-        title: siteConfig.name,
-        description: siteConfig.description,
         images: [siteConfig.ogImage],
         creator: "@viperadn",
     },

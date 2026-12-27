@@ -3,7 +3,6 @@ import {
     BugIcon,
     CodeIcon,
     DiscordLogoIcon,
-    GithubLogoIcon,
     ListMagnifyingGlassIcon,
 } from "@phosphor-icons/react/ssr";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
@@ -11,10 +10,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { DISCORD_URL } from "@/lib/constants";
+import { SiteLogo } from "@/features/media/components/site-logo";
+import { DISCORD_URL, REPO_URL } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-
-const REPO_URL = "https://github.com/viperadnan-git/debridui";
 
 const GITHUB_LINKS = [
     {
@@ -76,7 +74,7 @@ export default function HelpPage() {
                 <section className="space-y-3">
                     <h2 className="font-semibold">On GitHub</h2>
                     <Card className="gap-5 p-6 sm:flex-row sm:items-center">
-                        <GithubLogoIcon weight="fill" aria-hidden className="size-12 shrink-0" />
+                        <SiteLogo name="github" className="size-12" />
                         <div className="min-w-0 flex-1">
                             <h3 className="text-xl font-semibold tracking-tight wrap-anywhere">
                                 <span className="font-normal text-muted-foreground">viperadnan-git/</span>debridui
