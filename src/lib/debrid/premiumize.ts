@@ -1,4 +1,3 @@
-import { USER_AGENT } from "@/lib/constants";
 import type { WebDownloadAddResult } from "@/lib/debrid/types";
 import {
     type CacheCheckResult,
@@ -17,13 +16,13 @@ import {
     type WebDownloadStatus,
 } from "@/lib/debrid/types";
 import { AccountType } from "@/lib/schemas";
-import { getProxyUrl } from "@/lib/utils";
 import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
 
 interface PremiumizeApiResponse {
     status: "success" | "error";
     message?: string;
+    code?: string;
 }
 
 interface PremiumizeAccountInfo extends PremiumizeApiResponse {
@@ -150,22 +149,23 @@ export default class PremiumizeClient extends BaseClient {
         super({ account });
     }
 
+    /** No extra headers on requests: Premiumize allows none, so Safari and Firefox would block the call */
     private static buildUrl(path: string, apiKey: string): string {
         const separator = path.includes("?") ? "&" : "?";
-        return getProxyUrl(`https://www.premiumize.me/api${path}${separator}apikey=${encodeURIComponent(apiKey)}`);
+        return `https://www.premiumize.me/api${path}${separator}apikey=${encodeURIComponent(apiKey)}`;
+    }
+
+    // A wrong key is answered with status 200, so only the code tells
+    private static toError({ code, message = "Unknown error" }: PremiumizeApiResponse) {
+        const ErrorType = code === "authentication_failed" ? DebridAuthError : DebridError;
+        return new ErrorType(message, AccountType.PREMIUMIZE);
     }
 
     private async makeRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
         await this.rateLimiter.acquire();
         const { apiKey } = this.account;
 
-        const response = await fetch(PremiumizeClient.buildUrl(path, apiKey), {
-            ...options,
-            headers: {
-                "User-Agent": USER_AGENT,
-                ...options.headers,
-            },
-        });
+        const response = await fetch(PremiumizeClient.buildUrl(path, apiKey), options);
 
         if (!response.ok) {
             if (response.status === 401) {
@@ -185,24 +185,14 @@ export default class PremiumizeClient extends BaseClient {
         const data = await response.json();
 
         if (data.status === "error") {
-            const errorMessage = data.message || "Unknown error";
-            if (
-                errorMessage.toLowerCase().includes("auth") ||
-                errorMessage.toLowerCase().includes("apikey") ||
-                errorMessage.toLowerCase().includes("token")
-            ) {
-                throw new DebridAuthError(errorMessage, AccountType.PREMIUMIZE);
-            }
-            throw new DebridError(errorMessage, AccountType.PREMIUMIZE);
+            throw PremiumizeClient.toError(data);
         }
 
         return data as T;
     }
 
     static async getUser(apiKey: string): Promise<FullAccount> {
-        const response = await fetch(PremiumizeClient.buildUrl("/account/info", apiKey), {
-            headers: { "User-Agent": USER_AGENT },
-        });
+        const response = await fetch(PremiumizeClient.buildUrl("/account/info", apiKey));
 
         if (!response.ok) {
             if (response.status === 401) {
@@ -214,7 +204,7 @@ export default class PremiumizeClient extends BaseClient {
         const data: PremiumizeAccountInfo = await response.json();
 
         if (data.status === "error") {
-            throw new DebridError(data.message || "Failed to get user information", AccountType.PREMIUMIZE);
+            throw PremiumizeClient.toError(data);
         }
 
         return {
@@ -572,8 +562,7 @@ export default class PremiumizeClient extends BaseClient {
     /**
      * https://www.premiumize.me/api — `items[]` takes bare infohashes, never tracker-bearing magnets.
      *
-     * Batched because getProxyUrl re-encodes the whole URL, costing ~61 bytes per 40-char hash;
-     * 75 keeps the request line near 4.7KB, well inside the usual 8KB proxy limit.
+     * Batched as the hashes are in the URL, ~54 bytes each; 75 stay well inside the usual 8KB limit.
      */
     async checkCache(hashes: string[]): Promise<CacheCheckResult[]> {
         const found = new Map<string, CacheCheckResult>();

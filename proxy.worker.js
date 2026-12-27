@@ -32,7 +32,8 @@ for (const p of ORIGINS) {
 
 // ─── Inlined helpers (zero allocation where possible) ────────
 function isAllowed(origin) {
-    if (!origin || ALLOW_ALL) return true;
+    if (ALLOW_ALL) return true;
+    if (!origin) return false;
     if (EXACT_ORIGINS.has(origin)) return true;
     for (let i = 0; i < WILDCARD_REGEXES.length; i++) {
         if (WILDCARD_REGEXES[i].test(origin)) return true;
@@ -100,7 +101,9 @@ export default {
 
         // ─── Origin check ─────────────────────────────────────
         const origin = request.headers.get("Origin");
-        if (!isAllowed(origin)) return new Response("Origin not allowed", { status: 403 });
+        // Browsers leave the origin out on the demo page's own requests
+        const isDemo = !origin && request.headers.get("Sec-Fetch-Site") === "same-origin";
+        if (!isDemo && !isAllowed(origin)) return new Response("Origin not allowed", { status: 403 });
 
         const allowOrigin = resolveOrigin(origin);
 

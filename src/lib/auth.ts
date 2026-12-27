@@ -9,9 +9,11 @@ import { EMAIL_OTP_EXPIRY_MINUTES, existingAccountEmail, otpEmail } from "@/lib/
 import { db } from "@/lib/db/drizzle";
 import { mailer } from "@/lib/mailer";
 
-const isGoogleOAuthEnabled = !!(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-const isEmailSignupDisabled = process.env.NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP === "true";
-const appURL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+// Destructured so the build doesn't inline them: in Docker it only knows placeholders, and would settle these checks on those
+const { NEXT_PUBLIC_GOOGLE_CLIENT_ID, NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP, NEXT_PUBLIC_APP_URL } = process.env;
+const isGoogleOAuthEnabled = !!(NEXT_PUBLIC_GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+const isEmailSignupDisabled = NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP === "true";
+const appURL = NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
 // Everything that sends mail; built only when SMTP is configured (opt-in)
 function emailFeatures(transport: Transporter) {
@@ -66,7 +68,7 @@ export const auth = betterAuth({
     socialProviders: isGoogleOAuthEnabled
         ? {
               google: {
-                  clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
+                  clientId: NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
                   clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
               },
           }

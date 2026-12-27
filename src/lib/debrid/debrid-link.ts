@@ -1,4 +1,3 @@
-import { USER_AGENT } from "@/lib/constants";
 import {
     type CacheCheckResult,
     DebridAuthError,
@@ -107,6 +106,7 @@ export default class DebridLinkClient extends BaseClient {
         super({ account });
     }
 
+    /** Only headers Debrid-Link allows: Safari and Firefox block the call over any other, such as `User-Agent` */
     private async makeRequest<T>(path: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
         await this.rateLimiter.acquire();
 
@@ -114,7 +114,6 @@ export default class DebridLinkClient extends BaseClient {
             ...options,
             headers: {
                 Authorization: `Bearer ${this.account.apiKey}`,
-                "User-Agent": USER_AGENT,
                 ...options.headers,
             },
         });
@@ -160,7 +159,7 @@ export default class DebridLinkClient extends BaseClient {
 
     static async getUser(apiKey: string): Promise<FullAccount> {
         const response = await fetch(`${API_URL}/account/infos`, {
-            headers: { Authorization: `Bearer ${apiKey}`, "User-Agent": USER_AGENT },
+            headers: { Authorization: `Bearer ${apiKey}` },
         });
 
         const data = await response.json().catch(() => ({ success: false, error: response.statusText }));

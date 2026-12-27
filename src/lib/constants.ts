@@ -138,7 +138,8 @@ export const USER_AGENT = "DebridUI";
 export const SITE_URL = "https://debridui.viperadnan.com";
 export const REPO_URL = "https://github.com/viperadnan-git/debridui";
 export const DISCORD_URL = process.env.NEXT_PUBLIC_DISCORD_URL;
-export const CORS_PROXY_URL = process.env.NEXT_PUBLIC_CORS_PROXY_URL || "https://corsproxy.io/?url=";
+// Not `||`: the Docker build fills in a placeholder, so the compiler would drop the default as unreachable
+export const CORS_PROXY_URL = [process.env.NEXT_PUBLIC_CORS_PROXY_URL, "/api/proxy?url="].find(Boolean)!;
 
 // Storage keys
 export const STREAMING_STORAGE_KEY = "debridui-streaming";

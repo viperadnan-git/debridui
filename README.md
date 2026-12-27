@@ -74,22 +74,24 @@ All settings are environment variables. [`.env.example`](.env.example) is the re
 | `BETTER_AUTH_SECRET`          | Session secret. Generate one with `openssl rand -base64 32`                              |
 | `NEXT_PUBLIC_APP_URL`         | Public URL of your instance, such as `https://debrid.example.com`                        |
 | `NEXT_PUBLIC_TRAKT_CLIENT_ID` | Client ID of a [Trakt API app](https://trakt.tv/oauth/applications), for media discovery |
-| `NEXT_PUBLIC_CORS_PROXY_URL`  | URL of your [CORS proxy](#cors-proxy), for Real-Debrid, TorBox and Premiumize            |
 
 ### Optional
 
-| Variable                                               | Description                                                           |
-| ------------------------------------------------------ | --------------------------------------------------------------------- |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turn on Google sign-in                                                |
-| `NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP`                     | Set to `true` to close email sign-up. Existing users can still log in |
-| `SMTP_URL`, `SMTP_FROM`                                | Turn on email verification and password reset by emailed code         |
-| `EMAIL_OTP_EXPIRY_MINUTES`                             | Lifetime of an emailed code. Defaults to `15`                         |
-| `NEXT_PUBLIC_DISCORD_URL`                              | Show a link to your Discord community                                 |
-| `NEXT_PUBLIC_ANALYTICS_SCRIPT`                         | Full `<script>` tag of your analytics                                 |
+| Variable                                               | Description                                                            |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Turn on Google sign-in                                                 |
+| `NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP`                     | Set to `true` to close email sign-up. Existing users can still log in  |
+| `SMTP_URL`, `SMTP_FROM`                                | Turn on email verification and password reset by emailed code          |
+| `EMAIL_OTP_EXPIRY_MINUTES`                             | Lifetime of an emailed code. Defaults to `15`                          |
+| `NEXT_PUBLIC_CORS_PROXY_URL`                           | URL of your own [CORS proxy](#cors-proxy), instead of the built-in one |
+| `NEXT_PUBLIC_DISCORD_URL`                              | Show a link to your Discord community                                  |
+| `NEXT_PUBLIC_ANALYTICS_SCRIPT`                         | Full `<script>` tag of your analytics                                  |
 
 ### CORS proxy
 
-The browser can't call Real-Debrid, TorBox or Premiumize directly, or preview AllDebrid text files, so these requests go through a CORS proxy. They carry your debrid API key, so use a proxy you control. One is included as a Cloudflare Worker.
+The browser can't call Real-Debrid or TorBox directly, or preview AllDebrid text files, so these requests go through your DebridUI server. Video and downloads never do.
+
+To take that load off your server, or if a debrid blocks its IP address, run the proxy as a Cloudflare Worker instead. Requests carry your debrid API key, so only use a proxy you control.
 
 1. In [Cloudflare Workers](https://workers.cloudflare.com), create a new Worker.
 2. Replace its code with the contents of [`proxy.worker.js`](proxy.worker.js).

@@ -20,9 +20,12 @@ async function fetchText(url: string, signal: AbortSignal) {
     return response.text();
 }
 
+/** Their file servers don't let a browser read the file */
+const NEEDS_PROXY: string[] = [AccountType.ALLDEBRID, AccountType.DEBRIDLINK];
+
 export function TextPreview({ downloadUrl }: TextPreviewProps) {
     const { currentAccount } = useAuthGuaranteed();
-    const url = currentAccount.type === AccountType.ALLDEBRID ? getProxyUrl(downloadUrl) : downloadUrl;
+    const url = NEEDS_PROXY.includes(currentAccount.type) ? getProxyUrl(downloadUrl) : downloadUrl;
     // Without content the file could not be loaded
     const [result, setResult] = useState<{ url: string; content?: string }>();
 
