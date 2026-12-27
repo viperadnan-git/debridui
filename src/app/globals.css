@@ -11,6 +11,13 @@
     }
 }
 
+/* Phones held sideways: too low to stack anything above or below a video */
+@custom-variant short {
+    @media (height < 30rem) and (orientation: landscape) {
+        @slot;
+    }
+}
+
 /* Preset b306anSEls (Luma). Ours: brand colours, the black page, darker faint text in light mode */
 :root {
     --background: oklch(1 0 0);
@@ -118,6 +125,14 @@
     --animate-poster-tip: poster-tip 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s backwards;
     --animate-poster-leave: poster-leave 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
     --animate-hero-progress: hero-progress 6s linear both;
+    --animate-breathe: breathe 1.4s ease-in-out infinite alternate;
+
+    @keyframes breathe {
+        from {
+            opacity: 0.25;
+            scale: 0.95;
+        }
+    }
 
     @keyframes hero-progress {
         from {

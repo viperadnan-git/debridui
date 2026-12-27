@@ -31,8 +31,8 @@ export function FileSearch() {
     return (
         <InputGroup className="flex-1">
             <InputGroupInput
-                aria-label="Search files..."
-                placeholder="Search files..."
+                aria-label="Search files…"
+                placeholder="Search files…"
                 value={value}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && search(value)}

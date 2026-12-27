@@ -1,12 +1,10 @@
-import { ArrowLeftIcon, InfoIcon } from "@phosphor-icons/react/ssr";
+import { InfoIcon } from "@phosphor-icons/react/ssr";
 import type { ReactNode } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverDescription, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 interface PageHeaderProps {
-    /** Phones have their own (`mobile-chrome.tsx`) */
-    back?: { label?: string; onClick: () => void };
     /** A string, or a `Skeleton` 40px high while it loads */
     title: ReactNode;
     /** What the page is for, in a sentence or two, behind an info button beside the title */
@@ -15,20 +13,9 @@ interface PageHeaderProps {
     actions?: ReactNode;
 }
 
-export function PageHeader({ back, title, info, actions }: PageHeaderProps) {
+export function PageHeader({ title, info, actions }: PageHeaderProps) {
     return (
         <header>
-            {back && (
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={back.onClick}
-                    className="mb-2 -ml-3 text-muted-foreground max-md:hidden">
-                    <ArrowLeftIcon weight="bold" />
-                    {back.label ?? "Back"}
-                </Button>
-            )}
-
             <div className="flex items-start justify-between gap-4">
                 {/* Clears the phone back button, set in the app layout */}
                 <div className="flex min-w-0 items-start gap-1 pl-(--title-inset)">

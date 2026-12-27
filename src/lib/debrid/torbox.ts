@@ -288,7 +288,7 @@ export default class TorBoxClient extends BaseClient {
 
     private async getResolvedDownloadLink(torrentId: string, targetFileId: string): Promise<string> {
         return this.makeRequest<string>(
-            `/torrents/requestdl?torrent_id=${torrentId}&file_id=${targetFileId}&redirect=false`,
+            `/torrents/requestdl?token=${this.account.apiKey}&torrent_id=${torrentId}&file_id=${targetFileId}&redirect=false`,
             { method: "GET" }
         );
     }

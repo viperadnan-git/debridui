@@ -12,6 +12,7 @@ import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { invalidateTorrentQueries } from "@/features/files/hooks/use-file-actions";
 import type { OperationResult } from "@/lib/debrid/types";
 import { getTextFromClipboard } from "@/lib/utils";
+import { toastFailures } from "@/lib/utils/error-handling";
 
 type AddResult = Record<string, OperationResult>;
 
@@ -33,29 +34,27 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
     const isBusy = isAddingLinks || isUploadingFiles;
 
     const handleOperationResults = (results: AddResult, itemType: "link" | "file", toastId: string | number) => {
-        let successCount = 0;
-        let errorCount = 0;
+        const failed = Object.entries(results).filter(([, status]) => !status.success);
+        const successCount = Object.keys(results).length - failed.length;
+        const action = itemType === "link" ? "add" : "upload";
 
-        Object.entries(results).forEach(([name, status]) => {
-            if (status.success) successCount++;
-            else {
-                errorCount++;
-                toast.error(`${name}: ${status.message}`);
-            }
-        });
-
-        const toastfn = successCount > 0 ? toast.success : toast.error;
-        let message = `Successfully ${itemType === "link" ? "added" : "uploaded"} ${successCount} ${itemType}${successCount === 1 ? "" : "s"}`;
-        if (errorCount > 0) {
-            message += `, ${errorCount} ${itemType}${errorCount === 1 ? "" : "s"} failed.`;
+        if (successCount > 0) {
+            toast.success(`Successfully ${action}ed ${successCount} ${itemType}${successCount === 1 ? "" : "s"}`, {
+                id: toastId,
+            });
         }
-        toastfn(message, { id: toastId });
+        toastFailures(
+            `Couldn’t ${action}`,
+            itemType,
+            failed.map(([name, { message }]) => (itemType === "file" ? `${name}: ${message}` : message)),
+            successCount > 0 ? undefined : toastId
+        );
 
         if (successCount > 0) {
             invalidateTorrentQueries(currentAccount.id);
         }
 
-        return successCount > 0;
+        return { successCount, failed: failed.map(([name]) => name) };
     };
 
     const uploadFiles = async (files: File[]) => {
@@ -87,8 +86,8 @@ export function AddContent({ header, children }: { header: ReactNode; children: 
         const toastId = toast.loading(`Adding ${uris.length} link${uris.length === 1 ? "" : "s"}`);
         try {
             const results = await client.addTorrent(uris);
-            const success = handleOperationResults(results, "link", toastId);
-            if (success) setLinks("");
+            const { successCount, failed } = handleOperationResults(results, "link", toastId);
+            if (successCount > 0) setLinks(failed.join("\n"));
         } catch (error) {
             toast.error("Failed to add links", { id: toastId });
             console.error(error);

@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { PosterCard } from "@/components/poster-card";
 import { buttonVariants } from "@/components/ui/button";
 import { SiteLogo } from "@/features/media/components/site-logo";
 import { REPO_URL } from "@/lib/constants";
@@ -122,31 +123,16 @@ export function TechSection() {
                                 text,
                             } = CARDS[(index + CARDS.length) % CARDS.length];
                             return (
-                                <div
+                                <PosterCard
                                     key={index}
                                     // Read out once; the rest only fill the wheel
                                     aria-hidden={index < 0 || index >= CARDS.length}
                                     style={{ "--index": index } as CSSProperties}
-                                    className={cn(
-                                        "@container absolute top-0 aspect-2/3 overflow-hidden rounded-2xl bg-linear-to-br from-white/20 to-transparent to-60% inset-ring inset-ring-white/15",
-                                        color,
-                                        styles.card
-                                    )}>
-                                    <Icon
-                                        weight="fill"
-                                        aria-hidden
-                                        className={cn(
-                                            "absolute top-[60cqw] -right-[14cqw] size-[92cqw] -rotate-12",
-                                            art
-                                        )}
-                                    />
-                                    <div className="relative p-[9cqw]">
-                                        <p className="font-heading text-[15cqw] leading-[0.95] font-semibold tracking-tight text-balance">
-                                            {title}
-                                        </p>
-                                        <p className="mt-[5cqw] text-[7cqw] leading-snug text-pretty">{text}</p>
-                                    </div>
-                                </div>
+                                    className={cn("absolute top-0", color, styles.card)}
+                                    title={title}
+                                    text={text}
+                                    art={<Icon weight="fill" className={cn("size-full", art)} />}
+                                />
                             );
                         })}
                     </div>

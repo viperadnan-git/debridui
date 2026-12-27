@@ -56,7 +56,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
 
             if (data) onLoggedIn();
         } catch {
-            toast.error("An unexpected error occurred");
+            toast.error("Couldn’t reach the server. Check your connection and try again.");
         }
     }
 
@@ -75,9 +75,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
     const resetHref = `/forgot-password${resetParams.size ? `?${resetParams}` : ""}`;
 
     return (
-        <AuthShell
-            title={pendingEmail ? "Check Your Email" : "Welcome Back"}
-            description={pendingEmail ? undefined : "Sign in to your account"}>
+        <AuthShell title={pendingEmail ? "Check your email" : "Welcome back"}>
             {pendingEmail ? (
                 <EmailOTPForm
                     email={pendingEmail}
@@ -118,7 +116,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
                                             {canResetPassword && (
                                                 <Link
                                                     href={resetHref}
-                                                    className="text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline">
+                                                    className="focus-ring rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                                                     Forgot password?
                                                 </Link>
                                             )}
@@ -131,12 +129,12 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
                                 )}
                             />
 
-                            <Button type="submit" className="w-full" disabled={isDisabled}>
-                                {isDisabled ? "Signing in..." : "Sign In"}
+                            <Button type="submit" size="lg" className="w-full" disabled={isDisabled}>
+                                {isDisabled ? "Signing in…" : "Sign in"}
                             </Button>
                         </div>
 
-                        <div className="text-center text-sm">
+                        <div className="text-center text-sm text-muted-foreground">
                             Don&apos;t have an account?{" "}
                             <Link
                                 href={
@@ -144,7 +142,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
                                         ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`
                                         : "/signup"
                                 }
-                                className="underline underline-offset-4 hover:text-primary">
+                                className="focus-ring rounded-sm text-foreground underline underline-offset-4">
                                 Sign up
                             </Link>
                         </div>

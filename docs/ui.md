@@ -37,7 +37,7 @@ Use tokens, not palette colours or hex values. Name colours by role, never by lo
 - Over artwork use `text-white`, not `text-primary`, which turns black in light mode. Anything on artwork sits in a `dark` wrapper, as title logos are mostly white.
 - Status text is `-400` in dark. In light, green, emerald and amber are `-800`, other colours `-700`, so it reads on its own tint.
 - Downloading is blue and uploading is green, in the badge, the progress and the speed. Transfers that are not moving are grey.
-- The landing feature icons each have their own colour, in the same shades as status text. The cards in its wheel are posters: one colour each, the same in both themes, with a large icon in another shade of it as the art.
+- The landing feature icons each have their own colour, in the same shades as status text. The cards in its wheel are posters (`PosterCard`): one colour each, the same in both themes, with a large icon in another shade of it as the art. Debrid services to choose from are square ones, with the real logo as the art. The chosen one opens up into `ServicePoster`, with its `ServiceIcon`.
 - Status is never colour alone; pair it with a word or an icon.
 
 ### Type
@@ -71,6 +71,8 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - Write one `Dialog`; below 768px it opens as a bottom drawer by itself. Never branch on `useIsMobile` for it.
     - Drawer on phones (the default): anything the person acts on, such as forms, choices, lists and confirmations. It keeps controls near the thumb and closes with a swipe.
     - Dialog on phones (`drawerOnMobile={false}`): media the person watches or looks at, such as trailers and file previews. Swiping to close would clash with seeking, panning and scrolling.
+- A video sets the size of its dialog, and nothing of ours covers the picture. On a phone held sideways (the `short` variant) it takes the full height, with the controls beside it.
+- Offer only the players that work on this device, from `getExternalPlayers`.
 - Settings whose effect shows on the page behind them go in a `Popover`, so the change is seen at once.
 - Ask with `ConfirmDialog` before anything that cannot be undone, with the number of items in the title. When several places start the action, the action itself asks, with `askToConfirm`.
 - Page chrome, such as the tab bar and the selection bar, stays under `z-50`, the layer of dialogs and menus.
@@ -80,7 +82,7 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - When one choice suits most people and others want to pick, use one control with two parts, as `SmartChip` does: the large part acts, and the small part names the choice and changes it.
 - Chips that filter or pick one of several are a `ToggleGroup` with `variant="pill"`, at its own size on every screen. It is 36px tall and takes touches over 44px, so leave 4px above and below. Links that look like chips use `toggleVariants`.
 - A bare `Switch` needs a settings row to name it. Anywhere else, draw the two views it goes between in its track, as `QuickPlaySwitch` does.
-- Toasts are a neutral `popover` surface: only the icon carries the status colour.
+- Toasts are a neutral `popover` surface: only the icon carries the status colour. They close with a swipe towards the edge they came from, which Sonner takes from the position, or the X, which phones do not have. A batch shows one toast for all its failures (`toastFailures`).
 - The selection bar is dark in both themes, with no shadow or border. On a dark page a light line along its top edge lifts it. Only the delete icon is coloured.
 - What was selected stays selected after an action, except items the action finished with: deleted, removed or retried. Failed ones stay, to try again.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.

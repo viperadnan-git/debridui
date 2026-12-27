@@ -26,6 +26,7 @@ import { invalidateTorrentQueries } from "@/features/files/hooks/use-file-action
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CacheCheckResult, OperationResult } from "@/lib/debrid/types";
 import { cn, formatAccountType, formatSize, getTextFromClipboard } from "@/lib/utils";
+import { toastFailures } from "@/lib/utils/error-handling";
 import { toInfoHash, torrentFileInfoHash } from "@/lib/utils/infohash";
 import { buildAddPayload } from "@/lib/utils/torrent-payload";
 
@@ -165,13 +166,14 @@ export function CacheCheckPanel({
             if (files.length) Object.assign(outcomes, await client.uploadTorrentFiles(files));
 
             const failed = Object.entries(outcomes).filter(([, status]) => !status.success);
-            for (const [name, status] of failed) toast.error(`${name}: ${status.message}`);
-
             const added = Object.keys(outcomes).length - failed.length;
-            if (!added) {
-                toast.error("Nothing was added", { id: toastId });
-                return;
-            }
+            toastFailures(
+                "Couldn’t add",
+                "item",
+                failed.map(([, status]) => status.message),
+                added ? undefined : toastId
+            );
+            if (!added) return;
 
             toast.success(`Added ${added} item${added === 1 ? "" : "s"}`, { id: toastId });
             invalidateTorrentQueries(currentAccount.id);

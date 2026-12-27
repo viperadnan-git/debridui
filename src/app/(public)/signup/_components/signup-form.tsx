@@ -67,7 +67,7 @@ export default function SignupForm() {
                 else onSignedUp();
             }
         } catch {
-            toast.error("An unexpected error occurred");
+            toast.error("Couldn’t reach the server. Check your connection and try again.");
         }
     }
 
@@ -80,10 +80,7 @@ export default function SignupForm() {
     const isDisabled = form.formState.isSubmitting || isRedirecting;
 
     return (
-        <AuthShell
-            title={pendingEmail ? "Check Your Email" : "Create an Account"}
-            description={pendingEmail ? undefined : "Sign up to get started"}
-            footer={<Disclaimer />}>
+        <AuthShell title={pendingEmail ? "Check your email" : "Create an account"} footer={<Disclaimer />}>
             {pendingEmail ? (
                 <EmailOTPForm
                     email={pendingEmail}
@@ -151,8 +148,8 @@ export default function SignupForm() {
                                     )}
                                 />
 
-                                <Button type="submit" className="w-full" disabled={isDisabled}>
-                                    {isDisabled ? "Creating account..." : "Sign Up"}
+                                <Button type="submit" size="lg" className="w-full" disabled={isDisabled}>
+                                    {isDisabled ? "Creating account…" : "Sign up"}
                                 </Button>
                             </div>
                         )}
@@ -164,11 +161,11 @@ export default function SignupForm() {
                                 </AlertDescription>
                             </Alert>
                         )}
-                        <div className="text-center text-sm">
+                        <div className="text-center text-sm text-muted-foreground">
                             Already have an account?{" "}
                             <Link
                                 href={callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login"}
-                                className="underline underline-offset-4 hover:text-primary">
+                                className="focus-ring rounded-sm text-foreground underline underline-offset-4">
                                 Sign in
                             </Link>
                         </div>
@@ -181,7 +178,7 @@ export default function SignupForm() {
 
 function Disclaimer() {
     return (
-        <div className="text-muted-foreground *:[a]:hover:text-primary text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
+        <div className="text-muted-foreground *:[a]:hover:text-foreground text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
             By signing up, you acknowledge our{" "}
             <a
                 href="https://github.com/viperadnan-git/debridui/blob/main/DISCLAIMER.md"

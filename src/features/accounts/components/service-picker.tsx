@@ -1,49 +1,60 @@
-"use client";
-
 import Image from "next/image";
-import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import type { CSSProperties } from "react";
+import { PosterCard } from "@/components/poster-card";
 import { ACCOUNT_TYPE_LOGOS } from "@/lib/constants";
 import { AccountType } from "@/lib/schemas";
 import { formatAccountType } from "@/lib/utils";
+import { SERVICE_COLORS } from "./service-poster";
 
 const SERVICES = Object.values(AccountType);
 
-interface ServicePickerProps {
-    value?: AccountType;
-    onChange: (type: AccountType) => void;
-    disabled?: boolean;
-    /** Radio group name, unique per rendered picker. */
-    name: string;
-}
+/** A card's place in a fan: 4 degrees apart on a circle, so lower towards the ends */
+const fan = (index: number, count: number) => {
+    const place = index - (count - 1) / 2;
+    return `translateY(${place ** 2 * 5.5}px) rotate(${place * 4}deg)`;
+};
 
-export function ServicePicker({ value, onChange, disabled, name }: ServicePickerProps) {
+/** Two fanned lines on phones, three cards then two; one fan of five where there is room */
+export function ServicePicker({ onPick }: { onPick: (type: AccountType) => void }) {
     return (
-        <RadioGroup
-            aria-label="Debrid service"
-            name={name}
-            value={value ?? ""}
-            onValueChange={(type) => onChange(type as AccountType)}
-            disabled={disabled}
-            className="gap-2 sm:grid-cols-2">
-            {SERVICES.map((type) => (
-                <FieldLabel key={type} htmlFor={`${name}-${type}`} className="cursor-pointer *:data-[slot=field]:p-3">
-                    <Field orientation="horizontal">
-                        <FieldTitle className="gap-2.5">
-                            <Image
-                                src={ACCOUNT_TYPE_LOGOS[type]}
-                                alt=""
-                                width={20}
-                                height={20}
-                                className="size-5 shrink-0 rounded-sm"
-                                unoptimized
+        <div className="@container">
+            <ul
+                aria-label="Debrid services"
+                className="flex flex-wrap justify-center gap-x-2.5 gap-y-5 px-1 pt-2 pb-3 @xl:flex-nowrap @xl:gap-3 @xl:px-4 @xl:pb-8">
+                {SERVICES.map((type, index) => (
+                    <li
+                        key={type}
+                        style={
+                            {
+                                "--fan": index < 3 ? fan(index, 3) : fan(index - 3, SERVICES.length - 3),
+                                "--wide-fan": fan(index, SERVICES.length),
+                            } as CSSProperties
+                        }
+                        className="w-[calc((100%-1.25rem)/3)] transform-(--fan) @xl:w-auto @xl:flex-1 @xl:transform-(--wide-fan)">
+                        <button
+                            type="button"
+                            onClick={() => onPick(type)}
+                            className="focus-ring block w-full rounded-2xl transition-transform duration-200 ease-out hover:-translate-y-2 focus-visible:-translate-y-2 active:scale-[0.97]">
+                            <PosterCard
+                                square
+                                title={formatAccountType(type)}
+                                className={SERVICE_COLORS[type]}
+                                art={
+                                    <Image
+                                        src={ACCOUNT_TYPE_LOGOS[type]}
+                                        alt=""
+                                        width={256}
+                                        height={256}
+                                        className="size-full rounded-[10cqw] object-contain"
+                                        loading="eager"
+                                        unoptimized
+                                    />
+                                }
                             />
-                            {formatAccountType(type)}
-                        </FieldTitle>
-                        <RadioGroupItem id={`${name}-${type}`} value={type} />
-                    </Field>
-                </FieldLabel>
-            ))}
-        </RadioGroup>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </div>
     );
 }

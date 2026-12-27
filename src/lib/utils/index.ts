@@ -141,11 +141,6 @@ export const getFileType = (name: string): FileType => {
     return EXTENSION_TO_FILE_TYPE[extension.toLowerCase()] || FileType.OTHER;
 };
 
-/** Non-MP4 containers (MKV, AVI) may hit browser codec limits */
-export const isNonMP4Video = (filenameOrUrl: string): boolean => {
-    return !filenameOrUrl.toLowerCase().endsWith(".mp4");
-};
-
 export const getTextFromClipboard = async (): Promise<string | null> => {
     try {
         const text = await navigator.clipboard.readText();

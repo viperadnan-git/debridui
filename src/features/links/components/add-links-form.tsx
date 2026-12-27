@@ -7,6 +7,7 @@ import { LinkBox } from "@/components/link-box";
 import { InputGroupButton } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { getTextFromClipboard } from "@/lib/utils";
+import { toastFailures } from "@/lib/utils/error-handling";
 import { useLinks } from "./links-provider";
 
 function parseLinks(text: string): string[] {
@@ -32,16 +33,16 @@ export function AddLinksForm() {
 
         try {
             const results = await addDownloads(links);
-            let successCount = 0;
-            const errors: string[] = [];
-            for (const r of results) {
-                if (r.success) successCount++;
-                else if (r.error) errors.push(r.error);
-            }
-            for (const error of errors) toast.error(error);
+            const failed = results.filter((r) => !r.success);
+            const successCount = results.length - failed.length;
+            toastFailures(
+                "Couldn’t unlock",
+                "link",
+                failed.map((r) => r.error || "Unknown error")
+            );
             if (successCount > 0) {
                 toast.success(`Unlocked ${successCount} link${successCount > 1 ? "s" : ""}`);
-                setLinksText("");
+                setLinksText(failed.map((r) => r.link).join("\n"));
             }
         } catch (error) {
             toast.error(error instanceof Error ? error.message : "Failed to unlock links");

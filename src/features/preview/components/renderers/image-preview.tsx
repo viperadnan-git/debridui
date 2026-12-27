@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { TransformComponent, TransformWrapper, useControls, useTransformComponent } from "react-zoom-pan-pinch";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useMediaQuery } from "@/hooks/use-mobile";
@@ -199,11 +200,12 @@ export function ImagePreview({ file, downloadUrl, onLoad, onError }: ImagePrevie
             )}
 
             {error ? (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-16 text-center text-white">
-                    <WarningCircleIcon className="mb-2 h-12 w-12" />
-                    <p className="text-sm">Couldn’t load this image</p>
-                    <p className="mt-1 text-xs wrap-anywhere text-white/70">Download it to open it on your device.</p>
-                </div>
+                <EmptyState
+                    icon={<WarningCircleIcon />}
+                    title="Couldn’t load this image"
+                    description="Download it to open it on your device."
+                    className="dark h-full px-16 text-foreground"
+                />
             ) : (
                 <TransformWrapper
                     maxScale={MAX_SCALE}

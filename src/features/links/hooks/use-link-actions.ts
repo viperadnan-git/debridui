@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { askToConfirm } from "@/components/confirm-dialog";
 import { useLinks } from "@/features/links/components/links-provider";
 import { usePreviewStore } from "@/features/preview/stores/preview";
-import { canPreviewFile } from "@/features/preview/utils/registry";
+import { canPreviewFile } from "@/features/preview/utils/previewable";
 import type { WebDownload } from "@/lib/debrid/types";
 import { openInPlayer } from "@/lib/media/player";
 import { MediaPlayer } from "@/lib/schemas";

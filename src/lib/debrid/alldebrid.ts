@@ -180,19 +180,22 @@ export default class AllDebridClient extends BaseClient {
     static async validateAuthPin(
         pin: string,
         check: string,
-        timeoutMs: number = 600000 // 10 minutes
+        { signal }: { signal?: AbortSignal } = {}
     ): Promise<{ success: boolean; apiKey?: string }> {
         const formData = new FormData();
         formData.append("pin", pin);
         formData.append("check", check);
 
+        const timeoutMs = 600000; // 10 minutes
         const startTime = Date.now();
         const url = `https://api.alldebrid.com/v4.1/pin/check?agent=${USER_AGENT}`;
 
         while (Date.now() - startTime < timeoutMs) {
+            signal?.throwIfAborted();
             const response = await fetch(url, {
                 method: "POST",
                 body: formData,
+                signal,
             });
 
             const data = await response.json();

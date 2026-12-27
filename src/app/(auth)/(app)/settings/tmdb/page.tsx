@@ -47,7 +47,7 @@ export default function TmdbPage() {
                             <ArrowSquareOutIcon weight="bold" />
                         </a>
                         <p aria-live="polite" className="text-right text-xs text-muted-foreground">
-                            {status === "pending" && "Saving..."}
+                            {status === "pending" && "Saving…"}
                             {status === "success" && "Saved"}
                             {status === "error" && (
                                 <span className="text-destructive">

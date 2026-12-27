@@ -18,7 +18,7 @@ import { useSettingsStore } from "@/stores/settings";
 import { SettingsPage, SettingsRow, SettingsSection } from "../_components/settings-list";
 
 async function clearCache(key?: string[]) {
-    const toastId = toast.loading("Clearing cache...");
+    const toastId = toast.loading("Clearing cache…");
     try {
         if (key) {
             queryClient.removeQueries({ queryKey: key });

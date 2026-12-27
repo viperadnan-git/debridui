@@ -29,7 +29,7 @@ const Toaster = (props: ToasterProps) => (
         toastOptions={{
             unstyled: true,
             classNames: {
-                toast: "flex min-h-14 w-(--width) items-center gap-3 rounded-3xl bg-popover px-4 py-3 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 ease-[cubic-bezier(0.2,0.8,0.2,1)]! focus-visible:ring-2! focus-visible:ring-ring! dark:ring-foreground/10 [&[data-expanded=false][data-front=false]>*]:opacity-0",
+                toast: "max-md:min-h-12 max-md:gap-2.5 max-md:px-3.5 max-md:py-2 max-md:text-[13px]/4.5 flex min-h-14 w-(--width) items-center gap-3 rounded-3xl bg-popover px-4 py-3 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5 ease-[cubic-bezier(0.2,0.8,0.2,1)]! focus-visible:ring-2! focus-visible:ring-ring! dark:ring-foreground/10 [&[data-expanded=false][data-front=false]>*]:opacity-0",
                 icon: "relative size-5 shrink-0",
                 content: "min-w-0 flex-1",
                 title: "font-medium",
@@ -42,9 +42,10 @@ const Toaster = (props: ToasterProps) => (
                     buttonVariants({ variant: "secondary", size: "sm" }),
                     "relative after:absolute after:inset-x-0 after:-inset-y-1.5"
                 ),
+                // Phones: a swipe closes
                 closeButton: cn(
                     buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                    "relative order-last -mr-1.5 -ml-1 text-muted-foreground after:absolute after:-inset-y-1.5 after:-right-1.5 after:left-0"
+                    "max-md:hidden relative order-last -mr-1.5 -ml-1 text-muted-foreground after:absolute after:-inset-y-1.5 after:-right-1.5 after:left-0"
                 ),
             },
         }}

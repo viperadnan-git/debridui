@@ -88,7 +88,7 @@ export default function ForgotPasswordForm() {
 
     return (
         <AuthShell
-            title={{ email: "Reset Your Password", code: "Check Your Email", password: "Choose a New Password" }[step]}
+            title={{ email: "Reset your password", code: "Check your email", password: "Choose a new password" }[step]}
             description={
                 step === "email" ? (
                     "Enter your account email and we'll send you a reset code."
@@ -143,7 +143,7 @@ export default function ForgotPasswordForm() {
                             className="w-full"
                             disabled={passwordForm.formState.isSubmitting || isRedirecting}>
                             {(passwordForm.formState.isSubmitting || isRedirecting) && <Spinner />}
-                            Reset Password
+                            Reset password
                         </Button>
                     </form>
                 </Form>
@@ -171,12 +171,14 @@ export default function ForgotPasswordForm() {
                                 </FormItem>
                             )}
                         />
-                        <Button type="submit" className="w-full" disabled={emailForm.formState.isSubmitting}>
-                            {emailForm.formState.isSubmitting ? "Sending code..." : "Send Reset Code"}
+                        <Button type="submit" size="lg" className="w-full" disabled={emailForm.formState.isSubmitting}>
+                            {emailForm.formState.isSubmitting ? "Sending code…" : "Send reset code"}
                         </Button>
-                        <div className="text-center text-sm">
+                        <div className="text-center text-sm text-muted-foreground">
                             Remembered it?{" "}
-                            <Link href={loginUrl} className="underline underline-offset-4 hover:text-primary">
+                            <Link
+                                href={loginUrl}
+                                className="focus-ring rounded-sm text-foreground underline underline-offset-4">
                                 Back to sign in
                             </Link>
                         </div>

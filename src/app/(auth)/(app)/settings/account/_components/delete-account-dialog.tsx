@@ -26,7 +26,7 @@ export function DeleteAccountDialog({ disabled }: { disabled: boolean }) {
     const handleDelete = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsDeleting(true);
-        const toastId = toast.loading("Deleting account...");
+        const toastId = toast.loading("Deleting account…");
 
         const { error } = await authClient.deleteUser({
             password,
@@ -84,7 +84,7 @@ export function DeleteAccountDialog({ disabled }: { disabled: boolean }) {
                             }
                         />
                         <Button type="submit" variant="destructive" disabled={isDeleting}>
-                            {isDeleting ? "Deleting..." : "Delete account"}
+                            {isDeleting ? "Deleting…" : "Delete account"}
                         </Button>
                     </DialogFooter>
                 </form>

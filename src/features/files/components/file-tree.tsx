@@ -225,7 +225,9 @@ const TreeNode = memo(function TreeNode({
                     </TooltipContent>
                 </Tooltip>
                 <span className="shrink-0 text-[11px]/3.5 text-muted-foreground tabular-nums md:text-xs">
-                    {node.type === "file" ? formatSize(node.size) : `${node.children.length} items`}
+                    {node.type === "file"
+                        ? formatSize(node.size)
+                        : `${node.children.length} ${node.children.length === 1 ? "item" : "items"}`}
                 </span>
             </div>
 

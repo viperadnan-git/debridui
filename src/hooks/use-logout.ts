@@ -13,7 +13,7 @@ export function useLogout() {
 
     const logout = useCallback(async () => {
         setIsLoggingOut(true);
-        const toastId = toast.loading("Logging out...");
+        const toastId = toast.loading("Logging out…");
         try {
             await clearAppCache();
             await authClient.signOut();

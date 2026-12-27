@@ -96,7 +96,7 @@ export function ProfileSection({ session }: { session: Session | null }) {
                         />
                     </div>
                     <Button type="submit" size="sm" disabled={!form.formState.isDirty || mutation.isPending}>
-                        {mutation.isPending ? "Saving..." : "Save profile"}
+                        {mutation.isPending ? "Saving…" : "Save profile"}
                     </Button>
                 </form>
             </Form>

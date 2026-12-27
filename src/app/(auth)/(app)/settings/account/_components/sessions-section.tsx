@@ -127,7 +127,7 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                         variant="destructive"
                         onClick={() => revokeAllMutation.mutate()}
                         disabled={revokeAllMutation.isPending}>
-                        {revokeAllMutation.isPending ? "Signing out..." : "Sign out others"}
+                        {revokeAllMutation.isPending ? "Signing out…" : "Sign out others"}
                     </Button>
                 )
             }>

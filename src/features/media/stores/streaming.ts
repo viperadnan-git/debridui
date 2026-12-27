@@ -158,7 +158,7 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
         const currentRequestId = ++requestId;
 
         set({ activeRequest: request, selectedSource: null });
-        toastId = toast.loading("Finding best source...", {
+        toastId = toast.loading("Finding best source…", {
             description: title,
             position: TOAST_POSITION,
             cancel: { label: "Cancel", onClick: () => get().cancel() },

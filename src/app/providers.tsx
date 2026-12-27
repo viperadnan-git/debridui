@@ -10,7 +10,6 @@ import { ThemeColor } from "@/components/theme-color";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { persistOptions, queryClient } from "@/lib/query-client";
-import "@/features/preview/utils/register-renderers"; // Register preview renderers
 
 // Solid icons everywhere; marks such as arrows and ticks ask for `bold` themselves
 const ICONS = { weight: "fill" } as const;

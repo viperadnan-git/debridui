@@ -127,7 +127,7 @@ function AccountBadge() {
                     currentAccount && "mask-[radial-gradient(circle_at_25px_23px,transparent_8.5px,black_9px)]"
                 )}>
                 <AvatarImage src={session?.user?.image || ""} alt="" />
-                <AvatarFallback className="text-[9px] text-foreground">
+                <AvatarFallback className="text-[11px] text-foreground">
                     {getInitials(session?.user?.name || session?.user?.email || "User")}
                 </AvatarFallback>
             </Avatar>

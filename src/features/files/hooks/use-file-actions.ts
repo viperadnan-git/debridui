@@ -1,4 +1,3 @@
-import { toast } from "sonner";
 import { askToConfirm } from "@/components/confirm-dialog";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { type FileSelection, useSelectionStore } from "@/features/files/stores/selection";
@@ -9,6 +8,7 @@ import type { DebridFile } from "@/lib/debrid/types";
 import { queryClient } from "@/lib/query-client";
 import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
 import { getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
+import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
 import { forgetAddedFile } from "@/stores/added-sources";
 
 export function invalidateTorrentQueries(accountId: string) {
@@ -51,7 +51,7 @@ export function useFileLinkActions(targets: [DebridFile, FileSelection][], optio
             return links;
         },
         {
-            loading: "Loading links...",
+            loading: "Loading links…",
             success: (links) => `${links.length} link(s) copied to clipboard`,
             error: "Failed to copy",
         }
@@ -64,7 +64,7 @@ export function useFileLinkActions(targets: [DebridFile, FileSelection][], optio
             return links;
         },
         {
-            loading: "Loading links...",
+            loading: "Loading links…",
             success: (links) => `Downloading ${links.length} file(s)`,
             error: "Failed to download",
         }
@@ -77,7 +77,7 @@ export function useFileLinkActions(targets: [DebridFile, FileSelection][], optio
             return links;
         },
         {
-            loading: "Loading links...",
+            loading: "Loading links…",
             success: "Playlist downloaded",
             error: "Failed to create playlist",
         }
@@ -91,27 +91,21 @@ export function useFileMutationActions() {
 
     const deleteMutation = useToastMutation(
         async (fileIds: string[]) => {
-            const result = { success: 0, error: 0 };
+            const failures: string[] = [];
             for (const id of fileIds) {
                 try {
                     await removeTorrentWithCleanup(client, currentAccount.id, id);
-                    result.success++;
                 } catch (error) {
-                    toast.error(
-                        `Failed to delete file ${id}: ${error instanceof Error ? error.message : "Unknown error"}`
-                    );
-                    result.error++;
+                    failures.push(getErrorMessage(error));
                 }
             }
+            toastFailures("Couldn’t delete", "file", failures);
             invalidateTorrentQueries(currentAccount.id);
-            return result;
+            return fileIds.length - failures.length;
         },
         {
-            loading: "Deleting files...",
-            success: (result) =>
-                result.error > 0
-                    ? `Deleted ${result.success} file(s), failed to delete ${result.error}`
-                    : `Deleted ${result.success} file(s)`,
+            loading: "Deleting files…",
+            success: (deleted) => (deleted > 0 ? `Deleted ${deleted} file(s)` : ""),
             error: "Failed to delete",
         }
     );
@@ -128,23 +122,20 @@ export function useFileMutationActions() {
 
     const airlockMutation = useToastMutation(
         async ({ fileIds, airlocked }: { fileIds: string[]; airlocked: boolean }) => {
-            const result = { success: 0, error: 0, airlocked };
+            const failures: string[] = [];
             for (const id of fileIds) {
                 try {
                     await client.setAirlocked?.({ id, target: "torrent", airlocked });
-                    result.success++;
                 } catch (error) {
-                    toast.error(
-                        `Failed to update Airlock for ${id}: ${error instanceof Error ? error.message : "Unknown error"}`
-                    );
-                    result.error++;
+                    failures.push(getErrorMessage(error));
                 }
             }
+            toastFailures("Couldn’t update Airlock for", "file", failures);
             invalidateTorrentQueries(currentAccount.id);
-            return result;
+            return { success: fileIds.length - failures.length, airlocked };
         },
         {
-            loading: "Updating Airlock...",
+            loading: "Updating Airlock…",
             success: (result) =>
                 result.success === 0
                     ? ""
@@ -156,15 +147,16 @@ export function useFileMutationActions() {
     const retryMutation = useToastMutation(
         async (fileIds: string[]) => {
             const results = await retryTorrentsWithCleanup(client, currentAccount.id, fileIds);
-            let success = 0;
-            for (const r of Object.values(results)) {
-                if (r.success) success++;
-                else toast.error(r.message);
-            }
-            return { success };
+            const failed = Object.values(results).filter((r) => !r.success);
+            toastFailures(
+                "Couldn’t retry",
+                "file",
+                failed.map((r) => r.message)
+            );
+            return { success: Object.keys(results).length - failed.length };
         },
         {
-            loading: "Retrying files...",
+            loading: "Retrying files…",
             success: ({ success }) => (success > 0 ? `Retrying ${success} file(s)` : ""),
             error: "Failed to retry",
         }

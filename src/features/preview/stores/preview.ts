@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { filterPreviewableFiles } from "@/features/preview/utils/registry";
+import { filterPreviewableFiles } from "@/features/preview/utils/previewable";
 import type { DebridFileNode } from "@/lib/debrid/types";
 import type { FileType } from "@/types";
 

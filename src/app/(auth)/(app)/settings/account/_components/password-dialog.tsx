@@ -57,7 +57,7 @@ export function PasswordDialog({ hasPassword }: { hasPassword?: boolean }) {
     };
 
     const handleSubmit = form.handleSubmit(async ({ currentPassword, newPassword }) => {
-        const toastId = toast.loading("Saving password...");
+        const toastId = toast.loading("Saving password…");
         if (hasPassword) {
             const { error } = await authClient.changePassword({
                 currentPassword,

@@ -6,6 +6,7 @@ import { SelectionBar } from "@/components/selection-bar";
 import { confirmRemove } from "@/features/links/hooks/use-link-actions";
 import type { WebDownload } from "@/lib/debrid/types";
 import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
+import { getErrorMessage, toastFailures } from "@/lib/utils/error-handling";
 import { useLinks } from "./links-provider";
 
 interface LinkSelectionBarProps {
@@ -73,14 +74,16 @@ export function LinkSelectionBar({
     // Sequential: each retry re-adds the link, which providers may rate-limit
     const handleRetry = withLoading("retry", async () => {
         const retried: string[] = [];
+        const failures: string[] = [];
         for (const d of failedDownloads) {
             try {
                 await retryDownload(d);
                 retried.push(d.id);
             } catch (error) {
-                toast.error(error instanceof Error ? error.message : `Failed to retry ${d.name}`);
+                failures.push(getErrorMessage(error));
             }
         }
+        toastFailures("Couldn’t retry", "download", failures);
         onDeselect(retried);
         if (retried.length > 0) toast.success(`Retrying ${plural(retried.length, "download")}`);
     });

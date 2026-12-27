@@ -18,7 +18,7 @@ interface TextPreviewProps {
 
 export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) {
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState(false);
     const [content, setContent] = useState<string>("");
     const { currentAccount } = useAuthGuaranteed();
 
@@ -26,7 +26,7 @@ export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) 
         const fetchContent = async () => {
             try {
                 setLoading(true);
-                setError(null);
+                setError(false);
 
                 const useProxy = currentAccount.type === AccountType.ALLDEBRID;
                 const fetchUrl = useProxy ? getProxyUrl(downloadUrl) : downloadUrl;
@@ -41,10 +41,9 @@ export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) 
                 setLoading(false);
                 onLoad?.();
             } catch (err) {
-                const errorMessage = err instanceof Error ? err.message : "Failed to load file";
-                setError(errorMessage);
+                setError(true);
                 setLoading(false);
-                onError?.(err instanceof Error ? err : new Error(errorMessage));
+                onError?.(err instanceof Error ? err : new Error("Failed to load file"));
             }
         };
 
@@ -63,9 +62,9 @@ export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) 
         return (
             <EmptyState
                 icon={<WarningCircleIcon />}
-                title="Failed to load file"
-                description={error}
-                className="h-full bg-background"
+                title="Couldn’t load this file"
+                description="Download it to open it on your device."
+                className="h-full bg-background px-16"
             />
         );
     }

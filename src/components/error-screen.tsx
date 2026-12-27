@@ -8,12 +8,15 @@ export function ErrorScreen(props: ComponentProps<typeof ErrorMessage>) {
     return (
         <div className="flex min-h-svh flex-col bg-background pb-[env(safe-area-inset-bottom)]">
             <header className="px-4 pt-[max(env(safe-area-inset-top),1.25rem)] md:px-6">
-                <Link
-                    href="/"
-                    translate="no"
-                    className="focus-ring inline-flex min-h-11 items-center gap-2.5 rounded-lg font-heading font-medium">
-                    <Image src="/icon.svg" alt="" width={28} height={28} />
-                    DebridUI
+                <Link href="/" className="focus-ring inline-flex min-h-11 items-center rounded-sm">
+                    <Image
+                        src="/logo.svg"
+                        alt="DebridUI"
+                        width={100}
+                        height={22}
+                        className="h-5 w-auto dark:invert"
+                        loading="eager"
+                    />
                 </Link>
             </header>
             <main className="flex flex-1 px-4">

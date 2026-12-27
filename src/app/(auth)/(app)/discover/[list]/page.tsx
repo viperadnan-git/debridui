@@ -1,7 +1,9 @@
 "use client";
 
-import { notFound, useParams, useRouter } from "next/navigation";
+import { WarningCircleIcon } from "@phosphor-icons/react";
+import { notFound, useParams } from "next/navigation";
 import { useEffect } from "react";
+import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
@@ -17,21 +19,23 @@ export default function DiscoverListPage() {
 }
 
 function TraktListPage({ list }: { list: TraktListId }) {
-    const router = useRouter();
     const { title, caption } = getTraktList(list);
-    const { data, isError, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = useTraktListPages(list);
+    const { data, isError, isFetching, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } =
+        useTraktListPages(list);
 
     return (
-        <div className="space-y-3 pb-12 md:space-y-4 lg:px-6">
-            <PageHeader back={{ onClick: () => router.back() }} title={title} />
+        <div className="space-y-4 pb-12 md:space-y-6 lg:px-6">
+            <PageHeader title={title} />
             {(data || !isError) && <MediaGrid items={data} caption={caption} hideRating={!!caption} />}
             {isError ? (
-                <div className="flex flex-col items-center gap-3 py-12 text-sm text-muted-foreground">
-                    Couldn't load this list.
-                    <Button variant="secondary" size="sm" onClick={() => (data ? fetchNextPage() : refetch())}>
+                <EmptyState
+                    icon={<WarningCircleIcon />}
+                    title={data ? "More titles could not be loaded" : "This list could not be loaded"}
+                    description="Trakt did not answer. Check your connection, then try again.">
+                    <Button onClick={() => (data ? fetchNextPage() : refetch())} disabled={isFetching}>
                         Try again
                     </Button>
-                </div>
+                </EmptyState>
             ) : (
                 <div className="flex h-9 items-center justify-center">
                     {isFetchingNextPage ? (

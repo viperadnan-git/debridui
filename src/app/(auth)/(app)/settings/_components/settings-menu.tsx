@@ -121,7 +121,7 @@ export function SettingsMenu() {
                     render={
                         <button type="button" disabled={isLoggingOut} onClick={() => setConfirmLogout(true)}>
                             <SignOutIcon className="size-5 md:size-4" />
-                            <span className="font-medium">{isLoggingOut ? "Logging out..." : "Log out"}</span>
+                            <span className="font-medium">{isLoggingOut ? "Logging out…" : "Log out"}</span>
                         </button>
                     }
                 />

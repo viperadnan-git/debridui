@@ -116,7 +116,7 @@ export function EmailOTPForm({
 
             <Button size="lg" className="w-full" disabled={otp.length < 6 || isVerifying} onClick={() => verify(otp)}>
                 {isVerifying && <Spinner />}
-                {type === "email-verification" ? "Verify Email" : "Continue"}
+                {type === "email-verification" ? "Verify email" : "Continue"}
             </Button>
 
             <div className="flex flex-col items-center gap-3 text-sm">
@@ -126,7 +126,7 @@ export function EmailOTPForm({
                         <span className="tabular-nums">Resend in {cooldown}s</span>
                     ) : (
                         <Button variant="link" onClick={resend} disabled={isResending} className="h-auto p-0 underline">
-                            {isResending ? "Sending..." : "Resend code"}
+                            {isResending ? "Sending…" : "Resend code"}
                         </Button>
                     )}
                 </p>

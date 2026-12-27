@@ -10,7 +10,7 @@ export const ACCOUNT_TYPE_LABELS = {
     [AccountType.DEBRIDLINK]: "Debrid-Link",
 };
 
-const logo = (url: string) => cdnUrl(url, { w: 64, h: 64, fit: "contain", maxage: "1y" });
+const logo = (url: string) => cdnUrl(url, { w: 256, h: 256, fit: "contain", maxage: "1y" });
 
 /** Real logos, for where people first meet a service. Elsewhere use `ServiceIcon`. wsrv.nl can't read `.ico`. */
 export const ACCOUNT_TYPE_LOGOS: Record<AccountType, string> = {

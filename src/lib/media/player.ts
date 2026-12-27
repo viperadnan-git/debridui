@@ -109,8 +109,12 @@ export const detectPlatform = (): Platform => {
 
     // Prefer Client Hints — reports real platform even when UA is spoofed (e.g. Android tablets in desktop mode)
     cachedPlatform = detectViaClientHints() ?? parseUserAgent(navigator.userAgent).platform;
+    // iPads call themselves Macs, but no Mac has a touch screen
+    if (cachedPlatform === Platform.MACOS && navigator.maxTouchPoints > 1) cachedPlatform = Platform.IOS;
     return cachedPlatform;
 };
+
+export type ExternalPlayer = Exclude<MediaPlayer, MediaPlayer.BROWSER>;
 
 // Its app icon on Google Play
 const MX_PLAYER_ICON = cdnUrl(
@@ -119,7 +123,7 @@ const MX_PLAYER_ICON = cdnUrl(
 );
 
 /** SVGs from a CDN; wsrv.nl serves the players that have no SVG icon */
-export const PLAYER_ICONS: Record<Exclude<MediaPlayer, MediaPlayer.BROWSER>, string> = {
+export const PLAYER_ICONS: Record<ExternalPlayer, string> = {
     [MediaPlayer.IINA]: cdnUrl("https://iina.io/img/icon.png", { w: 96, h: 96, fit: "contain", maxage: "1y" }),
     [MediaPlayer.INFUSE]: "https://api.iconify.design/thesvg-color/infuse.svg",
     [MediaPlayer.VLC]:
@@ -155,6 +159,10 @@ export const isSupportedPlayer = (player: MediaPlayer, platform?: Platform): boo
     return supportedPlatforms?.includes(currentPlatform) ?? false;
 };
 
+/** The apps that can open a video on this device */
+export const getExternalPlayers = (platform?: Platform): ExternalPlayer[] =>
+    (Object.keys(PLAYER_URLS) as ExternalPlayer[]).filter((player) => isSupportedPlayer(player, platform));
+
 const generateVlcUrl = (url: string, fileName: string): string => {
     if (detectPlatform() === Platform.ANDROID) {
         const encodedTitle = encodeURIComponent(fileName);
@@ -171,7 +179,7 @@ const generateMxPlayerUrl = (url: string, packageName: string, fileName: string)
 
 type PlayerUrlGenerator = (url: string, fileName: string) => string;
 
-const PLAYER_URLS: Record<Exclude<MediaPlayer, MediaPlayer.BROWSER>, PlayerUrlGenerator> = {
+const PLAYER_URLS: Record<ExternalPlayer, PlayerUrlGenerator> = {
     [MediaPlayer.IINA]: (url) => `iina://weblink?url=${encodeURIComponent(url)}`,
     [MediaPlayer.INFUSE]: (url) => `infuse://x-callback-url/play?url=${encodeURIComponent(url)}`,
     [MediaPlayer.VLC]: (url, fileName) => generateVlcUrl(url, fileName),

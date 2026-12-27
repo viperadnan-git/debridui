@@ -74,7 +74,10 @@ export default function HelpPage() {
                 <section className="space-y-3">
                     <h2 className="font-semibold">On GitHub</h2>
                     <Card className="gap-5 p-6 sm:flex-row sm:items-center">
-                        <SiteLogo name="github" className="size-12" />
+                        {/* Card treats an image that comes first as a cover */}
+                        <div className="shrink-0">
+                            <SiteLogo name="github" className="size-12" />
+                        </div>
                         <div className="min-w-0 flex-1">
                             <h3 className="text-xl font-semibold tracking-tight wrap-anywhere">
                                 <span className="font-normal text-muted-foreground">viperadnan-git/</span>debridui

@@ -38,9 +38,9 @@ export function UserMenu() {
                     render={
                         <Button
                             variant="ghost"
-                            size="icon"
+                            size="icon-lg"
                             aria-label="Account"
-                            className="fixed top-4 right-4 z-50 rounded-full">
+                            className="relative rounded-full after:absolute after:-inset-0.5">
                             <Avatar className="size-7 rounded-full border border-hairline">
                                 <AvatarImage src={image || ""} alt={label} />
                                 <AvatarFallback className="text-xs">{getInitials(label)}</AvatarFallback>
@@ -66,7 +66,7 @@ export function UserMenu() {
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setConfirming(true)} disabled={isLoggingOut} variant="destructive">
                         <SignOutIcon />
-                        {isLoggingOut ? "Logging out..." : "Log out"}
+                        {isLoggingOut ? "Logging out…" : "Log out"}
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>

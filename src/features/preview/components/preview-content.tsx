@@ -2,33 +2,28 @@
 
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/empty-state";
-import { getPreviewRenderer } from "@/features/preview/utils/registry";
+import { ImagePreview } from "@/features/preview/components/renderers/image-preview";
+import { TextPreview } from "@/features/preview/components/renderers/text-preview";
 import type { DebridFileNode } from "@/lib/debrid/types";
-import { getFileType } from "@/lib/utils";
-import type { FileType } from "@/types";
+import { FileType } from "@/types";
 
 interface PreviewContentProps {
     file: DebridFileNode;
     downloadUrl: string;
-    /** Override auto-detected file type */
-    fileType?: FileType;
+    fileType: FileType;
 }
 
-export function PreviewContent({ file, downloadUrl, fileType: explicitFileType }: PreviewContentProps) {
-    const fileType = explicitFileType ?? getFileType(file.name);
-    const renderer = getPreviewRenderer(fileType);
+/** Everything but video, which has a layout of its own in `VideoPreview` */
+export function PreviewContent({ file, downloadUrl, fileType }: PreviewContentProps) {
+    if (fileType === FileType.IMAGE) return <ImagePreview file={file} downloadUrl={downloadUrl} />;
+    if (fileType === FileType.TEXT) return <TextPreview file={file} downloadUrl={downloadUrl} />;
 
-    if (!renderer) {
-        return (
-            <EmptyState
-                icon={<WarningCircleIcon />}
-                title="Preview not available for this file type"
-                description={file.name}
-                className="h-full"
-            />
-        );
-    }
-
-    const RendererComponent = renderer.component;
-    return <RendererComponent key={file.id} file={file} downloadUrl={downloadUrl} />;
+    return (
+        <EmptyState
+            icon={<WarningCircleIcon />}
+            title="Preview not available for this file type"
+            description={file.name}
+            className="h-full"
+        />
+    );
 }
