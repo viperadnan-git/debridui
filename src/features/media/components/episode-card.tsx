@@ -152,7 +152,8 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                 )}
             </Item>
 
-            <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-250 ease-out data-ending-style:h-0 data-starting-style:h-0">
+            {/* Moves one screen at most, as the rest of a long list is out of sight. The curve is that of `animateHeight` */}
+            <CollapsibleContent className="h-[min(var(--collapsible-panel-height),100vh)] overflow-hidden transition-[height] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:h-0 data-starting-style:h-0">
                 {imdbId && (
                     <Sources
                         request={{ imdbId, type: "show", tvParams, media: showMedia, runtime: episode.runtime }}

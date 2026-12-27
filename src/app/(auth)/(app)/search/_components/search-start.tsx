@@ -84,7 +84,7 @@ function RecentPoster({ entry }: { entry: SearchHistory }) {
 }
 
 /** One large tile and two rows of four beside and below it */
-export const TILES = 9;
+const TILES = 9;
 const TILE = "first:col-span-2 md:first:row-span-2 md:first:aspect-auto aspect-video rounded-lg";
 
 export function MostSearched() {

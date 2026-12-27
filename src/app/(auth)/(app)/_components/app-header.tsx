@@ -7,7 +7,7 @@ import { SearchButton } from "@/features/search/components/search-button";
 import { cn } from "@/lib/utils";
 
 // Pages whose artwork runs up behind the header
-const ARTWORK_ROUTE = /^\/(movies|shows|title|people)\/|^\/(dashboard|search)$/;
+const ARTWORK_ROUTE = /^\/(movies|shows|title|people)\/|^\/dashboard$/;
 
 /** Tablet and desktop only; phones use `MobileChrome` */
 export function AppHeader() {

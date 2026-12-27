@@ -4,7 +4,6 @@ import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useEffect, useRef } from "react";
 import { PAGE_COLUMN } from "@/components/layout/page-column";
 import { InputGroupInput } from "@/components/ui/input-group";
-import { useTraktMedia, useTraktMostSearched } from "@/features/media/hooks/use-trakt";
 import { SEARCH_INPUT, SearchField } from "@/features/search/components/search-field";
 import { SearchFilters } from "@/features/search/components/search-filters";
 import { useSearchHistory } from "@/features/search/hooks/use-search-history";
@@ -14,8 +13,7 @@ import { SEARCH_INPUT_ID, takeFocusRequest } from "@/features/search/lib/search-
 import { cn } from "@/lib/utils";
 import { FILTERS, type Filter, groupResults } from "./search-groups";
 import { SearchResults } from "./search-results";
-import { SearchStage } from "./search-stage";
-import { MostSearched, Recent, TILES } from "./search-start";
+import { MostSearched, Recent } from "./search-start";
 
 const PARAMS = {
     q: parseAsString.withDefault(""),
@@ -45,25 +43,14 @@ export function SearchView() {
     const isSearch = debouncedQuery.length >= MIN_QUERY_LENGTH;
     const groups = groupResults(search, people);
 
-    // The title opened last is the backdrop, whatever is typed. Without one, the most searched title is
     const { data: history, isLoading: isHistoryLoading } = useSearchHistory();
-    const last = history?.[0];
-    const hasRecent = isHistoryLoading || !!last;
-    const { media: backdrop } = useTraktMedia({
-        id: last ? (last.metadata.slug ?? last.providerId) : "",
-        type: last?.metadata.type ?? "movie",
-    });
-    const top = useTraktMostSearched(TILES).data?.[0];
-    const images = hasRecent ? backdrop?.images : (top?.movie ?? top?.show)?.images;
+    const hasRecent = isHistoryLoading || !!history?.length;
 
     return (
         <>
             <form
-                // Floats over the artwork, and over the results once they scroll under it
-                className={cn(
-                    "dark sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-20 text-foreground md:top-13",
-                    PAGE_COLUMN
-                )}
+                // Floats over the results once they scroll under it
+                className={cn("sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-20 md:top-13", PAGE_COLUMN)}
                 onSubmit={(e) => {
                     e.preventDefault();
                     inputRef.current?.blur();
@@ -75,7 +62,7 @@ export function SearchView() {
                         setQuery("");
                         inputRef.current?.focus();
                     }}
-                    className="h-(--field-h) bg-popover shadow-md shadow-black/25 ring-1 ring-foreground/10">
+                    className="h-13 bg-popover shadow-md ring-1 ring-foreground/10">
                     <InputGroupInput
                         ref={inputRef}
                         id={SEARCH_INPUT_ID}
@@ -94,10 +81,9 @@ export function SearchView() {
                 </SearchField>
             </form>
 
-            {/* One stage for both views, so typing leaves its artwork alone */}
-            <SearchStage images={images}>
+            <div className={PAGE_COLUMN}>
                 {isSearch ? (
-                    <div className="-mx-4 overflow-x-auto px-4 pt-3 pb-1 scrollbar-none lg:mx-0 lg:px-0">
+                    <div className="-mx-4 overflow-x-auto px-4 pt-3 pb-2 scrollbar-none lg:mx-0 lg:px-0">
                         <SearchFilters
                             labels={{ ...FILTERS, files: groups.files.length ? FILTERS.files : undefined }}
                             counts={groups.counts}
@@ -113,7 +99,7 @@ export function SearchView() {
                         </div>
                     )
                 )}
-            </SearchStage>
+            </div>
 
             {isSearch ? (
                 <SearchResults
@@ -126,8 +112,8 @@ export function SearchView() {
                     setFilter={setFilter}
                 />
             ) : (
-                // With the 4px under the stage: a section's gap, or the gap below the field
-                <div className={cn(hasRecent ? "pt-8 lg:pt-11" : "pt-3", PAGE_COLUMN)}>
+                // A section's gap, or the gap below the field
+                <div className={cn(hasRecent ? "pt-9 lg:pt-12" : "pt-4", PAGE_COLUMN)}>
                     <MostSearched />
                 </div>
             )}

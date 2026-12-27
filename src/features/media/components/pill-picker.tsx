@@ -31,18 +31,13 @@ export function PillPicker({ label, items, value, onValueChange, onPrefetch, cla
         // Swipes on touch; wraps for a mouse, which has no easy way to scroll sideways
         <div ref={ref} className={cn("relative -mx-4 overflow-x-auto scrollbar-none lg:mx-0", className)}>
             <ToggleGroup
-                spacing={2}
+                variant="pill"
                 value={[value]}
                 onValueChange={([next]) => next && onValueChange(next)}
                 aria-label={label}
                 className="w-max px-4 py-1 pointer-fine:w-auto pointer-fine:flex-wrap lg:px-0">
                 {items.map((item) => (
-                    <ToggleGroupItem
-                        key={item.value}
-                        value={item.value}
-                        onMouseEnter={() => onPrefetch?.(item.value)}
-                        // The touch area is as tall as the row
-                        className="relative rounded-full bg-secondary px-4 before:absolute before:inset-x-0 before:-inset-y-1 aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+                    <ToggleGroupItem key={item.value} value={item.value} onMouseEnter={() => onPrefetch?.(item.value)}>
                         {item.label}
                     </ToggleGroupItem>
                 ))}

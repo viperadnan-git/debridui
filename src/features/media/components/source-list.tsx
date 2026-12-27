@@ -195,7 +195,11 @@ function SourceRow({ source, isBest, request }: SourceRowProps) {
     const label = [resolution ? getResolutionLabel(source) : addonName, quality, size].filter(Boolean).join(" ");
 
     return (
-        <li className={cn(ROW, "[contain-intrinsic-size:auto_9rem] [content-visibility:auto] first:border-t-0")}>
+        <li
+            className={cn(
+                ROW,
+                "[contain-intrinsic-size:auto_9rem] [content-visibility:auto] first:border-t-0 lg:[contain-intrinsic-size:auto_5.5rem]"
+            )}>
             <button
                 type="button"
                 disabled={!url}

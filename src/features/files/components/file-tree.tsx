@@ -132,7 +132,7 @@ const FileActionButton = memo(function FileActionButton({
             variant="ghost"
             size="icon"
             aria-label={`${action === "copy" ? "Copy link to" : action === "download" ? "Download" : "Play"} ${node.name}`}
-            className="size-8 text-muted-foreground md:size-7"
+            className="h-9 w-7 text-muted-foreground md:size-7"
             onClick={handleClick}
             disabled={isButtonLoading || !node.id}>
             {isButtonLoading ? (
@@ -202,8 +202,8 @@ const VirtualizedNode = memo(function VirtualizedNode({
         // biome-ignore lint/a11y/noStaticElementInteractions: row click is a mouse convenience; the expand button and Checkbox are the keyboard targets
         <div
             className={cn(
-                "relative flex h-8 items-center gap-2 rounded-sm transition-colors duration-200 hover:bg-foreground/5",
-                "text-sm mobile-touch:select-none",
+                "relative flex h-9 items-center gap-2 rounded-sm md:h-8 transition-colors duration-200 hover:bg-foreground/5",
+                "text-[13px]/4 mobile-touch:select-none md:text-sm",
                 hasChildren && "cursor-pointer",
                 isIndeterminate && "mobile-touch:bg-brand/5",
                 isSelected && "mobile-touch:bg-brand/10"
@@ -243,52 +243,49 @@ const VirtualizedNode = memo(function VirtualizedNode({
                 className={cn(EXPLORER_CHECKBOX, "mobile-touch:not-focus:sr-only")}
             />
 
-            <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
-                <TooltipTrigger
-                    delay={2000}
-                    closeOnClick={false}
-                    render={
-                        // biome-ignore lint/a11y/noStaticElementInteractions: span toggles tooltip on mobile or selection on desktop; activation is handled by parent Checkbox keyboard path
-                        <span
-                            className="flex-1 cursor-pointer truncate"
-                            onClick={(e) => {
-                                if (isFile) {
-                                    e.stopPropagation();
-                                    if (isMobile) {
-                                        setTooltipOpen(!tooltipOpen);
-                                    } else {
-                                        handleCheckboxChange(!isSelected);
+            {/* On phones the size goes under the name, so the name gets the full width */}
+            <div className="flex min-w-0 flex-1 flex-col md:flex-row md:items-center md:gap-2">
+                <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
+                    <TooltipTrigger
+                        delay={2000}
+                        closeOnClick={false}
+                        render={
+                            // biome-ignore lint/a11y/noStaticElementInteractions: span toggles tooltip on mobile or selection on desktop; activation is handled by parent Checkbox keyboard path
+                            <span
+                                className="cursor-pointer truncate md:flex-1"
+                                onClick={(e) => {
+                                    if (isFile) {
+                                        e.stopPropagation();
+                                        if (isMobile) {
+                                            setTooltipOpen(!tooltipOpen);
+                                        } else {
+                                            handleCheckboxChange(!isSelected);
+                                        }
                                     }
-                                }
-                            }}>
-                            {node.name}
-                        </span>
-                    }
-                />
-                <TooltipContent className="max-sm:max-w-[calc(100vw-2rem)] wrap-break-word">
-                    <p>{node.name}</p>
-                </TooltipContent>
-            </Tooltip>
-
-            {isFile ? (
-                <>
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatSize(node.size)}</span>
-                    <div className="-mr-1.5 flex shrink-0">
-                        {isVideoWithBrowserPlayer && (
-                            <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />
-                        )}
-                        {fileType === FileType.VIDEO && !isVideoWithBrowserPlayer && (
-                            <FileActionButton node={node} action="play" />
-                        )}
-                        {canPreview && <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />}
-                        <FileActionButton node={node} action="copy" />
-                        <FileActionButton node={node} action="download" />
-                    </div>
-                </>
-            ) : (
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {node.children.length} items
+                                }}>
+                                {node.name}
+                            </span>
+                        }
+                    />
+                    <TooltipContent className="max-sm:max-w-[calc(100vw-2rem)] wrap-anywhere">
+                        <p>{node.name}</p>
+                    </TooltipContent>
+                </Tooltip>
+                <span className="shrink-0 text-[11px]/3.5 text-muted-foreground tabular-nums md:text-xs">
+                    {node.type === "file" ? formatSize(node.size) : `${node.children.length} items`}
                 </span>
+            </div>
+
+            {isFile && (
+                <div className="-mr-1.5 flex shrink-0">
+                    {isVideoWithBrowserPlayer && <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />}
+                    {fileType === FileType.VIDEO && !isVideoWithBrowserPlayer && (
+                        <FileActionButton node={node} action="play" />
+                    )}
+                    {canPreview && <PreviewButton node={node} allNodes={allFileNodes} fileId={fileId} />}
+                    <FileActionButton node={node} action="copy" />
+                    <FileActionButton node={node} action="download" />
+                </div>
             )}
         </div>
     );
@@ -307,6 +304,7 @@ function TreeRow({ index, style, ariaAttributes, flatNodes, ...nodeProps }: RowC
 const VIRTUALIZATION_THRESHOLD = 200; // Use virtualization above this many nodes
 
 export function FileTree({ nodes, fileId }: FileTreeProps) {
+    const isMobile = useIsMobile();
     const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => {
         // Auto-expand first folder if it's the only top-level item
         if (nodes.length === 1 && nodes[0].type === "folder") {
@@ -361,7 +359,7 @@ export function FileTree({ nodes, fileId }: FileTreeProps) {
     }
 
     // Virtualized rendering with react-window for large trees
-    const itemSize = 32;
+    const itemSize = isMobile ? 36 : 32; // the row's h-9 md:h-8
     const maxHeight = 600;
     const totalContentHeight = flatNodes.length * itemSize;
     const listHeight = Math.min(totalContentHeight, maxHeight);

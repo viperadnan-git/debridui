@@ -31,6 +31,7 @@ An open-source debrid client: manage files across debrid accounts, discover movi
 
 - Read `docs/ui.md` before implementing or modifying any UI
 - Use the shadcn components in `src/components/ui/` and the design tokens
+- The app is a dark theme: design and judge UI in dark first, then check it still works in light
 
 ## Keeping Docs Current
 

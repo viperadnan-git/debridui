@@ -60,7 +60,7 @@ export function Filmography({ slug, person }: FilmographyProps) {
                     <div className="space-y-4">
                         <SectionDivider label="Filmography" />
                         <div className="py-1">
-                            <Skeleton className="h-11 w-28 rounded-full md:h-9" />
+                            <Skeleton className="h-9 w-28 rounded-full" />
                         </div>
                         <MediaGrid caption={creditCaption} captionLines={2} />
                     </div>

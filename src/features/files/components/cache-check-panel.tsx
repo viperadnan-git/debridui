@@ -18,15 +18,7 @@ import { EXPLORER_CHECKBOX } from "@/components/explorer-list";
 import { LinkBox } from "@/components/link-box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-    Drawer,
-    DrawerClose,
-    DrawerContent,
-    DrawerDescription,
-    DrawerFooter,
-    DrawerHeader,
-    DrawerTitle,
-} from "@/components/ui/drawer";
+import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { InputGroupButton } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
@@ -224,12 +216,8 @@ export function CacheCheckPanel({
                 swipeDirection={isMobile ? "down" : "right"}
                 showSwipeHandle={isMobile}>
                 <DrawerContent className="data-[swipe-axis=x]:sm:[--drawer-content-width:28rem]">
-                    <DrawerHeader className="gap-1.5 px-5 pt-5 pr-14 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
+                    <DrawerHeader className="px-5 pt-5 pr-14 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
                         <DrawerTitle>Check cache</DrawerTitle>
-                        <DrawerDescription className="text-pretty">
-                            See what {service} already has before you add it. Only the hash is sent, and your trackers
-                            are never contacted.
-                        </DrawerDescription>
                     </DrawerHeader>
                     <DrawerClose
                         render={
@@ -326,11 +314,11 @@ export function CacheCheckPanel({
                         <EmptyState
                             className="px-8 pt-4 pb-10"
                             icon={<CloudCheckIcon />}
-                            title="Nothing to check yet"
+                            title={`See what ${service} already has`}
                             description={
                                 isNative
-                                    ? "Paste links or choose .torrent files above. Cached torrents are ready as soon as you add them."
-                                    : `${service} has no cache lookup. Checking adds each torrent without its trackers, sees whether it is complete, then removes it.`
+                                    ? "Paste links or choose .torrent files above. Only the hash is sent, and your trackers are never contacted. Cached torrents are ready as soon as you add them."
+                                    : `${service} has no cache lookup. Checking adds each torrent by its hash, sees whether it is complete, then removes it. Your trackers are never contacted.`
                             }
                         />
                     )}

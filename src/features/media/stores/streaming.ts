@@ -98,6 +98,7 @@ function showSourceToast({ source, title, isCached, autoPlay, allowUncached, onP
             id: toastId ?? undefined,
             position: TOAST_POSITION,
             description,
+            cancel: undefined, // left over from the loading toast
             action: { label: "Play", onClick: onPlay },
             duration: Infinity,
         });
@@ -106,7 +107,8 @@ function showSourceToast({ source, title, isCached, autoPlay, allowUncached, onP
             id: toastId ?? undefined,
             position: TOAST_POSITION,
             description,
-            action: { label: "Play Anyway", onClick: onPlay },
+            cancel: undefined, // left over from the loading toast
+            action: { label: "Play anyway", onClick: onPlay },
             duration: Infinity,
         });
     }

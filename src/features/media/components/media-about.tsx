@@ -4,12 +4,12 @@ import { ChartLineIcon, GlobeIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { SectionDivider } from "@/components/layout/section-divider";
-import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toggleVariants } from "@/components/ui/toggle";
 import { useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
 import type { TraktMedia } from "@/lib/trakt";
-import { cn, formatLocalizedDate } from "@/lib/utils";
+import { formatLocalizedDate } from "@/lib/utils";
 import { SiteLogo } from "./site-logo";
 
 const displayName = (type: "region" | "language", code?: string) =>
@@ -192,10 +192,7 @@ export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
                                         href={href}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className={cn(
-                                            buttonVariants({ variant: "secondary", size: "sm" }),
-                                            "max-sm:h-11 max-sm:px-4"
-                                        )}>
+                                        className={toggleVariants({ variant: "pill" })}>
                                         {icon}
                                         {label}
                                     </a>

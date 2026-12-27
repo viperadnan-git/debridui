@@ -13,7 +13,7 @@ This page holds what the code cannot say: the theme, the rules, and the research
 
 ## Theme
 
-The shadcn preset `b306anSEls` (style `base-luma`) on [Base UI](https://base-ui.com/react/overview/quick-start), with our brand yellow and a black page. Values are in `src/app/globals.css`.
+The shadcn preset `b306anSEls` (style `base-luma`) on [Base UI](https://base-ui.com/react/overview/quick-start), with our brand yellow and a black page. Values are in `src/app/globals.css`. Everyone starts in dark, whatever their device uses; light and system are choices in Appearance.
 
 ### Colour
 
@@ -29,6 +29,7 @@ Use tokens, not palette colours or hex values. Name colours by role, never by lo
 | `brand-text`                     | Yellow as text or an icon; dark gold in light mode, so it stays readable |
 | `destructive`                    | Errors and deleting                                                      |
 
+- Design in dark: it decides the look. Light must stay readable and complete, but never shapes or holds back the dark design. Tokens cover most of it; add a `dark:` pair only where they cannot.
 - Depth is a lighter surface. A shadow is invisible on black.
 - Over artwork use `text-white`, not `text-primary`, which turns black in light mode. Anything on artwork sits in a `dark` wrapper, as title logos are mostly white.
 - Status text is `-400` in dark. In light, green, emerald and amber are `-800`, other colours `-700`, so it reads on its own tint.
@@ -63,7 +64,10 @@ Outfit for headings (`font-heading`), Instrument Sans for everything else.
 - Never nest a button in a row that is itself a button; lay it beside the row.
 - What people open a page for is on the page, never behind a dialog. When experts need more of it, a switch swaps the view in place and the app remembers it. `Sources` has quick play, on by default, with one `SmartChip` per resolution, and a normal mode with every entry.
 - When one choice suits most people and others want to pick, use one control with two parts, as `SmartChip` does: the large part acts, and the small part names the choice and changes it.
+- Chips that filter or pick one of several are a `ToggleGroup` with `variant="pill"`, at its own size on every screen. It is 36px tall and takes touches over 44px, so leave 4px above and below. Links that look like chips use `toggleVariants`.
 - A bare `Switch` needs a settings row to name it. Anywhere else, draw the two views it goes between in its track, as `QuickPlaySwitch` does.
+- Toasts are a neutral `popover` surface: only the icon carries the status colour.
+- The selection bar is dark in both themes, with no shadow or border. On a dark page a light line along its top edge lifts it. Only the delete icon is coloured.
 - Every control has an accessible name. Text hidden on phones uses `max-sm:sr-only`, not `hidden`.
 - Links that wrap artwork or rows use the `focus-ring` utility.
 

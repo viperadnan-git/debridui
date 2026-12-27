@@ -18,7 +18,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { cn } from "@/lib/utils";
 
 // The ghost hover is close to the bar's own colour
-const HOVER = "hover:bg-foreground/10 dark:hover:bg-foreground/10";
+const ON_BAR =
+    "hover:bg-foreground/10 focus-visible:border-foreground/60 focus-visible:ring-foreground/30 dark:hover:bg-foreground/10";
 
 interface SelectionAction {
     onClick: () => void;
@@ -68,9 +69,10 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                     aria-label="Selection actions"
                     inert={!visible}
                     className={cn(
-                        "fixed z-50 max-md:z-60 dark bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_6%)] text-foreground ring-1 ring-foreground/10 transition-[opacity,translate] duration-300 ease-out",
-                        "max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-4xl max-md:pb-[env(safe-area-inset-bottom)] max-md:shadow-[0_-8px_24px_rgb(0_0_0/0.25)]",
-                        "md:bottom-6 md:left-1/2 md:flex md:h-11 md:items-center md:gap-0.5 md:rounded-full md:pr-1 md:pl-5 md:shadow-xl",
+                        "fixed z-50 max-md:z-60 dark bg-card text-foreground transition-[opacity,translate] duration-300 ease-out",
+                        "dark:bg-secondary dark:inset-shadow-[0_1px_rgb(255_255_255/0.14)]",
+                        "max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-4xl max-md:pb-[env(safe-area-inset-bottom)]",
+                        "md:bottom-6 md:left-1/2 md:flex md:h-11 md:items-center md:gap-0.5 md:rounded-full md:pr-1 md:pl-5",
                         // Centered in the page, which starts after the sidebar (w-18)
                         "md:translate-x-[calc(-50%+--spacing(9))]",
                         visible
@@ -84,11 +86,9 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                     {/* Touch areas reach 44px on phones */}
                     <div className="flex h-12 items-center pr-14 pl-4 md:contents">
                         <p className="flex items-baseline gap-2 whitespace-nowrap tabular-nums">
-                            <span className="text-base font-semibold text-brand-text md:text-sm">
-                                {summaryText.at(-1)}
-                            </span>
+                            <span className="text-base font-semibold md:text-sm">{summaryText.at(-1)}</span>
                             {summaryText.length > 1 && (
-                                <span className="text-xs text-muted-foreground">{summaryText[0]}</span>
+                                <span className="text-xs text-foreground/70">{summaryText[0]}</span>
                             )}
                         </p>
                         {onToggleAll && (
@@ -97,8 +97,8 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                                 size="sm"
                                 onClick={onToggleAll}
                                 className={cn(
-                                    "relative ml-auto bg-background/30 after:absolute after:-inset-y-1.5 after:inset-x-0 md:hidden",
-                                    HOVER
+                                    "relative ml-auto bg-foreground/10 after:absolute after:-inset-y-1.5 after:inset-x-0 md:hidden",
+                                    ON_BAR
                                 )}>
                                 {isAllSelected ? "Deselect all" : "Select all"}
                             </Button>
@@ -107,10 +107,10 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
 
                     <Separator
                         orientation="vertical"
-                        className="max-md:hidden data-vertical:h-5 data-vertical:self-center mr-1.5 ml-4"
+                        className="max-md:hidden data-vertical:h-5 data-vertical:self-center bg-foreground/20 mr-1.5 ml-4"
                     />
 
-                    <div className="mx-3 mb-2 flex rounded-3xl bg-background/30 p-1 md:contents">
+                    <div className="mx-3 mb-2 flex md:contents">
                         {copy && <SelectionBarAction text="Copy" label="Copy links" icon={<CopyIcon />} {...copy} />}
                         {download && (
                             <SelectionBarAction
@@ -161,7 +161,7 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
 
                     <Separator
                         orientation="vertical"
-                        className="max-md:hidden data-vertical:h-5 data-vertical:self-center mx-1.5"
+                        className="max-md:hidden data-vertical:h-5 data-vertical:self-center bg-foreground/20 mx-1.5"
                     />
 
                     {/* Last for the keyboard too; phones show it at the end of the top row */}
@@ -172,8 +172,8 @@ export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, act
                         aria-label="Clear selection"
                         onClick={onClear}
                         className={cn(
-                            "text-muted-foreground max-md:absolute max-md:top-1.5 max-md:right-3 max-md:bg-background/30 max-md:after:absolute max-md:after:-inset-1",
-                            HOVER
+                            "text-foreground/70 max-md:absolute max-md:top-1.5 max-md:right-3 max-md:bg-foreground/10 max-md:after:absolute max-md:after:-inset-1",
+                            ON_BAR
                         )}>
                         <XIcon weight="bold" />
                     </Button>
@@ -203,10 +203,9 @@ function SelectionBarAction({ label, text, icon, isPending, disabled, onClick, d
                         disabled={isPending || disabled}
                         onClick={onClick}
                         className={cn(
-                            HOVER,
+                            ON_BAR,
                             "max-md:h-12 max-md:rounded-2xl max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-1 max-md:px-0 max-md:text-xs max-md:has-[>svg]:px-0 max-md:[&_svg]:size-5",
-                            destructive &&
-                                "text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/10"
+                            destructive && "[&_svg]:text-destructive"
                         )}>
                         {isPending ? <Spinner /> : icon}
                         {text}

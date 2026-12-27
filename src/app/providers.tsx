@@ -6,6 +6,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { ThemeProvider } from "next-themes";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Haptics } from "@/components/haptics";
+import { ThemeColor } from "@/components/theme-color";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { persistOptions, queryClient } from "@/lib/query-client";
@@ -23,10 +24,11 @@ const Providers = ({ children }: { children: React.ReactNode }) => {
                         <TooltipProvider delay={300}>
                             <NuqsAdapter>{children}</NuqsAdapter>
                         </TooltipProvider>
+                        <Toaster position="top-right" closeButton />
                     </IconContext.Provider>
                 </PersistQueryClientProvider>
                 <Haptics />
-                <Toaster position="top-right" closeButton richColors />
+                <ThemeColor />
             </ProgressProvider>
         </ThemeProvider>
     );

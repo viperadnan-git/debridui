@@ -33,7 +33,7 @@ export const PreviewButton = memo(function PreviewButton({ node, allNodes, fileI
         <Button
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground md:size-7"
+            className="h-9 w-7 text-muted-foreground md:size-7"
             onClick={handleClick}
             title={label}
             aria-label={`${label} ${node.name}`}>
