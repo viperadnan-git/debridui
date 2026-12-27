@@ -23,7 +23,7 @@ const balanced: StreamingSettings = {
 };
 const disc = source({ title: "Movie.2024.COMPLETE.UHD.BLURAY-GRP", quality: SourceQuality.BLURAY, size: "78 GB" });
 
-test("the list keeps the order the addons sent", () => {
+test("the list keeps everything in the order the addons sent it", () => {
     const sent = [
         source({ resolution: Resolution.HD_720P, isCached: false }),
         disc,
@@ -32,7 +32,7 @@ test("the list keeps the order the addons sent", () => {
         source({ size: "60 GB" }),
     ];
     const note = source({ url: undefined });
-    expect(listSources([note, ...sent])).toEqual(sent);
+    expect(listSources([note, ...sent])).toEqual([note, ...sent]);
 });
 
 test("the list has the same file from every addon, but not twice from one", () => {

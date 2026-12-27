@@ -18,15 +18,15 @@ export const isFile = ({ url, magnet }: AddonSource) => !!(url || magnet);
 const variantKey = ({ title, description, resolution, quality, size, isCached }: AddonSource) =>
     size ? [resolution, quality, size, !!isCached].join() : `${title} ${description}`;
 
-export const fileKey = ({ addonId, url, magnet, title, description }: AddonSource) =>
-    [addonId, url ?? magnet, title, description].join();
+export const fileKey = ({ addonId, url, magnet, externalUrl, title, description }: AddonSource) =>
+    [addonId, url ?? magnet ?? externalUrl, title, description].join();
 
-/** Every file, in the order of the addons and of what each one sent */
+/** Every entry once, in the order of the addons and of what each one sent */
 export function listSources(sources: AddonSource[]): AddonSource[] {
     const seen = new Set<string>();
     return sources.filter((source) => {
         const key = fileKey(source);
-        return isFile(source) && !seen.has(key) && seen.add(key);
+        return !seen.has(key) && seen.add(key);
     });
 }
 

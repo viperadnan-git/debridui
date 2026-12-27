@@ -27,11 +27,10 @@ interface SourceListProps {
     sources: AddonSource[];
     /** The one Play picks */
     best?: AddonSource;
-    isLoading: boolean;
 }
 
 /** Everything the addons sent, in their order and their words */
-export function SourceList({ request, sources, best, isLoading }: SourceListProps) {
+export function SourceList({ request, sources, best }: SourceListProps) {
     const [selected, setSelected] = useState(ALL);
     const [addonId, setAddonId] = useState(ALL_ADDONS);
     const [showsAll, setShowsAll] = useState(false);
@@ -43,16 +42,14 @@ export function SourceList({ request, sources, best, isLoading }: SourceListProp
     ];
     const fromAddon = addonId === ALL_ADDONS ? sources : sources.filter((source) => source.addonId === addonId);
 
-    const files = listSources(fromAddon);
-    const resolutions = [...new Set(files.toSorted(byResolution).map(getResolutionLabel))];
+    const entries = listSources(fromAddon);
+    const resolutions = [...new Set(entries.filter(isFile).toSorted(byResolution).map(getResolutionLabel))];
     const resolution = resolutions.includes(selected) ? selected : ALL;
     const inResolution = (name: string) =>
-        name === ALL ? files : files.filter((source) => getResolutionLabel(source) === name);
+        name === ALL ? entries : entries.filter((source) => isFile(source) && getResolutionLabel(source) === name);
 
     const rows = inResolution(resolution);
     const visible = showsAll ? rows : rows.slice(0, FIRST_ROWS);
-    // What an addon says when it found nothing is the only clue there is
-    const notes = resolution === ALL ? fromAddon.filter((source) => !isFile(source)) : [];
 
     return (
         <div className="space-y-2">
@@ -109,9 +106,18 @@ export function SourceList({ request, sources, best, isLoading }: SourceListProp
 
             {visible.length > 0 && (
                 <ByAddon sources={visible}>
-                    {(source) => (
-                        <SourceRow key={fileKey(source)} source={source} isBest={source === best} request={request} />
-                    )}
+                    {(source) =>
+                        isFile(source) ? (
+                            <SourceRow
+                                key={fileKey(source)}
+                                source={source}
+                                isBest={source === best}
+                                request={request}
+                            />
+                        ) : (
+                            <NoteRow key={fileKey(source)} note={source} />
+                        )
+                    }
                 </ByAddon>
             )}
             {visible.length < rows.length && (
@@ -119,49 +125,13 @@ export function SourceList({ request, sources, best, isLoading }: SourceListProp
                     Show {rows.length - visible.length} more
                 </Button>
             )}
-
-            {notes.length > 0 && (
-                <section className="space-y-3 pt-4">
-                    <h3 className="text-sm font-medium">
-                        {files.length || isLoading ? "Notes from your addons" : "Nothing to play yet. Your addons say:"}
-                    </h3>
-                    <ByAddon sources={notes}>
-                        {(note, index) => (
-                            <li key={index}>
-                                {note.externalUrl ? (
-                                    <a
-                                        href={note.externalUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="block px-4 py-3 transition-colors focus-ring focus-visible:-outline-offset-2 active:bg-foreground/8 pointer-fine:hover:bg-foreground/5">
-                                        <SourceText
-                                            source={note}
-                                            icon={
-                                                <ArrowSquareOutIcon
-                                                    weight="bold"
-                                                    className="mr-1.5 inline size-3.5 align-text-bottom text-muted-foreground"
-                                                    aria-hidden
-                                                />
-                                            }
-                                        />
-                                    </a>
-                                ) : (
-                                    <div className="px-4 py-3">
-                                        <SourceText source={note} />
-                                    </div>
-                                )}
-                            </li>
-                        )}
-                    </ByAddon>
-                </section>
-            )}
         </div>
     );
 }
 
 interface ByAddonProps {
     sources: AddonSource[];
-    children: (source: AddonSource, index: number) => ReactNode;
+    children: (source: AddonSource) => ReactNode;
 }
 
 /** The addons come one after another, so each is named once, where its part starts */
@@ -216,6 +186,36 @@ function SourceRow({ source, isBest, request }: SourceRowProps) {
     );
 }
 
+/** A message or a link from the addon, with nothing to play or add */
+function NoteRow({ note }: { note: AddonSource }) {
+    return (
+        <li className={cn(ROW, "first:border-t-0")}>
+            {note.externalUrl ? (
+                <a
+                    href={note.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block px-4 py-3 transition-colors focus-ring focus-visible:-outline-offset-2 active:bg-foreground/8 pointer-fine:hover:bg-foreground/5">
+                    <SourceText
+                        source={note}
+                        icon={
+                            <ArrowSquareOutIcon
+                                weight="bold"
+                                className="ml-1.5 inline size-3.5 align-text-bottom text-muted-foreground"
+                                aria-hidden
+                            />
+                        }
+                    />
+                </a>
+            ) : (
+                <div className="px-4 py-3">
+                    <SourceText source={note} />
+                </div>
+            )}
+        </li>
+    );
+}
+
 const BADGE = "rounded-md bg-foreground/7 px-1.5 text-[11px] text-muted-foreground";
 
 /** What we read from the entry. All that is ours in a row, so it stays quiet */
@@ -263,8 +263,8 @@ function SourceText({ id, source: { title, description }, icon, badges }: Source
         <span id={id} className={cn(ROW_TEXT, "text-xs leading-relaxed wrap-anywhere text-muted-foreground lg:pr-14")}>
             <span className="space-y-2">
                 <span className="block text-sm leading-snug font-medium text-foreground max-lg:pr-10">
-                    {icon}
                     {title}
+                    {icon}
                 </span>
                 {badges}
             </span>

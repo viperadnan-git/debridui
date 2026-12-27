@@ -14,6 +14,7 @@ import { getResolutionLabel, groupByResolution } from "@/features/media/utils/so
 import { rankSources } from "@/features/media/utils/source-selector";
 import { cn } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings";
+import { NothingToPlay } from "./nothing-to-play";
 import { QuickPlaySwitch } from "./quick-play-switch";
 import { SMART_CHIP, SMART_CHIPS, SmartChip } from "./smart-chip";
 import { SourceList, SourceListSkeleton } from "./source-list";
@@ -44,9 +45,6 @@ export function Sources({ request, nested, className }: SourcesProps) {
     const [hasSettled, setHasSettled] = useState(!isLoading);
     if (!isLoading && !hasSettled) setHasSettled(true);
 
-    // Without a file to play, the list is all there is: files to add first, and what the addons say
-    const canChoose = isLoading || groups.length > 0;
-    const showsList = !quickPlay || !canChoose;
     // The list follows the order of the addons, so a later one waits for those before it
     const listed = hasSettled ? sources : inOrder;
 
@@ -64,16 +62,11 @@ export function Sources({ request, nested, className }: SourcesProps) {
                     )}
                     {isLoading && <Spinner className="size-3.5 text-muted-foreground" aria-label="Searching" />}
                 </div>
-                {hasAddons && canChoose && <QuickPlaySwitch />}
+                {(isLoading || sources.length > 0) && <QuickPlaySwitch />}
             </div>
 
-            {showsList && listed.length ? (
-                <SourceList
-                    request={request}
-                    sources={listed}
-                    best={ranked.find(({ url }) => url)}
-                    isLoading={isLoading}
-                />
+            {!quickPlay && listed.length ? (
+                <SourceList request={request} sources={listed} best={ranked.find(({ url }) => url)} />
             ) : isLoading && (!quickPlay || !hasSettled || !groups.length) ? (
                 <ViewSkeleton quickPlay={quickPlay} />
             ) : groups.length ? (
@@ -82,6 +75,14 @@ export function Sources({ request, nested, className }: SourcesProps) {
                         <SmartChip key={getResolutionLabel(files[0])} files={files} request={request} />
                     ))}
                 </div>
+            ) : hasAddons && !hasFailed ? (
+                <NothingToPlay
+                    description={
+                        sources.length
+                            ? "Switch to the list above to see what your addons sent"
+                            : "Your addons found no files for this title"
+                    }
+                />
             ) : (
                 <div className="flex min-h-27 items-center justify-between gap-3 rounded-2xl bg-secondary p-4 text-sm text-muted-foreground">
                     {!hasAddons ? (
@@ -94,10 +95,8 @@ export function Sources({ request, nested, className }: SourcesProps) {
                                 Add an addon
                             </Button>
                         </>
-                    ) : hasFailed ? (
-                        <FailedAddons names={failedAddons} className="flex-1" />
                     ) : (
-                        <p>Your addons have nothing to play yet</p>
+                        <FailedAddons names={failedAddons} className="flex-1" />
                     )}
                 </div>
             )}
