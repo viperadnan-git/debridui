@@ -8,7 +8,7 @@ import { PersonCard } from "./person-card";
 
 interface PeopleSectionProps {
     mediaId: string;
-    type: "movies" | "shows";
+    type: "movie" | "show";
 }
 
 export function PeopleSection({ mediaId, type }: PeopleSectionProps) {
@@ -19,12 +19,12 @@ export function PeopleSection({ mediaId, type }: PeopleSectionProps) {
     return (
         <section className="space-y-4">
             <SectionDivider label="Cast" />
-            {/* Takes back the room its cards keep for the focus ring */}
+            {/* Takes back the room it keeps for focus rings */}
             <ScrollCarousel aria-label="Cast" className="-my-1">
                 {isLoading ? (
                     <SkeletonRepeat count={10}>
                         <ScrollCarouselItem>
-                            <SkeletonTile aspect="aspect-4/5" className="w-28 py-1 sm:w-32">
+                            <SkeletonTile aspect="aspect-4/5" className="w-28 sm:w-32">
                                 <SkeletonText lines={2} className="h-[3lh] text-sm leading-snug" />
                             </SkeletonTile>
                         </ScrollCarouselItem>
@@ -32,7 +32,7 @@ export function PeopleSection({ mediaId, type }: PeopleSectionProps) {
                 ) : (
                     people?.cast.map((member) => (
                         <ScrollCarouselItem key={member.person.ids.trakt}>
-                            <div className="w-28 py-1 sm:w-32">
+                            <div className="w-28 sm:w-32">
                                 <PersonCard person={member.person} caption={member.characters?.join(", ")} />
                             </div>
                         </ScrollCarouselItem>

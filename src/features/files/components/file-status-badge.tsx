@@ -12,8 +12,6 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import type { DebridFileStatus } from "@/lib/debrid/types";
 
-// Unified color palette for status indicators
-// Semantic colors with background, border, and text in one definition
 const statusStyles = {
     slate: "bg-slate-500/10 border-slate-500/20 text-slate-600 dark:text-slate-400",
     blue: "bg-blue-500/10 border-blue-500/20 text-blue-700 dark:text-blue-400",

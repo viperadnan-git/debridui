@@ -4,10 +4,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 
-/**
- * Set password for users who don't have one (OAuth users)
- * Requires a fresh session token (user must have signed in recently)
- */
+/** Requires a fresh session token (user must have signed in recently) */
 export async function setPassword(newPassword: string) {
     try {
         const validated = z.string().min(8, "Password must be at least 8 characters").parse(newPassword);

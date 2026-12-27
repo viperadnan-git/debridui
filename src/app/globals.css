@@ -81,7 +81,6 @@
 }
 
 @theme inline {
-    /* Scale for hover effects */
     --scale-hover: 1.03;
 
     --color-background: var(--background);
@@ -231,7 +230,6 @@
     }
 }
 
-/* Hairline scrollbar thumb */
 @layer base {
     * {
         scrollbar-width: thin;

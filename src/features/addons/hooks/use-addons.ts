@@ -16,22 +16,16 @@ import type { CreateAddon } from "@/types";
 
 export const USER_ADDONS_KEY = ["user-addons"];
 
-/**
- * Fetch all user addons from database
- */
 export const userAddonsQueryOptions = {
     queryKey: USER_ADDONS_KEY,
     queryFn: () => getUserAddons(),
-    staleTime: 1 * 60 * 60 * 1000, // 1 hour
+    staleTime: 1 * 60 * 60 * 1000,
 };
 
 export function useUserAddons() {
     return useQuery(userAddonsQueryOptions);
 }
 
-/**
- * Add a new addon
- */
 export function useAddAddon() {
     const queryClient = useQueryClient();
 
@@ -46,123 +40,74 @@ export function useAddAddon() {
     );
 }
 
-/**
- * Remove an addon with optimistic update
- */
+/** Shows the change at once, and takes it back when saving fails */
+function useAddonMutation<TVariables>(
+    mutationFn: (variables: TVariables) => Promise<{ success: boolean }>,
+    error: string,
+    update: (addons: Addon[], variables: TVariables) => Addon[]
+) {
+    const queryClient = useQueryClient();
+
+    return useToastMutation<{ success: boolean }, TVariables, { previousAddons: Addon[] | undefined }>(
+        mutationFn,
+        { error },
+        {
+            onMutate: async (variables) => {
+                await queryClient.cancelQueries({ queryKey: USER_ADDONS_KEY });
+                const previousAddons = queryClient.getQueryData<Addon[]>(USER_ADDONS_KEY);
+                queryClient.setQueryData<Addon[]>(USER_ADDONS_KEY, (old = []) => update(old, variables));
+                return { previousAddons };
+            },
+            onError: (_error, _variables, context) => {
+                if (context?.previousAddons) {
+                    queryClient.setQueryData(USER_ADDONS_KEY, context.previousAddons);
+                }
+            },
+            onSettled: () => queryClient.invalidateQueries({ queryKey: USER_ADDONS_KEY }),
+        }
+    );
+}
+
 export function useRemoveAddon() {
     const queryClient = useQueryClient();
 
-    return useToastMutation<{ success: boolean }, string, { previousAddons: Addon[] | undefined }>(
-        (addonId) => removeAddon(addonId),
-        { error: "Failed to remove addon" },
-        {
-            onMutate: async (addonId) => {
-                await queryClient.cancelQueries({ queryKey: USER_ADDONS_KEY });
-
-                const previousAddons = queryClient.getQueryData<Addon[]>(USER_ADDONS_KEY);
-
-                queryClient.setQueryData<Addon[]>(USER_ADDONS_KEY, (old = []) =>
-                    old.filter((addon) => addon.id !== addonId)
-                );
-
-                return { previousAddons };
-            },
-            onError: (_error, _variables, context) => {
-                if (context?.previousAddons) {
-                    queryClient.setQueryData(USER_ADDONS_KEY, context.previousAddons);
-                }
-            },
-            onSettled: (_, __, addonId) => {
+    return useAddonMutation(
+        (addonId: string) =>
+            removeAddon(addonId).finally(() => {
                 queryClient.invalidateQueries({ queryKey: ["addon", addonId] });
-                queryClient.invalidateQueries({ queryKey: USER_ADDONS_KEY });
-            },
-        }
+            }),
+        "Failed to remove addon",
+        (addons, addonId) => addons.filter((addon) => addon.id !== addonId)
     );
 }
 
-/**
- * Toggle addon enabled status
- */
 export function useToggleAddon() {
-    const queryClient = useQueryClient();
-
-    return useToastMutation<
-        { success: boolean },
-        { addonId: string; enabled: boolean },
-        { previousAddons: Addon[] | undefined }
-    >(
-        ({ addonId, enabled }) => toggleAddon(addonId, enabled),
-        { error: "Failed to toggle addon" },
-        {
-            onMutate: async ({ addonId, enabled }) => {
-                await queryClient.cancelQueries({ queryKey: USER_ADDONS_KEY });
-
-                const previousAddons = queryClient.getQueryData<Addon[]>(USER_ADDONS_KEY);
-
-                queryClient.setQueryData<Addon[]>(USER_ADDONS_KEY, (old = []) => {
-                    return old.map((addon) => (addon.id === addonId ? { ...addon, enabled } : addon));
-                });
-
-                return { previousAddons };
-            },
-            onError: (_error, _variables, context) => {
-                if (context?.previousAddons) {
-                    queryClient.setQueryData(USER_ADDONS_KEY, context.previousAddons);
-                }
-            },
-            onSettled: () => queryClient.invalidateQueries({ queryKey: USER_ADDONS_KEY }),
-        }
+    return useAddonMutation(
+        ({ addonId, enabled }: { addonId: string; enabled: boolean }) => toggleAddon(addonId, enabled),
+        "Failed to toggle addon",
+        (addons, { addonId, enabled }) => addons.map((addon) => (addon.id === addonId ? { ...addon, enabled } : addon))
     );
 }
 
-/**
- * Update addon orders (for reordering)
- */
 export function useUpdateAddonOrders() {
-    const queryClient = useQueryClient();
-
-    return useToastMutation<
-        { success: boolean },
-        Array<{ id: string; order: number }>,
-        { previousAddons: Addon[] | undefined }
-    >(
-        updateAddonOrders,
-        { error: "Failed to reorder addons" },
-        {
-            onMutate: async (updates) => {
-                await queryClient.cancelQueries({ queryKey: USER_ADDONS_KEY });
-
-                const previousAddons = queryClient.getQueryData<Addon[]>(USER_ADDONS_KEY);
-
-                queryClient.setQueryData<Addon[]>(USER_ADDONS_KEY, (old = []) => {
-                    const orders = new Map(updates.map(({ id, order }) => [id, order]));
-                    // Copies: changing the cached addons would also change what a failed save restores
-                    return old
-                        .map((addon) => ({ ...addon, order: orders.get(addon.id) ?? addon.order }))
-                        .sort((a, b) => a.order - b.order);
-                });
-
-                return { previousAddons };
-            },
-            onError: (_error, _variables, context) => {
-                if (context?.previousAddons) {
-                    queryClient.setQueryData(USER_ADDONS_KEY, context.previousAddons);
-                }
-            },
-            onSettled: () => queryClient.invalidateQueries({ queryKey: USER_ADDONS_KEY }),
+    return useAddonMutation(
+        (updates: { id: string; order: number }[]) => updateAddonOrders(updates),
+        "Failed to reorder addons",
+        (addons, updates) => {
+            const orders = new Map(updates.map(({ id, order }) => [id, order]));
+            // Copies: changing the cached addons would also change what a failed save restores
+            return addons
+                .map((addon) => ({ ...addon, order: orders.get(addon.id) ?? addon.order }))
+                .sort((a, b) => a.order - b.order);
         }
     );
 }
 
-/**
- * Shared manifest query config. Used by useAddon, useAddonCatalogDefs,
- * useStreamAddons, and imperatively via getStreamCapableAddons in streaming store.
- */
 export function manifestQueryOptions(addon: { id: string; url: string }) {
     return {
         queryKey: ["addon", addon.id, "manifest"] as const,
         queryFn: () => new AddonClient({ url: addon.url }).fetchManifest(),
-        staleTime: 24 * 60 * 60 * 1000, // 24 hours
+        staleTime: 24 * 60 * 60 * 1000,
     };
 }
 
@@ -172,9 +117,6 @@ interface UseAddonOptions {
     enabled?: boolean;
 }
 
-/**
- * Hook to fetch and cache addon manifest
- */
 export function useAddon({ addonId, url, enabled = true }: UseAddonOptions) {
     return useQuery({
         ...manifestQueryOptions({ id: addonId, url }),
@@ -182,10 +124,6 @@ export function useAddon({ addonId, url, enabled = true }: UseAddonOptions) {
     });
 }
 
-/**
- * Returns enabled addons that support streams, filtered via manifest capability check.
- * Manifests are fetched in parallel and share cache with all other manifest consumers.
- */
 function useStreamAddons() {
     const { data: addons = [], isPending: isAddonsLoading } = useUserAddons();
 
@@ -220,11 +158,7 @@ function useStreamAddons() {
     };
 }
 
-/**
- * Imperative manifest filter for non-hook contexts (e.g. streaming store).
- * Fetches in parallel, cache first.
- * Skips addons that cannot be reached; throws only when that leaves none.
- */
+/** Skips addons that cannot be reached; throws only when that leaves none */
 export async function getStreamCapableAddons(addons: Addon[], qc: QueryClient): Promise<Addon[]> {
     const manifests = await Promise.allSettled(
         addons.map((a) => qc.query({ ...manifestQueryOptions(a), staleTime: "static" }))
@@ -246,9 +180,6 @@ interface UseAddonSourcesOptions {
     tvParams?: TvSearchParams;
 }
 
-/**
- * Fetch sources from a single addon
- */
 async function fetchAddonSources(
     addon: { id: string; name: string; url: string },
     imdbId: string,
@@ -264,7 +195,6 @@ async function fetchAddonSources(
 const sourcesQueryKey = (addonId: string, imdbId: string, mediaType: "movie" | "show", tvParams?: TvSearchParams) =>
     ["addon", addonId, "sources", imdbId, mediaType, tvParams?.season, tvParams?.episode] as const;
 
-/** Shared by useAddonSources and the streaming store */
 export const sourcesQueryOptions = (
     addon: { id: string; name: string; url: string },
     imdbId: string,
@@ -273,17 +203,10 @@ export const sourcesQueryOptions = (
 ) => ({
     queryKey: sourcesQueryKey(addon.id, imdbId, mediaType, tvParams),
     queryFn: () => fetchAddonSources(addon, imdbId, mediaType, tvParams),
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    gcTime: 24 * 60 * 60 * 1000, // 24 hours
+    staleTime: 5 * 60 * 1000,
+    gcTime: 24 * 60 * 60 * 1000,
 });
 
-/**
- * Hook to fetch sources from stream-capable addons only.
- * Filters via manifest capability check before issuing stream requests.
- *
- * - async-parallel: Each addon has its own query, results show as they arrive
- * - client-swr-dedup: Individual addon queries are cached separately
- */
 export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSourcesOptions) {
     const { addons: enabledAddons, unreachable, isLoading: isAddonsLoading } = useStreamAddons();
 
@@ -299,7 +222,6 @@ export function useAddonSources({ imdbId, mediaType, tvParams }: UseAddonSources
         [enabledAddons]
     );
 
-    // Individual query per addon for progressive loading
     const { data, isLoading, failedAddons } = useQueries({
         queries: enabledAddons.map((addon) => ({
             ...sourcesQueryOptions(addon, imdbId, mediaType, tvParams),
@@ -336,23 +258,15 @@ const toCatalogDef = (addon: Addon, catalog: NonNullable<AddonManifest["catalogs
     addonUrl: addon.url,
 });
 
-/**
- * Returns browsable catalog definitions from enabled addon manifests (lightweight)
- *
- * - async-parallel: All manifests fetched independently via useQueries
- * - client-swr-dedup: Manifest queries share cache with addon cards (same key)
- */
 export function useAddonCatalogDefs() {
     const { data: addons = [], isPending: isAddonsLoading } = useUserAddons();
 
     const enabledAddons = useMemo(() => addons.filter((a) => a.enabled), [addons]);
 
-    // Fetch manifests in parallel (shares cache with useAddon hook)
     const manifests = useQueries({
         queries: enabledAddons.map((addon) => manifestQueryOptions(addon)),
     });
 
-    // Browsable catalogs from addons with catalog capability
     const catalogs: AddonCatalogDef[] = manifests.flatMap((q, i) => {
         if (!q.data || !hasCatalogs(q.data)) return [];
         return (q.data.catalogs ?? [])
@@ -366,9 +280,6 @@ export function useAddonCatalogDefs() {
     };
 }
 
-/**
- * Fetches a single catalog's content. Use `enabled` to defer until visible.
- */
 export function useAddonCatalog(catalog: AddonCatalogDef, enabled = true) {
     return useQuery({
         queryKey: ["addon", catalog.addonId, "catalog", catalog.type, catalog.id],
@@ -386,10 +297,6 @@ export function useAddonCatalog(catalog: AddonCatalogDef, enabled = true) {
     });
 }
 
-/**
- * Resolve a single catalog definition by fetching only the relevant addon's manifest.
- * Shares cache with useAddon/useAddonCatalogDefs via the same query key.
- */
 export function useAddonCatalogDef(addonId: string, type: string, catalogId: string) {
     const { data: addons = [], isPending: isAddonsLoading } = useUserAddons();
 

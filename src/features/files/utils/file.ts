@@ -160,14 +160,15 @@ export function fetchDownloadLink(fileNode: DebridFileNode, client: DebridClient
     });
 }
 
+export const torrentFilesQuery = (client: DebridClient, accountId: string, fileId: string) => ({
+    queryKey: getTorrentFilesCacheKey(accountId, fileId),
+    queryFn: () => client.getTorrentFiles(fileId),
+});
+
 /** The items a selection stands for. Those picked by hand stay in, even when small files are hidden since. */
 async function getSelectedNodes(file: DebridFile, selection: FileSelection, client: DebridClient, accountId: string) {
     const fileNodes =
-        file.files ??
-        (await queryClient.query<DebridNode[]>({
-            queryKey: getTorrentFilesCacheKey(accountId, file.id),
-            queryFn: () => client.getTorrentFiles(file.id),
-        }));
+        file.files ?? (await queryClient.query<DebridNode[]>(torrentFilesQuery(client, accountId, file.id)));
 
     if (selection === true) return collectFileNodes(processFileNodes({ fileNodes }));
     return collectFileNodes(processFileNodes({ fileNodes, hideTrash: false })).filter(({ id }) => selection.has(id));

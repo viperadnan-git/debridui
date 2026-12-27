@@ -28,9 +28,8 @@ interface MediaAboutProps {
 }
 
 export function MediaAbout({ media, mediaId, type }: MediaAboutProps) {
-    const traktType = type === "movie" ? "movies" : "shows";
-    const { data: ratings, isLoading: ratingsLoading } = useTraktRatings(mediaId, traktType);
-    const { data: people, isPending: peoplePending } = useTraktPeople(mediaId, traktType);
+    const { data: ratings, isLoading: ratingsLoading } = useTraktRatings(mediaId, type);
+    const { data: people, isPending: peoplePending } = useTraktPeople(mediaId, type);
 
     const scores = [
         { label: "IMDb", logo: "imdb" as const, score: ratings?.imdb, format: (n: number) => n.toFixed(1) },

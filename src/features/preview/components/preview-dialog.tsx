@@ -135,7 +135,6 @@ export function PreviewDialog() {
 
     const isSingleMode = directUrl !== null;
 
-    // Keyboard navigation
     useEffect(() => {
         if (!isOpen || isSingleMode) return;
 

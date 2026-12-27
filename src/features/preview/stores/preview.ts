@@ -10,7 +10,6 @@ interface SinglePreviewOptions {
 }
 
 interface PreviewState {
-    // State
     isOpen: boolean;
     currentFile: DebridFileNode | null;
     currentIndex: number;
@@ -19,7 +18,6 @@ interface PreviewState {
     directUrl: string | null;
     fileType: FileType | null;
 
-    // Actions
     openPreview: (file: DebridFileNode, allFiles: DebridFileNode[]) => void;
     openSinglePreview: (options: SinglePreviewOptions) => void;
     closePreview: () => void;
@@ -40,7 +38,6 @@ export const usePreviewStore = create<PreviewState>()((set, get) => ({
     ...initialState,
 
     openPreview: (file, allFiles) => {
-        // Filter files by supported types using registry
         const previewableFiles = filterPreviewableFiles(allFiles);
         const currentIndex = previewableFiles.indexOf(file);
 

@@ -5,7 +5,6 @@ interface EmptyStateProps {
     icon?: ReactNode;
     title: ReactNode;
     description?: ReactNode;
-    /** Actions */
     children?: ReactNode;
     className?: string;
 }

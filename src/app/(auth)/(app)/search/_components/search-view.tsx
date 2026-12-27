@@ -49,8 +49,12 @@ export function SearchView() {
     return (
         <>
             <form
-                // Floats over the results once they scroll under it
-                className={cn("sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-20 md:top-13", PAGE_COLUMN)}
+                // Floats over the results once they scroll under it; the backing hides them above the field
+                className={cn(
+                    "sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-20 md:top-13",
+                    "before:absolute before:-inset-x-4 before:-top-[calc(env(safe-area-inset-top)+0.5rem)] before:-bottom-2 before:-z-10 before:bg-linear-to-b before:from-background before:from-80% before:to-transparent",
+                    PAGE_COLUMN
+                )}
                 onSubmit={(e) => {
                     e.preventDefault();
                     inputRef.current?.blur();
@@ -91,7 +95,7 @@ export function SearchView() {
                     </div>
                 ) : (
                     hasRecent && (
-                        // Takes back the room the posters keep for the focus ring
+                        // Takes back the room the row keeps for focus rings
                         <div className="-mb-1 pt-4">
                             <Recent />
                         </div>

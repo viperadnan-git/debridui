@@ -167,11 +167,8 @@ function HeaderActions({ media, mediaId, type }: MediaHeaderProps) {
 }
 
 export function MediaHeader({ media, mediaId, type }: MediaHeaderProps) {
-    const { data: people, isPending: peoplePending } = useTraktPeople(mediaId, type === "movie" ? "movies" : "shows");
-    const { data: ratings, isLoading: ratingsLoading } = useTraktRatings(
-        mediaId,
-        type === "movie" ? "movies" : "shows"
-    );
+    const { data: people, isPending: peoplePending } = useTraktPeople(mediaId, type);
+    const { data: ratings, isLoading: ratingsLoading } = useTraktRatings(mediaId, type);
 
     const names = (list?: { person: TraktPerson }[]) =>
         list?.slice(0, 3).map(({ person }) => ({

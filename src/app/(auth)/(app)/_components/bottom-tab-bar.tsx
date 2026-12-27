@@ -91,7 +91,6 @@ export function BottomTabBar() {
     );
 }
 
-/** The user's avatar, marked with the debrid service in use */
 function AccountBadge() {
     const { session, currentAccount } = useAuth();
 

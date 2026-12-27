@@ -101,7 +101,7 @@ function SourcesBody({ request, result, hasFailed }: SourcesBodyProps) {
             ) : (
                 <>
                     <p>Addons find the files to play</p>
-                    <Button className="h-11 sm:h-9" render={<Link href="/settings/addons" />} nativeButton={false}>
+                    <Button className="max-md:h-11" render={<Link href="/settings/addons" />} nativeButton={false}>
                         Add an addon
                     </Button>
                 </>
@@ -125,7 +125,7 @@ function FailedAddons({ names, className }: { names: string[]; className?: strin
         <div role="status" className={cn("flex items-center gap-2 text-sm text-muted-foreground", className)}>
             <WarningIcon className="size-4 shrink-0 text-destructive" aria-hidden />
             <p className="min-w-0 flex-1 wrap-anywhere">Could not reach {names.join(", ")}</p>
-            <Button variant="outline" className="h-11 sm:h-9" onClick={retry}>
+            <Button variant="outline" className="max-md:h-11" onClick={retry}>
                 Try again
             </Button>
         </div>

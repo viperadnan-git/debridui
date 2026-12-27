@@ -5,12 +5,13 @@ import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { EmptyState } from "@/components/empty-state";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { CommandList } from "@/components/ui/command";
+import { getTitleHref } from "@/features/media/utils/title-href";
 import {
     useRecordSearchPick,
     useRemoveFromSearchHistory,
     useSearchHistory,
 } from "@/features/search/hooks/use-search-history";
-import { getHistoryHref, toHistoryMedia } from "@/features/search/lib/search-pick";
+import { toHistoryMedia } from "@/features/search/lib/search-pick";
 import type { SearchHistory } from "@/lib/db/schema";
 import { cn } from "@/lib/utils";
 import { ClearHistoryButton } from "./clear-history-button";
@@ -26,7 +27,7 @@ export function SearchHistorySection({ onClose }: { onClose: () => void }) {
     const { mutate: recordPick } = useRecordSearchPick();
 
     const handleSelect = (entry: SearchHistory) => {
-        router.push(getHistoryHref(entry));
+        router.push(getTitleHref({ [entry.metadata.type]: toHistoryMedia(entry) }));
         recordPick({ provider: "trakt", providerId: entry.providerId, title: entry.title, metadata: entry.metadata });
         onClose();
     };

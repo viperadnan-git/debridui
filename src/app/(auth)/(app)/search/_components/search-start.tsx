@@ -37,7 +37,7 @@ export function Recent() {
             title="Recent"
             isLoading={isLoading}
             skeleton={
-                <div className="poster-width py-1">
+                <div className="poster-width">
                     <MediaTileSkeleton />
                 </div>
             }
@@ -60,7 +60,7 @@ function RecentPoster({ entry }: { entry: SearchHistory }) {
 
     return (
         <ContextMenu>
-            <ContextMenuTrigger className="group/recent relative poster-width py-1">
+            <ContextMenuTrigger className="group/recent relative poster-width">
                 <MediaCard
                     media={toHistoryMedia(entry)}
                     type={metadata.type}
@@ -70,7 +70,7 @@ function RecentPoster({ entry }: { entry: SearchHistory }) {
                     size="icon-sm"
                     aria-label={`Remove ${title} from recent searches`}
                     onClick={remove}
-                    className="absolute top-3 right-2 bg-black/70 text-white opacity-0 transition-opacity group-hover/recent:opacity-100 hover:bg-black focus-visible:opacity-100 pointer-coarse:hidden">
+                    className="absolute top-2 right-2 bg-black/70 text-white opacity-0 transition-opacity group-hover/recent:opacity-100 hover:bg-black focus-visible:opacity-100 pointer-coarse:hidden">
                     <XIcon weight="bold" />
                 </Button>
             </ContextMenuTrigger>
@@ -84,7 +84,6 @@ function RecentPoster({ entry }: { entry: SearchHistory }) {
     );
 }
 
-/** One large tile and two rows of four beside and below it */
 const TILES = 9;
 const BACKDROP_TILE = "first:col-span-2 md:first:row-span-2 md:first:aspect-auto aspect-video rounded-lg";
 

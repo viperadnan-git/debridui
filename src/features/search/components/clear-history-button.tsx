@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
-import { useClearSearchHistory } from "@/features/search/hooks/use-search-history";
+import { CLEAR_SEARCH_HISTORY, useClearSearchHistory } from "@/features/search/hooks/use-search-history";
 
 export function ClearHistoryButton({ disabled }: { disabled?: boolean }) {
     const { mutate: clearAll } = useClearSearchHistory();
@@ -23,10 +23,7 @@ export function ClearHistoryButton({ disabled }: { disabled?: boolean }) {
             <ConfirmDialog
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
-                title="Clear search history?"
-                description="This removes every title from your recent searches. It cannot be undone."
-                confirmText="Clear all"
-                variant="destructive"
+                {...CLEAR_SEARCH_HISTORY}
                 onConfirm={() => clearAll()}
             />
         </>

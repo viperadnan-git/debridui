@@ -223,9 +223,7 @@ function SelectionBarActions({
 }
 
 interface SelectionBarActionProps extends SelectionAction {
-    /** Full description, shown as the tooltip */
     label: string;
-    /** One word shown with the icon */
     text: string;
     shortcut: string;
     icon: ReactNode;

@@ -4,19 +4,12 @@ import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 import { type ComponentProps, useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "./input-group";
 
-interface PasswordInputProps extends Omit<ComponentProps<typeof InputGroupInput>, "type"> {
-    /** Initial reveal state. Defaults to false (masked). */
-    defaultRevealed?: boolean;
-    /** Override input type when revealed. Defaults to "text". */
-    revealAs?: "text" | "email" | "url";
-}
-
-export function PasswordInput({ defaultRevealed = false, revealAs = "text", disabled, ...props }: PasswordInputProps) {
-    const [revealed, setRevealed] = useState(defaultRevealed);
+export function PasswordInput({ disabled, ...props }: Omit<ComponentProps<typeof InputGroupInput>, "type">) {
+    const [revealed, setRevealed] = useState(false);
 
     return (
         <InputGroup>
-            <InputGroupInput {...props} type={revealed ? revealAs : "password"} disabled={disabled} />
+            <InputGroupInput {...props} type={revealed ? "text" : "password"} disabled={disabled} />
             <InputGroupAddon align="inline-end">
                 <InputGroupButton
                     size="icon-xs"

@@ -1,17 +1,16 @@
 import { type UseQueryResult, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getTraktList, type TraktListId } from "@/features/media/utils/lists";
+import { titleKey } from "@/features/media/utils/media-key";
 import { isTraktRefusal, TraktError, traktClient } from "@/lib/trakt";
 
-// Cache duration constants
 const CACHE_DURATION = {
-    STANDARD: 6 * 60 * 60 * 1000, // 6 hours
-    LONG: 24 * 60 * 60 * 1000, // 24 hours
+    STANDARD: 6 * 60 * 60 * 1000,
+    LONG: 24 * 60 * 60 * 1000,
 } as const;
 
 /** React Query's three tries, except for what Trakt does not have */
 const retry = (failureCount: number, error: Error) => failureCount < 3 && !isTraktRefusal(error);
 
-// Generic Trakt query hook factory
 function createTraktHook<T extends unknown[], R>(
     keyParts: string[],
     fn: (...args: T) => Promise<R>,
@@ -27,7 +26,6 @@ function createTraktHook<T extends unknown[], R>(
     };
 }
 
-/** The first 20 titles of a list, for a row */
 export function useTraktList(list: TraktListId, enabled: boolean) {
     return useQuery({
         queryKey: ["trakt", "row", list],
@@ -54,7 +52,6 @@ export const useTraktMostSearched = createTraktHook(
 
 const LIST_PAGE_SIZE = 42;
 
-/** A whole list, page by page */
 export function useTraktListPages(list: TraktListId) {
     return useInfiniteQuery({
         queryKey: ["trakt", "list", list],
@@ -63,9 +60,7 @@ export function useTraktListPages(list: TraktListId) {
         getNextPageParam: (last, pages) => (last.length === 0 ? undefined : pages.length + 1),
         staleTime: CACHE_DURATION.STANDARD,
         // Titles move between pages while someone scrolls, so the same one can come twice
-        select: ({ pages }) => [
-            ...new Map(pages.flat().map((item) => [(item.movie ?? item.show)?.ids?.trakt, item])).values(),
-        ],
+        select: ({ pages }) => [...new Map(pages.flat().map((item) => [titleKey(item), item])).values()],
     });
 }
 
@@ -94,7 +89,6 @@ export const useTraktShowSeasons = (slug: string) => useQuery(showSeasonsQuery(s
 
 export const useTraktSeasonEpisodes = (slug: string, season: number) => useQuery(seasonEpisodesQuery(slug, season));
 
-// Combined hooks
 export function useTraktTrendingMixed(limit = 20) {
     return useQuery({
         queryKey: ["trakt", "mixed", "trending", limit],
@@ -136,30 +130,27 @@ export function useTraktMedia({ id, type }: { id: string; type?: "movie" | "show
     };
 }
 
-export function useTraktPeople(id: string, type: "movies" | "shows" = "movies") {
-    return useQuery({
-        queryKey: ["trakt", "people", id, type],
-        queryFn: () => traktClient.getPeople(id, type),
-        staleTime: CACHE_DURATION.LONG,
-        retry,
-    });
-}
+export const useTraktPeople = createTraktHook(
+    ["people"],
+    (id: string, type: "movie" | "show") => traktClient.getPeople(id, type),
+    CACHE_DURATION.LONG
+);
 
 export const useTraktRelated = createTraktHook(
     ["related"],
-    (id: string, type: "movies" | "shows") => traktClient.getRelated(id, type),
+    (id: string, type: "movie" | "show") => traktClient.getRelated(id, type),
     CACHE_DURATION.LONG
 );
 
 export const useTraktVideos = createTraktHook(
     ["videos"],
-    (id: string, type: "movies" | "shows") => traktClient.getVideos(id, type),
+    (id: string, type: "movie" | "show") => traktClient.getVideos(id, type),
     CACHE_DURATION.LONG
 );
 
 export const useTraktRatings = createTraktHook(
     ["ratings"],
-    (id: string, type: "movies" | "shows") => traktClient.getRatings(id, type),
+    (id: string, type: "movie" | "show") => traktClient.getRatings(id, type),
     CACHE_DURATION.LONG
 );
 

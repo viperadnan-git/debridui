@@ -17,6 +17,7 @@ import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
 import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
+import { SERVER_UNREACHABLE } from "@/features/auth/utils/messages";
 import { authClient } from "@/lib/auth-client";
 import { GOOGLE_CLIENT_ID } from "@/lib/constants";
 
@@ -56,7 +57,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
 
             if (data) onLoggedIn();
         } catch {
-            toast.error("Couldn’t reach the server. Check your connection and try again.");
+            toast.error(SERVER_UNREACHABLE);
         }
     }
 

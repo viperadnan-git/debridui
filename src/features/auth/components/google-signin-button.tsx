@@ -15,7 +15,6 @@ interface GoogleSignInButtonProps {
 export function GoogleSignInButton({ callbackURL, disabled }: GoogleSignInButtonProps) {
     const [isLoading, setIsLoading] = useState(false);
 
-    // Runtime comparison for Docker env injection support
     // Placeholder strings are replaced at container startup, so comparison must happen here
     if (!GOOGLE_CLIENT_ID) {
         return null;

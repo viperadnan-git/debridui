@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useState } from "react";
 import { v7 as uuidv7 } from "uuid";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
@@ -51,8 +51,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         queryFn: () => client.getWebDownloadList({ offset, limit: WEB_DOWNLOADS_PAGE_SIZE }),
         retry: debridRetry(),
         // Keeps the number of pages while the next one loads; its rows are not shown
-        placeholderData: (previous, previousQuery) =>
-            previousQuery?.queryKey[0] === currentAccount.id ? previous : undefined,
+        placeholderData: keepPreviousData,
         refetchInterval: ({ state }) => {
             const isActive = state.data?.downloads.some((d) => d.status === "pending" || d.status === "processing");
             return client.refreshInterval && (isActive ? client.refreshInterval : IDLE_REFETCH_INTERVAL);
@@ -60,9 +59,7 @@ export function LinksProvider({ children }: { children: ReactNode }) {
     });
     const { data, isFetching, isPlaceholderData } = listQuery;
 
-    // Merge API list with ephemeral links (if client supports them)
     let downloads = (isPlaceholderData ? undefined : data?.downloads) ?? [];
-    // Only show ephemeral links on first page
     if (client.supportsEphemeralLinks && currentPage === 1) {
         const apiIds = new Set(downloads.map((d) => d.id));
         downloads = [...ephemeralLinks.filter((d) => !apiIds.has(d.id)), ...downloads];
@@ -78,12 +75,10 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         setPage,
     });
 
-    // Add/Unlock links
     const addMutation = useMutation({
         mutationFn: (links: string[]) => client.addWebDownloads(links),
         onSuccess: (results) => {
             if (client.supportsEphemeralLinks) {
-                // Store unlocked links in ephemeral state
                 const newLinks: WebDownload[] = [];
                 for (const r of results) {
                     if (r.success) {
@@ -106,7 +101,6 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         },
     });
 
-    // Save links (optional, client-dependent)
     const saveMutation = useMutation({
         mutationFn: async (links: string[]) => {
             await client.saveWebDownloadLinks?.(links);
@@ -114,7 +108,6 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         onSuccess: refreshList,
     });
 
-    // Delete
     const deleteMutation = useMutation({
         mutationFn: async (id: string) => {
             if (client.supportsEphemeralLinks) {
@@ -159,7 +152,6 @@ export function LinksProvider({ children }: { children: ReactNode }) {
         retryDownload: retryMutation.mutateAsync,
         setAirlocked: client.setAirlocked ? airlockMutation.mutateAsync : null,
         getDownloadLink: async (download: WebDownload): Promise<string> => {
-            // Use cached downloadLink if available
             if (download.downloadLink) {
                 return download.downloadLink;
             }

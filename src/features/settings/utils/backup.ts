@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { addonSchema, createAccountSchema, pickValid, serverSettingsSchema, settingsSchema } from "@/lib/schemas";
+import { addonSchema, createAccountSchema, serverSettingsSchema } from "@/lib/schemas";
 
 const BACKUP_FORMAT = "debridui-backup";
 const BACKUP_VERSION = 1;
@@ -10,7 +10,8 @@ const MIGRATIONS: Record<number, (data: Record<string, unknown>) => Record<strin
 export const backupSections = {
     preferences: z.object({
         theme: z.enum(["light", "dark", "system"]).optional().catch(undefined),
-        settings: z.unknown().transform((value) => pickValid(settingsSchema, value)),
+        // Raw, as `normalizeSettings` converts old fields before it drops unknown ones
+        settings: z.unknown(),
     }),
     addons: z.array(addonSchema).max(500, "Too many addons"),
     accounts: z.array(createAccountSchema).max(100, "Too many debrids"),

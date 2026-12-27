@@ -177,7 +177,7 @@ export default class TorBoxClient extends BaseClient {
             type: AccountType.TORBOX,
             name: user.email,
             email: user.email,
-            language: "en", // Default language
+            language: "en",
             // is_subscribed is auto-renew only
             premiumExpiresAt: user.plan > 0 && user.premium_expires_at ? new Date(user.premium_expires_at) : null,
             planName: TORBOX_PLANS[user.plan],
@@ -316,8 +316,10 @@ export default class TorBoxClient extends BaseClient {
     }
 
     async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
-        const entries = magnetUris.map(async (magnet): Promise<[string, DebridFileAddStatus]> => {
-            try {
+        return this.addEach(
+            magnetUris,
+            (magnet) => magnet,
+            async (magnet) => {
                 const formData = new FormData();
                 formData.append("magnet", magnet);
                 formData.append("seed", "0");
@@ -326,39 +328,24 @@ export default class TorBoxClient extends BaseClient {
                 const response = await this.makeRequest<{
                     data: { torrent_id?: number; hash?: string; auth_id?: string };
                     detail: string;
-                }>("/torrents/createtorrent", {
-                    method: "POST",
-                    body: formData,
-                    returnRaw: true,
-                });
+                }>("/torrents/createtorrent", { method: "POST", body: formData, returnRaw: true });
 
-                return [
-                    magnet,
-                    {
-                        success: true,
-                        id: response.data.torrent_id,
-                        message: "Torrent added successfully",
-                        is_cached: response.detail.toLowerCase().includes("cached"),
-                    },
-                ];
-            } catch (error) {
-                return [
-                    magnet,
-                    {
-                        success: false,
-                        message: error instanceof Error ? error.message : "Failed to add torrent",
-                        is_cached: false,
-                    },
-                ];
-            }
-        });
-
-        return Object.fromEntries(await Promise.all(entries));
+                return {
+                    success: true,
+                    id: response.data.torrent_id,
+                    message: "Torrent added successfully",
+                    is_cached: response.detail.toLowerCase().includes("cached"),
+                };
+            },
+            "Failed to add torrent"
+        );
     }
 
     async uploadTorrentFiles(files: File[]): Promise<Record<string, DebridFileAddStatus>> {
-        const entries = files.map(async (file): Promise<[string, DebridFileAddStatus]> => {
-            try {
+        return this.addEach(
+            files,
+            (file) => file.name,
+            async (file) => {
                 const formData = new FormData();
                 formData.append("file", file);
                 formData.append("seed", "0");
@@ -366,34 +353,18 @@ export default class TorBoxClient extends BaseClient {
 
                 const response = await this.makeRequest<{ torrent_id?: number; id?: number; cached?: boolean }>(
                     "/torrents/createtorrent",
-                    {
-                        method: "POST",
-                        body: formData,
-                    }
+                    { method: "POST", body: formData }
                 );
 
-                return [
-                    file.name,
-                    {
-                        success: true,
-                        id: response.torrent_id || response.id,
-                        message: "Torrent file uploaded successfully",
-                        is_cached: response.cached || false,
-                    },
-                ];
-            } catch (error) {
-                return [
-                    file.name,
-                    {
-                        success: false,
-                        message: error instanceof Error ? error.message : "Failed to upload torrent file",
-                        is_cached: false,
-                    },
-                ];
-            }
-        });
-
-        return Object.fromEntries(await Promise.all(entries));
+                return {
+                    success: true,
+                    id: response.torrent_id || response.id,
+                    message: "Torrent file uploaded successfully",
+                    is_cached: response.cached || false,
+                };
+            },
+            "Failed to upload torrent file"
+        );
     }
 
     /**
@@ -634,7 +605,6 @@ export default class TorBoxClient extends BaseClient {
             throw new DebridError("Invalid JSON response", AccountType.TORBOX);
         }
 
-        // API response errors (works for both ok and non-ok responses)
         if (!data.success) {
             const errorCode = data.error || "";
             const errorMessage = data.detail || "Unknown error";

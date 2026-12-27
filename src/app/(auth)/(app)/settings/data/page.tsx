@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { confirmClearPlaybackHistory, useClearPlaybackHistory } from "@/features/media/hooks/use-playback-history";
-import { useClearSearchHistory } from "@/features/search/hooks/use-search-history";
+import { CLEAR_SEARCH_HISTORY, useClearSearchHistory } from "@/features/search/hooks/use-search-history";
 import { useBackup } from "@/features/settings/hooks/use-backup";
 import { haptic } from "@/lib/haptics";
 import { queryClient } from "@/lib/query-client";
@@ -82,15 +82,7 @@ export default function DataPage() {
                     <Button
                         size="sm"
                         variant="destructive"
-                        onClick={async () => {
-                            const confirmed = await askToConfirm({
-                                title: "Clear search history?",
-                                description: "This removes all your recent searches. It can’t be undone.",
-                                confirmText: "Clear",
-                                variant: "destructive",
-                            });
-                            if (confirmed) clearSearch();
-                        }}>
+                        onClick={async () => (await askToConfirm(CLEAR_SEARCH_HISTORY)) && clearSearch()}>
                         Clear
                     </Button>
                 </SettingsRow>

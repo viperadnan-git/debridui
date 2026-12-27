@@ -18,13 +18,10 @@ import { MobileChrome } from "./_components/mobile-chrome";
 // An Escape that closed a menu must not also clear the selection behind it
 const HOTKEYS = { hotkey: { ignoreDefaultPrevented: true } } as const;
 
-// App layout - requires at least one account
-// Redirect logic is centralized in AuthProvider
 export default function AppLayout({ children }: { children: React.ReactNode }) {
     const { userAccounts, currentAccount, client } = useAuth();
     const shortcuts = useSettingsStore((s) => s.settings.shortcuts);
 
-    // Single check for all required data to prevent flicker
     // AuthProvider handles redirect to /onboarding if no accounts
     const isReady = userAccounts.length > 0 && currentAccount && client;
     if (!isReady) {

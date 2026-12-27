@@ -102,7 +102,6 @@ function RailLink({
 }: {
     href: string;
     label: string;
-    /** Key that opens it after G */
     shortcut?: string;
     active?: boolean;
     children: ReactNode;
@@ -130,7 +129,6 @@ function RailLink({
     );
 }
 
-/** Switches debrid account from any page */
 function AccountMenu() {
     const { userAccounts, currentAccount, switchAccount } = useAuth();
     if (!currentAccount) return null;

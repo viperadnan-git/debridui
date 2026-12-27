@@ -50,10 +50,6 @@ export async function recordSearchPick(input: z.infer<typeof recordSearchPickSch
     }
 }
 
-/**
- * Get the user's search history, newest first.
- * Cached per-request to deduplicate DB queries in RSC render trees.
- */
 export const getSearchHistory = cache(async () => {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session) return [];
@@ -71,7 +67,6 @@ export const getSearchHistory = cache(async () => {
     }
 });
 
-/** Remove a single entry by (provider, providerId). */
 export async function removeFromSearchHistory(input: z.infer<typeof removeSearchPickSchema>) {
     const user = await requireUser();
 
@@ -94,7 +89,6 @@ export async function removeFromSearchHistory(input: z.infer<typeof removeSearch
     }
 }
 
-/** Clear the current user's search history. */
 export async function clearSearchHistory() {
     const user = await requireUser();
 

@@ -27,14 +27,14 @@ export function MediaSection<T extends MediaItem>({
         <MediaRow
             isLoading={isLoading}
             skeleton={
-                <div className="poster-width py-1">
+                <div className="poster-width">
                     <MediaTileSkeleton captionLines={caption ? captionLines : 0} />
                 </div>
             }
             {...row}>
             {items?.map((item) => (
                 <ScrollCarouselItem key={mediaKey(item)}>
-                    <div className="poster-width py-1">
+                    <div className="poster-width">
                         <MediaTile item={item} caption={caption} hideRating={hideRating} />
                     </div>
                 </ScrollCarouselItem>

@@ -6,18 +6,16 @@ import {
     isValid,
     parseISO,
 } from "date-fns";
-import { del } from "idb-keyval";
 import { toast } from "sonner";
 import { ACCOUNT_TYPE_LABELS, CORS_PROXY_URL, EXTENSION_TO_FILE_TYPE, STREAMING_STORAGE_KEY } from "@/lib/constants";
 import type { DebridLinkInfo } from "@/lib/debrid/types";
-import { queryClient } from "@/lib/query-client";
+import { persistOptions, queryClient } from "@/lib/query-client";
 import type { AccountType } from "@/lib/schemas";
 import { FileType } from "@/types";
 
 export const clearAppCache = async () => {
-    // First, so a save still waiting has nothing left to write
     queryClient.clear();
-    await del("DEBRIDUI_CACHE");
+    await persistOptions.persister.removeClient();
     if (typeof window !== "undefined") {
         localStorage.removeItem(STREAMING_STORAGE_KEY);
     }

@@ -9,7 +9,6 @@ interface AuthShellProps {
     children: ReactNode;
 }
 
-/** Centered logo + heading frame shared by the public auth pages. */
 export function AuthShell({ title, description, footer, children }: AuthShellProps) {
     return (
         <div className="bg-background grid grid-rows-[1fr_auto] min-h-svh p-6 md:p-10 pt-[max(env(safe-area-inset-top),1.5rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)]">

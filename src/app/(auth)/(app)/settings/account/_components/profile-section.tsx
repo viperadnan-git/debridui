@@ -11,16 +11,13 @@ import { useToastMutation } from "@/hooks/use-toast-mutation";
 import { authClient } from "@/lib/auth-client";
 import { SettingsSection } from "../../_components/settings-list";
 
-// Schemas
 const profileSchema = z.object({
     name: z.string().min(1, "Name is required"),
     image: z.url("Must be a valid URL").optional().or(z.literal("")),
 });
 
-// Types
 type Session = typeof authClient.$Infer.Session;
 
-// Profile Section
 export function ProfileSection({ session }: { session: Session | null }) {
     const name = session?.user?.name || session?.user?.email || "User";
 

@@ -18,6 +18,8 @@ import {
 } from "@/features/media/hooks/use-playback-history";
 import { mediaQuery, seasonEpisodesQuery, showSeasonsQuery } from "@/features/media/hooks/use-trakt";
 import { isRequestMatch, type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
+import { getRegularSeasons } from "@/features/media/utils/seasons";
+import { useInView } from "@/hooks/use-in-view";
 import type { TvSearchParams } from "@/lib/addons/types";
 import type { PlaybackHistory } from "@/lib/db/schema";
 import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
@@ -29,16 +31,17 @@ function useNextEpisode(
     imdbId: string,
     type: "movie" | "show",
     season: number | null,
-    episode: number | null
+    episode: number | null,
+    enabled: boolean
 ): TvSearchParams | null {
     const { data: seasons } = useQuery({
         ...showSeasonsQuery(imdbId),
-        enabled: type === "show" && !!season && !!episode,
+        enabled: enabled && type === "show" && !!season && !!episode,
     });
 
     if (!seasons || !season || !episode) return null;
 
-    const regularSeasons = seasons.filter((s) => s.number > 0).sort((a, b) => a.number - b.number);
+    const regularSeasons = getRegularSeasons(seasons);
     const current = regularSeasons.find((s) => s.number === season);
     if (!current) return null;
 
@@ -53,14 +56,14 @@ function useNextEpisode(
 }
 
 /** The image is an episode still for series, landscape artwork for films */
-function useEntryDetails({ imdbId, type, season, episode }: PlaybackHistory) {
+function useEntryDetails({ imdbId, type, season, episode }: PlaybackHistory, enabled: boolean) {
     const { data: episodes } = useQuery({
         ...seasonEpisodesQuery(imdbId, season ?? 0),
-        enabled: type === "show" && !!season,
+        enabled: enabled && type === "show" && !!season,
     });
     const { data: movie } = useQuery({
         ...mediaQuery(imdbId, "movie"),
-        enabled: type === "movie",
+        enabled: enabled && type === "movie",
     });
 
     const current = episodes?.find((e) => e.number === episode);
@@ -76,21 +79,20 @@ function useEntryDetails({ imdbId, type, season, episode }: PlaybackHistory) {
 interface ContinueWatchingEntryProps {
     entry: PlaybackHistory;
     play: (request: StreamingRequest) => void;
-    activeRequest: StreamingRequest | null;
     onRemove: (imdbId: string) => void;
 }
 
 const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     entry,
     play,
-    activeRequest,
     onRemove,
 }: ContinueWatchingEntryProps) {
     const tvParams = entry.season && entry.episode ? { season: entry.season, episode: entry.episode } : undefined;
 
-    const { image, episodeTitle, runtime, episodes } = useEntryDetails(entry);
-    const nextEpisode = useNextEpisode(entry.imdbId, entry.type, entry.season, entry.episode);
-    const isLoading = isRequestMatch(activeRequest, { ...entry, tvParams });
+    const { ref, inView } = useInView<HTMLElement>();
+    const { image, episodeTitle, runtime, episodes } = useEntryDetails(entry, inView);
+    const nextEpisode = useNextEpisode(entry.imdbId, entry.type, entry.season, entry.episode, inView);
+    const isLoading = useStreamingStore((s) => isRequestMatch(s.activeRequest, { ...entry, tvParams }));
 
     const playRequest: StreamingRequest = {
         imdbId: entry.imdbId,
@@ -116,7 +118,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     const href = `/${entry.type}s/${entry.imdbId}${tvParams ? `?season=${tvParams.season}#seasons` : ""}`;
 
     return (
-        <article className="w-60 space-y-2 py-1 sm:w-72 lg:w-80">
+        <article ref={ref} className="w-60 space-y-2 sm:w-72 lg:w-80">
             <Button
                 variant="ghost"
                 disabled={isLoading}
@@ -179,7 +181,6 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
 
 export function ContinueWatching() {
     const { data: entries = [], isPending: isHistoryLoading } = usePlaybackHistory();
-    const activeRequest = useStreamingStore((s) => s.activeRequest);
     const play = useStreamingStore((s) => s.play);
     const { mutate: removeEntry } = useRemoveFromPlaybackHistory();
     const { mutate: clearAll } = useClearPlaybackHistory();
@@ -192,7 +193,7 @@ export function ContinueWatching() {
             title="Continue watching"
             isLoading={isHistoryLoading}
             skeleton={
-                <SkeletonTile aspect="aspect-video" className="w-60 py-1 sm:w-72 lg:w-80">
+                <SkeletonTile aspect="aspect-video" className="w-60 sm:w-72 lg:w-80">
                     <div>
                         <SkeletonText className="w-3/5 leading-snug" />
                         <SkeletonText className="w-2/5 text-sm" />
@@ -212,12 +213,7 @@ export function ContinueWatching() {
             }>
             {entries.map((entry) => (
                 <ScrollCarouselItem key={entry.id}>
-                    <ContinueWatchingEntry
-                        entry={entry}
-                        play={play}
-                        activeRequest={activeRequest}
-                        onRemove={handleRemove}
-                    />
+                    <ContinueWatchingEntry entry={entry} play={play} onRemove={handleRemove} />
                 </ScrollCarouselItem>
             ))}
         </MediaRow>

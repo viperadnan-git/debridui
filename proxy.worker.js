@@ -10,17 +10,15 @@ Example:
 https://cdn.corsfix.workers.dev/?url=https://api.example.com/endpoint
 */
 
-// ─── Config ──────────────────────────────────────────────────
 // Supports: "*" (all), "*.domain.com" (wildcard), exact strings
 const ORIGINS = [
     // "*",
     "http://localhost:3000", // Local development
 ];
 
-// ─── Pre-compiled at module load (runs once on cold start) ───
 const ALLOW_ALL = ORIGINS.includes("*");
-const EXACT_ORIGINS = new Set(); // O(1) lookup
-const WILDCARD_REGEXES = []; // Pre-compiled regexes
+const EXACT_ORIGINS = new Set();
+const WILDCARD_REGEXES = [];
 for (const p of ORIGINS) {
     if (p === "*") continue;
     if (p.includes("*")) {
@@ -30,7 +28,6 @@ for (const p of ORIGINS) {
     }
 }
 
-// ─── Inlined helpers (zero allocation where possible) ────────
 function isAllowed(origin) {
     if (ALLOW_ALL) return true;
     if (!origin) return false;
@@ -45,7 +42,7 @@ function resolveOrigin(origin) {
     return ALLOW_ALL ? "*" : origin || "*";
 }
 
-// CORS headers to strip from upstream (static array, allocated once)
+// CORS headers to strip from upstream
 const CORS_STRIP = [
     "access-control-allow-origin",
     "access-control-allow-methods",
@@ -57,7 +54,6 @@ const CORS_STRIP = [
 
 const METHODS = "GET,HEAD,POST,PUT,DELETE,PATCH,OPTIONS";
 
-// ─── Extract ?url= without new URL() ────────────────────────
 function extractTargetUrl(requestUrl) {
     let idx = requestUrl.indexOf("?url=");
     if (idx === -1) idx = requestUrl.indexOf("&url=");
@@ -72,7 +68,6 @@ export default {
     async fetch(request) {
         const method = request.method;
 
-        // ─── Preflight (fastest path) ─────────────────────────
         if (method === "OPTIONS") {
             const origin = request.headers.get("Origin");
             if (!isAllowed(origin)) return new Response(null, { status: 403 });
@@ -88,17 +83,14 @@ export default {
             });
         }
 
-        // ─── URL extraction (no new URL()) ────────────────────
         const targetUrl = extractTargetUrl(request.url);
 
-        // ─── Demo page (cached Response clone) ────────────────
         if (!targetUrl) {
             return new Response(DEMO_HTML, {
                 headers: { "content-type": "text/html;charset=UTF-8", "cache-control": "public, max-age=3600" },
             });
         }
 
-        // ─── Origin check ─────────────────────────────────────
         const origin = request.headers.get("Origin");
         // Browsers leave the origin out on the demo page's own requests
         const isDemo = !origin && request.headers.get("Sec-Fetch-Site") === "same-origin";

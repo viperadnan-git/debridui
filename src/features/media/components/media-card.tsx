@@ -45,10 +45,8 @@ export const MediaCard = memo(function MediaCard({ media, type, hideRating, onCl
                     <ArtPlaceholder text={media.title} />
                 )}
 
-                {/* Hover overlay */}
                 <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300" />
 
-                {/* Content on hover */}
                 <div className="absolute inset-x-0 bottom-0 p-3 translate-y-2 opacity-0 group-hover:translate-y-0 group-focus-visible:translate-y-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-[opacity,translate] duration-300">
                     <h3 className="font-medium text-sm text-white leading-tight line-clamp-2 mb-1.5">{media.title}</h3>
 

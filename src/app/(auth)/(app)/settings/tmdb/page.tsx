@@ -12,7 +12,6 @@ import { SettingsPage, SettingsSection } from "../_components/settings-list";
 
 export default function TmdbPage() {
     const { data: userSettings, isLoadingError, refetch } = useUserSettings();
-    // Undefined until something is typed
     const [draft, setDraft] = useState<string>();
     const { mutate: saveSettings, status } = useSaveUserSettings();
     const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);

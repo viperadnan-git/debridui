@@ -60,11 +60,6 @@ export function getSourceQualityIndex(quality: SourceQuality | undefined): numbe
     return index === -1 ? SOURCE_QUALITIES.length : index;
 }
 
-/**
- * Detect video quality from filename
- * @param stream - The stream to analyze
- * @returns The detected quality or undefined
- */
 export function detectQuality(stream: AddonStream): SourceQuality | undefined {
     for (const field of ["name", "title", "description"]) {
         const value = stream[field as keyof AddonStream] as string | undefined;
@@ -112,29 +107,19 @@ export function isFullDisc(source: SourceText): boolean {
     return DISC_REGEX.test(text) && !NOT_DISC_REGEX.test(text);
 }
 
-/**
- * Detect if a source is cached based on name/description
- * Looks for "Instant", "+" in name, or "✅", "⚡️" in name/description
- */
-
 function detectCached(stream: AddonStream): boolean {
     return CACHED_NAME_REGEX.test(stream.name || "") || CACHED_DESC_REGEX.test(stream.description || "");
 }
 
-/**
- * Extract hash from stream (priority: infoHash > bingeGroup)
- * Note: videoHash is a content identifier, not a torrent hash
- */
+/** `videoHash` is left out: it identifies the content, not the torrent */
 function extractHash(stream: AddonStream): string | undefined {
-    // Priority 1: Direct infoHash field (standard Torrentio format)
     if (stream.infoHash) {
         return stream.infoHash.toLowerCase();
     }
 
-    // Priority 2: bingeGroup (TorBox format: "torbox|HASH" or direct hash)
+    // TorBox sends "torbox|HASH" or the hash alone
     if (stream.behaviorHints?.bingeGroup) {
         const bingeGroup = stream.behaviorHints.bingeGroup.toLowerCase();
-        // Try to extract hash pattern from it
         const hashMatch = bingeGroup.match(HASH_REGEX);
         if (hashMatch) {
             return hashMatch[0];
@@ -167,22 +152,15 @@ export function extractResolution({ name, title, description, behaviorHints }: A
     return undefined;
 }
 
-/**
- * Construct magnet link from hash
- */
 function constructMagnet(hash: string, title: string): string {
     return `magnet:?xt=urn:btih:${hash}&dn=${encodeURIComponent(title)}`;
 }
 
-/**
- * Parse a single addon stream into AddonSource format
- */
 export function parseStream(stream: AddonStream, addonId: string, addonName: string): AddonSource {
     const name = stream.name || "Unknown";
     const title = stream.title || "";
     const description = stream.description || "";
 
-    // Combine title and description
     const combinedDescription = [title, description].filter(Boolean).join("\n");
     const size = extractSize(stream);
     const resolution = extractResolution(stream);
@@ -190,7 +168,6 @@ export function parseStream(stream: AddonStream, addonId: string, addonName: str
     const hash = extractHash(stream);
     const isCached = detectCached(stream);
 
-    // Construct magnet if we have a hash
     const magnet = hash ? constructMagnet(hash, title) : undefined;
 
     return {
@@ -209,17 +186,11 @@ export function parseStream(stream: AddonStream, addonId: string, addonName: str
     };
 }
 
-/**
- * Parse all streams from an addon response
- */
 export function parseStreams(streams: AddonStream[], addonId: string, addonName: string): AddonSource[] {
     // Addons can send empty entries
     return streams.filter(Boolean).map((stream) => parseStream(stream, addonId, addonName));
 }
 
-/**
- * Convert catalog metas to MediaItem format for reuse with MediaSection/MediaCard
- */
 export function catalogMetasToMediaItems(metas: CatalogMeta[]): MediaItem[] {
     const seen = new Set<string>();
     return metas.flatMap((meta) => {

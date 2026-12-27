@@ -7,9 +7,6 @@ import { serverSettingsSchema } from "@/lib/schemas";
 import { requireUser } from "@/lib/session";
 import type { ServerSettings } from "@/types";
 
-/**
- * Get user settings from database, empty when none were saved
- */
 export async function getUserSettings(): Promise<ServerSettings> {
     const user = await requireUser();
 
@@ -18,9 +15,6 @@ export async function getUserSettings(): Promise<ServerSettings> {
     return (row?.settings as ServerSettings) ?? {};
 }
 
-/**
- * Save user settings to database (upsert with JSONB merge)
- */
 export async function saveUserSettings(input: Partial<ServerSettings>) {
     const user = await requireUser();
 

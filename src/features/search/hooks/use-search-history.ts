@@ -9,20 +9,26 @@ import {
 } from "@/features/search/actions/search-history";
 import type { SearchHistory } from "@/lib/db/schema";
 import type { recordSearchPickSchema, removeSearchPickSchema } from "@/lib/schemas";
+import type { ConfirmOptions } from "@/stores/confirm";
 
 const SEARCH_HISTORY_KEY = ["search-history"];
 
-/** Fetch the user's search history (newest first). */
+export const CLEAR_SEARCH_HISTORY: ConfirmOptions = {
+    title: "Clear search history?",
+    description: "This removes all your recent searches. It can’t be undone.",
+    confirmText: "Clear",
+    variant: "destructive",
+};
+
 export function useSearchHistory() {
     return useQuery({
         queryKey: SEARCH_HISTORY_KEY,
         queryFn: () => getSearchHistory(),
-        staleTime: 1000 * 60, // 1 minute
+        staleTime: 1000 * 60,
         refetchOnWindowFocus: true,
     });
 }
 
-/** Record a search pick — fire-and-forget from the click handler. */
 export function useRecordSearchPick() {
     const queryClient = useQueryClient();
 
@@ -34,7 +40,6 @@ export function useRecordSearchPick() {
     });
 }
 
-/** Remove a single entry. */
 export function useRemoveFromSearchHistory() {
     const queryClient = useQueryClient();
 
@@ -65,7 +70,6 @@ export function useRemoveFromSearchHistory() {
     });
 }
 
-/** Clear all search history. */
 export function useClearSearchHistory() {
     const queryClient = useQueryClient();
 

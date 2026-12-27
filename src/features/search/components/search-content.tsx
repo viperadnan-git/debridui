@@ -37,7 +37,6 @@ export function SearchContent({ onClose }: { onClose: () => void }) {
     };
 
     const handleMediaSelect = (result: TraktSearchResult) => {
-        // Fire-and-forget
         const pick = toSearchPick(result);
         if (pick) recordPick(pick);
         open(getTitleHref(result));

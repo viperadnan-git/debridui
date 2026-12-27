@@ -1,4 +1,3 @@
-// TMDB Episode Group Types
 interface TMDBEpisodeGroupNetwork {
     id: number;
     logo_path: string | null;
@@ -56,14 +55,12 @@ export interface TMDBEpisodeGroupDetails {
     type: number;
 }
 
-// Configuration interface
 export interface TMDBClientConfig {
     apiKey: string;
     baseUrl?: string;
     apiVersion?: string;
 }
 
-// Error class
 class TMDBError extends Error {
     constructor(
         message: string,
@@ -86,9 +83,6 @@ export class TMDBClient {
         this.apiVersion = config.apiVersion || "3";
     }
 
-    /**
-     * Create headers for API requests
-     */
     private createHeaders(): HeadersInit {
         return {
             "Content-Type": "application/json",
@@ -96,9 +90,6 @@ export class TMDBClient {
         };
     }
 
-    /**
-     * Make HTTP request to TMDB API
-     */
     private async makeRequest<T>(
         endpoint: string,
         params: Record<string, string | number> = {},
@@ -143,18 +134,12 @@ export class TMDBClient {
         }
     }
 
-    /**
-     * Get all episode groups for a TV series
-     * https://developer.themoviedb.org/reference/tv-series-episode-groups
-     */
+    /** https://developer.themoviedb.org/reference/tv-series-episode-groups */
     public async getTVSeriesEpisodeGroups(seriesId: number): Promise<TMDBEpisodeGroupsResponse> {
         return this.makeRequest<TMDBEpisodeGroupsResponse>(`/tv/${seriesId}/episode_groups`);
     }
 
-    /**
-     * Get episode group details including all episodes organized by group
-     * https://developer.themoviedb.org/reference/tv-episode-group-details
-     */
+    /** https://developer.themoviedb.org/reference/tv-episode-group-details */
     public async getEpisodeGroupDetails(groupId: string): Promise<TMDBEpisodeGroupDetails> {
         return this.makeRequest<TMDBEpisodeGroupDetails>(`/tv/episode_group/${groupId}`);
     }

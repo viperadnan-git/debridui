@@ -121,11 +121,11 @@ export const EXTENSION_TO_FILE_TYPE: Record<string, FileType> = {
     scc: FileType.TEXT,
 };
 
-export const TRASH_SIZE_THRESHOLD = 1024 * 1024; // 1MB in bytes
+export const TRASH_SIZE_THRESHOLD = 1024 * 1024;
 
-export const QUERY_CACHE_STALE_TIME = 1000 * 60 * 60; // 1 hour
-export const QUERY_CACHE_GC_TIME = 1000 * 60 * 60 * 24 * 7; // 7 days
-export const QUERY_CACHE_IDB_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 days
+export const QUERY_CACHE_STALE_TIME = 1000 * 60 * 60;
+export const QUERY_CACHE_GC_TIME = 1000 * 60 * 60 * 24 * 7;
+export const QUERY_CACHE_IDB_MAX_AGE = 1000 * 60 * 60 * 24 * 7;
 
 export const PAGE_SIZE = 50;
 export const ACTIVE_REFETCH_INTERVAL = 3000;
@@ -133,7 +133,6 @@ export const ACTIVE_REFETCH_INTERVAL = 3000;
 export const IDLE_REFETCH_INTERVAL = 30000;
 export const WEB_DOWNLOADS_PAGE_SIZE = 50;
 export const USER_AGENT = "DebridUI";
-// External links
 /** The public site, also for copies hosted elsewhere, so search engines count them as one */
 export const SITE_URL = "https://debridui.viperadnan.com";
 export const REPO_URL = "https://github.com/viperadnan-git/debridui";
@@ -141,7 +140,6 @@ export const DISCORD_URL = process.env.NEXT_PUBLIC_DISCORD_URL;
 // Not `||`: the Docker build fills in a placeholder, so the compiler would drop the default as unreachable
 export const CORS_PROXY_URL = [process.env.NEXT_PUBLIC_CORS_PROXY_URL].find(Boolean) ?? "/api/proxy?url=";
 
-// Storage keys
 export const STREAMING_STORAGE_KEY = "debridui-streaming";
 
 // Auth config - raw values for Docker runtime env injection

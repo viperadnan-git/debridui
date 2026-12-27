@@ -18,6 +18,7 @@ import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
 import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
+import { SERVER_UNREACHABLE } from "@/features/auth/utils/messages";
 import { authClient } from "@/lib/auth-client";
 import { DISABLE_EMAIL_SIGNUP, GOOGLE_CLIENT_ID, REPO_URL } from "@/lib/constants";
 
@@ -34,7 +35,6 @@ export default function SignupForm() {
     const [isRedirecting, setIsRedirecting] = useState(false);
     const { pendingEmail, setPendingEmail, codeJustSent } = usePendingVerification();
 
-    // Runtime comparisons for Docker env injection support
     // Placeholder strings are replaced at container startup, so comparisons must happen here
     const isGoogleOAuthEnabled = !!GOOGLE_CLIENT_ID;
     const isEmailSignupDisabled = DISABLE_EMAIL_SIGNUP === "true";
@@ -67,7 +67,7 @@ export default function SignupForm() {
                 else onSignedUp();
             }
         } catch {
-            toast.error("Couldn’t reach the server. Check your connection and try again.");
+            toast.error(SERVER_UNREACHABLE);
         }
     }
 

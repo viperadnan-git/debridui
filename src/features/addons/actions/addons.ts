@@ -10,9 +10,6 @@ import { addonOrderUpdateSchema, addonSchema } from "@/lib/schemas";
 import { requireUser } from "@/lib/session";
 import type { CreateAddon } from "@/types";
 
-/**
- * Get all user addons from database
- */
 export async function getUserAddons() {
     const user = await requireUser();
 
@@ -21,15 +18,11 @@ export async function getUserAddons() {
     return userAddons;
 }
 
-/**
- * Add a new addon
- */
 export async function addAddon(data: CreateAddon) {
     const user = await requireUser();
 
     const validated = addonSchema.parse(data);
 
-    // Calculate next order atomically
     const [maxOrder] = await db
         .select({ max: sql<number>`COALESCE(MAX(${addons.order}), -1)` })
         .from(addons)
@@ -58,9 +51,6 @@ export async function addAddon(data: CreateAddon) {
     };
 }
 
-/**
- * Remove an addon
- */
 export async function removeAddon(addonId: string) {
     const user = await requireUser();
 
@@ -72,9 +62,6 @@ export async function removeAddon(addonId: string) {
     return { success: true };
 }
 
-/**
- * Toggle addon enabled status
- */
 export async function toggleAddon(addonId: string, enabled: boolean) {
     const user = await requireUser();
 
@@ -90,9 +77,6 @@ export async function toggleAddon(addonId: string, enabled: boolean) {
     return { success: true };
 }
 
-/**
- * Update addon orders (for reordering)
- */
 export async function updateAddonOrders(updates: { id: string; order: number }[]) {
     const user = await requireUser();
 

@@ -442,7 +442,7 @@ export default class RealDebridClient extends BaseClient {
                         .map((p) => p.match(/^\/(.+)\/$/)?.[1] ?? null)
                         .filter((p): p is string => p !== null);
                 },
-                staleTime: 24 * 60 * 60 * 1000, // 24 hours
+                staleTime: 24 * 60 * 60 * 1000,
             });
 
             RealDebridClient.compiledPatterns = patterns

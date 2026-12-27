@@ -166,7 +166,7 @@ const TreeNode = memo(function TreeNode({
         <div
             data-row={depth + 1}
             className={cn(
-                "relative flex h-9 items-center gap-2 rounded-sm md:h-8 transition-colors duration-200 hover:bg-fill has-focus-visible:bg-fill",
+                "relative flex h-9 items-center gap-2 rounded-sm md:h-8.5 transition-colors duration-200 hover:bg-fill has-focus-visible:bg-fill",
                 "text-[13px]/4 mobile-touch:select-none md:text-[15px]/5",
                 hasChildren && "cursor-pointer",
                 isIndeterminate && "mobile-touch:bg-brand/5",
@@ -253,13 +253,16 @@ type TreeRowProps = Omit<TreeNodeProps, keyof FlatNode> & { flatNodes: FlatNode[
 function TreeRow({ index, style, ariaAttributes, flatNodes, ...nodeProps }: RowComponentProps<TreeRowProps>) {
     return (
         // Overlay scrollbars take no space of their own and would cover the buttons; touch devices show none
-        <div style={style} {...ariaAttributes} className="px-1.5 pointer-fine:pr-4.5 md:px-2.5 md:pointer-fine:pr-5.5">
+        <div
+            style={style}
+            {...ariaAttributes}
+            className="px-1.5 pointer-fine:pr-4.5 md:pr-4 md:pl-2.5 md:pointer-fine:pr-5.5">
             <TreeNode {...flatNodes[index]} {...nodeProps} />
         </div>
     );
 }
 
-const VIRTUALIZATION_THRESHOLD = 100; // Use virtualization above this many files
+const VIRTUALIZATION_THRESHOLD = 100;
 
 export function FileTree({ nodes, fileId }: FileTreeProps) {
     const isMobile = useIsMobile();
@@ -281,7 +284,7 @@ export function FileTree({ nodes, fileId }: FileTreeProps) {
 
     if (allFileNodes.length <= VIRTUALIZATION_THRESHOLD) {
         return (
-            <div className="flex flex-col px-1.5 py-1 md:px-2.5">
+            <div className="flex flex-col px-1.5 py-1 md:pr-4 md:pl-2.5">
                 {flatNodes.map((flatNode) => (
                     <TreeNode key={flatNode.path} {...flatNode} {...nodeProps} />
                 ))}
@@ -289,7 +292,7 @@ export function FileTree({ nodes, fileId }: FileTreeProps) {
         );
     }
 
-    const itemSize = isMobile ? 36 : 32; // the row's h-9 md:h-8
+    const itemSize = isMobile ? 36 : 34; // the row's h-9 md:h-8.5
 
     return (
         <div className="py-1">

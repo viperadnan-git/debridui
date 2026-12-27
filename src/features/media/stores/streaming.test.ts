@@ -1,6 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import type { Addon } from "@/lib/addons/types";
+import type { Addon, AddonSource } from "@/lib/addons/types";
 import { queryClient } from "@/lib/query-client";
+import { useSettingsStore } from "@/stores/settings";
 
 // The real modules open the database
 mock.module("@/features/addons/actions/addons", () => ({
@@ -16,6 +17,13 @@ const { manifestQueryOptions, sourcesQueryOptions, USER_ADDONS_KEY } = await imp
 );
 const { useStreamingStore } = await import("./streaming");
 
+const playSource = mock((_source: AddonSource) => {});
+useStreamingStore.setState({ playSource });
+const { settings } = useSettingsStore.getState();
+useSettingsStore.setState({
+    settings: { ...settings, streaming: { ...settings.streaming, autoPlay: true, allowUncached: true } },
+});
+
 const addon = { id: "a", name: "A", url: "https://addon.test", enabled: true, order: 0 } as Addon;
 const HOUR = 60 * 60 * 1000;
 
@@ -28,13 +36,14 @@ const playWithCached = async (age: number) => {
         { updatedAt: Date.now() - age }
     );
     await useStreamingStore.getState().play({ imdbId: "tt1", type: "movie", media: { title: "T", ids: {} } as never });
-    return useStreamingStore.getState().selectedSource?.url;
+    return playSource.mock.lastCall?.[0].url;
 };
 
 const fetchMock = spyOn(globalThis, "fetch");
 afterEach(() => {
     queryClient.clear();
     fetchMock.mockReset();
+    playSource.mockClear();
 });
 
 test("asks again when the sources are old", async () => {

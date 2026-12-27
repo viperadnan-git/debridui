@@ -14,6 +14,7 @@ const BATCH = 20;
 /**
  * Free-scrolling row, edge to edge below `lg`; from `lg` up it bleeds by the parent's `--row-bleed`.
  * The browser does the scrolling, so it stays smooth while the page is busy.
+ * It clips what sticks out, so it keeps 4px above and below for the items' focus rings.
  * Long rows add items as their end comes near.
  * Children must be `ScrollCarouselItem`s.
  */
@@ -44,7 +45,7 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
                 ref={ref}
                 data-arrow-nav
                 onScroll={update}
-                className="flex overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-none"
+                className="flex overflow-x-auto py-1 overflow-y-hidden overscroll-x-contain scrollbar-none"
                 {...props}>
                 {items.slice(0, shown)}
             </section>
@@ -62,7 +63,6 @@ export function ScrollCarousel({ className, children, ...props }: ComponentProps
             <Button
                 variant="secondary"
                 size="icon"
-                // Focus scrolls the row by itself
                 tabIndex={-1}
                 aria-label="Scroll forward"
                 disabled={!canScroll.right}

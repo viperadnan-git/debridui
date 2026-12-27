@@ -22,15 +22,9 @@ export function AddLinksForm() {
     const [linksText, setLinksText] = useState("");
 
     const isBusy = isAdding || isSaving;
-    const linkCount = parseLinks(linksText).length;
+    const links = parseLinks(linksText);
 
     const handleUnlock = async () => {
-        const links = parseLinks(linksText);
-        if (links.length === 0) {
-            toast.error("Please enter at least one valid URL");
-            return;
-        }
-
         try {
             const results = await addDownloads(links);
             const failed = results.filter((r) => !r.success);
@@ -51,11 +45,6 @@ export function AddLinksForm() {
 
     const handleSave = async () => {
         if (!saveLinks) return;
-        const links = parseLinks(linksText);
-        if (links.length === 0) {
-            toast.error("Please enter at least one valid URL");
-            return;
-        }
         try {
             await saveLinks(links);
             toast.success(`Saved ${plural(links.length, "link")}`);
@@ -80,12 +69,12 @@ export function AddLinksForm() {
                 onChange={setLinksText}
                 onPasteClick={handlePaste}
                 onSubmit={handleUnlock}
-                submitLabel={isAdding ? "Unlocking…" : linkCount > 1 ? `Unlock ${linkCount}` : "Unlock"}
-                canSubmit={linkCount > 0}
+                submitLabel={isAdding ? "Unlocking…" : links.length > 1 ? `Unlock ${links.length}` : "Unlock"}
+                canSubmit={links.length > 0}
                 isSubmitting={isAdding}
                 disabled={isBusy}>
                 {saveLinks && (
-                    <InputGroupButton size="sm" onClick={handleSave} disabled={isBusy || linkCount === 0}>
+                    <InputGroupButton size="sm" onClick={handleSave} disabled={isBusy || links.length === 0}>
                         {isSaving ? <Spinner /> : <FloppyDiskIcon />}
                         {isSaving ? "Saving…" : "Save for later"}
                     </InputGroupButton>

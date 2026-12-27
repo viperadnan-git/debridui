@@ -334,14 +334,12 @@ export default class PremiumizeClient extends BaseClient {
             const transfer = transfersResponse.transfers?.find((t) => t.id === torrentId);
 
             if (transfer) {
-                // If transfer has a folder_id, browse that folder
                 if (transfer.folder_id) {
                     const folderResponse = await this.makeRequest<PremiumizeFolderListResponse>(
                         `/folder/list?id=${transfer.folder_id}`
                     );
                     return this.convertItemsToNodes(folderResponse.content || []);
                 }
-                // If transfer has a file_id (single file), get that item
                 if (transfer.file_id) {
                     const itemResponse = await this.makeRequest<PremiumizeItemDetails>(
                         `/item/details?id=${transfer.file_id}`
@@ -356,7 +354,6 @@ export default class PremiumizeClient extends BaseClient {
                         },
                     ];
                 }
-                // Transfer is still in progress, no files available yet
                 return [];
             }
         } catch {
@@ -385,7 +382,6 @@ export default class PremiumizeClient extends BaseClient {
     }
 
     async removeTorrent(torrentId: string): Promise<string> {
-        // Try to delete as transfer first
         try {
             const formData = new URLSearchParams();
             formData.append("id", torrentId);
@@ -400,7 +396,7 @@ export default class PremiumizeClient extends BaseClient {
 
             return "Transfer removed successfully";
         } catch {
-            // If not a transfer, try to delete as item
+            // Not a transfer, so it is an item
             const formData = new URLSearchParams();
             formData.append("id", torrentId);
 
@@ -426,74 +422,39 @@ export default class PremiumizeClient extends BaseClient {
         );
     }
 
-    async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
-        const entries = magnetUris.map(async (magnet): Promise<[string, DebridFileAddStatus]> => {
-            try {
-                const formData = new FormData();
-                formData.append("src", magnet);
+    private async createTransfer(field: "src" | "file", value: string | File): Promise<DebridFileAddStatus> {
+        const formData = new FormData();
+        formData.append(field, value);
 
-                const response = await this.makeRequest<PremiumizeTransferCreateResponse>("/transfer/create", {
-                    method: "POST",
-                    body: formData,
-                });
-
-                return [
-                    magnet,
-                    {
-                        id: response.id,
-                        success: true,
-                        message: response.name ? `Added: ${response.name}` : "Torrent added successfully",
-                        is_cached: response.type === "cached",
-                    },
-                ];
-            } catch (error) {
-                return [
-                    magnet,
-                    {
-                        success: false,
-                        message: error instanceof Error ? error.message : `Failed to add torrent ${magnet}`,
-                        is_cached: false,
-                    },
-                ];
-            }
+        const response = await this.makeRequest<PremiumizeTransferCreateResponse>("/transfer/create", {
+            method: "POST",
+            body: formData,
         });
 
-        return Object.fromEntries(await Promise.all(entries));
+        return {
+            id: response.id,
+            success: true,
+            message: response.name ? `Added: ${response.name}` : "Torrent added successfully",
+            is_cached: response.type === "cached",
+        };
+    }
+
+    async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
+        return this.addEach(
+            magnetUris,
+            (magnet) => magnet,
+            (magnet) => this.createTransfer("src", magnet),
+            "Failed to add torrent"
+        );
     }
 
     async uploadTorrentFiles(files: File[]): Promise<Record<string, DebridFileAddStatus>> {
-        const entries = files.map(async (file): Promise<[string, DebridFileAddStatus]> => {
-            try {
-                const formData = new FormData();
-                formData.append("file", file);
-
-                const response = await this.makeRequest<PremiumizeTransferCreateResponse>("/transfer/create", {
-                    method: "POST",
-                    body: formData,
-                });
-
-                return [
-                    file.name,
-                    {
-                        id: response.id,
-                        success: true,
-                        message: response.name ? `Added: ${response.name}` : "Torrent added successfully",
-                        is_cached: response.type === "cached",
-                    },
-                ];
-            } catch (error) {
-                return [
-                    file.name,
-                    {
-                        success: false,
-                        message: error instanceof Error ? error.message : `Failed to add torrent ${file.name}`,
-                        is_cached: false,
-                    },
-                ];
-            }
-        });
-
-        return Object.fromEntries(await Promise.all(entries));
+        return this.addEach(
+            files,
+            (file) => file.name,
+            (file) => this.createTransfer("file", file),
+            "Failed to add torrent"
+        );
     }
 
     /**

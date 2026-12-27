@@ -15,9 +15,7 @@ import { toast } from "sonner";
 import { useSettingsStore } from "@/stores/settings";
 
 export interface ParsedUserAgent {
-    browser: string;
     os: string;
-    device: string;
     platform: Platform;
     /** e.g. "Chrome on macOS" */
     summary: string;
@@ -45,19 +43,8 @@ const OS_PATTERNS: [RegExp, string, Platform][] = [
     [/Linux/i, "Linux", Platform.LINUX],
 ];
 
-const DEVICE_PATTERNS: [RegExp, string][] = [
-    [/iPad/i, "Tablet"],
-    [/iPhone/i, "Phone"],
-    [/iPod/i, "Phone"],
-    [/Android.*Mobile/i, "Phone"],
-    [/Android/i, "Tablet"],
-    [/Mobile/i, "Phone"],
-];
-
 const UNKNOWN_UA: ParsedUserAgent = {
-    browser: "Unknown",
     os: "Unknown",
-    device: "Desktop",
     platform: Platform.UNKNOWN,
     summary: "Unknown device",
 };
@@ -69,7 +56,6 @@ export const parseUserAgent = (ua: string | null | undefined): ParsedUserAgent =
     const osMatch = OS_PATTERNS.find(([re]) => re.test(ua));
     const os = osMatch?.[1] ?? "Unknown";
     const platform = osMatch?.[2] ?? Platform.UNKNOWN;
-    const device = DEVICE_PATTERNS.find(([re]) => re.test(ua))?.[1] ?? "Desktop";
 
     const summary =
         browser !== "Unknown" && os !== "Unknown"
@@ -80,7 +66,7 @@ export const parseUserAgent = (ua: string | null | undefined): ParsedUserAgent =
                 ? os
                 : "Unknown device";
 
-    return { browser, os, device, platform, summary };
+    return { os, platform, summary };
 };
 
 let cachedPlatform: Platform | null = null;

@@ -13,7 +13,6 @@ interface LinkBoxProps extends Omit<ComponentProps<typeof InputGroupTextarea>, "
     submitLabel: string;
     canSubmit: boolean;
     isSubmitting: boolean;
-    /** More actions, before the submit button */
     children?: ReactNode;
 }
 

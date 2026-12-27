@@ -49,13 +49,13 @@ export interface SearchState {
     hasAnyResults: boolean;
 }
 
+/** Takes the trimmed query of `useSearchQuery` */
 export function useSearchLogic(query: string): SearchState {
     const { client, currentAccount } = useAuthGuaranteed();
-    const trimmedQuery = query.trim();
-    const shouldSearch = trimmedQuery.length >= MIN_QUERY_LENGTH;
+    const shouldSearch = query.length >= MIN_QUERY_LENGTH;
 
     // A pasted media-database URL resolves on its own track, so it never gates the searches below
-    const link = parseMediaLink(trimmedQuery);
+    const link = parseMediaLink(query);
 
     const {
         data: linkMatches,

@@ -27,16 +27,8 @@ const DETAIL_ROUTES: Record<string, string> = {
     discover: "Discover",
 };
 
-// Static route labels
+/** Where the segment itself does not make a good label */
 const ROUTE_LABELS: Record<string, string> = {
-    dashboard: "Dashboard",
-    files: "Files",
-    settings: "Settings",
-    debrid: "Debrid",
-    addons: "Addons",
-    search: "Search",
-    help: "Help",
-    links: "Links",
     tmdb: "TMDB",
     data: "Data & backup",
 };
@@ -70,19 +62,15 @@ function getCrumbs(pathname: string): Crumb[] {
     for (let i = 0; i < segments.length; i++) {
         const segment = segments[i];
 
-        // Skip dashboard in path
         if (segment === "dashboard") continue;
 
-        // For detail pages, skip the slug segment and use singular label
         if (isDetailPage) {
             if (i === 0) {
                 breadcrumbs.push({ label: DETAIL_ROUTES[segment], href: null });
             }
-            // Skip the slug (i === 1)
             continue;
         }
 
-        // Regular segment
         const href = `/${segments.slice(0, i + 1).join("/")}`;
         const label = ROUTE_LABELS[segment] || formatSegment(segment);
         const isLast = i === segments.length - 1;

@@ -40,7 +40,6 @@ export function SkeletonTile({ aspect, className, children }: SkeletonTileProps)
     );
 }
 
-/** The same placeholder `count` times */
 export function SkeletonRepeat({ count, children }: { count: number; children: ReactNode }) {
     // biome-ignore lint/suspicious/noArrayIndexKey: placeholders never move
     return Array.from({ length: count }, (_, i) => <Fragment key={i}>{children}</Fragment>);

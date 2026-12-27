@@ -38,11 +38,6 @@ export function toHistoryMedia(entry: SearchHistory): Media {
     };
 }
 
-/** The route lives here, not in the stored entry, so it can change without a backfill */
-export function getHistoryHref({ metadata, providerId }: SearchHistory) {
-    return `/${metadata.type}s/${metadata.slug ?? metadata.imdbId ?? providerId}`;
-}
-
 function getHistoryPoster({ metadata }: SearchHistory) {
     // Older entries stored an outside placeholder image
     return metadata.posterUrl?.startsWith("https://placehold.co/") ? undefined : metadata.posterUrl;

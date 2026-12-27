@@ -22,7 +22,6 @@ export enum MediaPlayer {
     MX_PLAYER_PRO = "MX Player Pro",
 }
 
-// Account schemas (base → inherited)
 export const accountSchema = z.object({
     type: z.enum(AccountType, { error: "Invalid debrid service" }),
     apiKey: z.string().trim().min(1, "API key is required"),
@@ -42,7 +41,6 @@ export const fullAccountSchema = accountSchema.extend({
     planName: z.string().optional(),
 });
 
-// Addon schemas
 export const addonSchema = z.object({
     name: z.string().trim().min(1, "Addon name is required"),
     url: z.url("Invalid addon URL").trim(),
@@ -56,7 +54,6 @@ export const addonOrderUpdateSchema = z.array(
     })
 );
 
-// Playback history schemas
 const tvParamsSchema = z
     .object({
         season: z.number().int().positive("Season must be positive"),

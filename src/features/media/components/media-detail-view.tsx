@@ -18,7 +18,6 @@ interface MediaDetailViewProps {
     type?: "movie" | "show";
 }
 
-// Shared detail page body for all media routes (/movies, /shows, /title).
 export function MediaDetailView({ id, type }: MediaDetailViewProps) {
     const { media, type: resolvedType, error, refetch } = useTraktMedia({ id, type });
 
@@ -41,8 +40,7 @@ interface MediaDetailsProps {
 }
 
 function MediaDetails({ media, mediaId, type }: MediaDetailsProps) {
-    const traktType = type === "movie" ? "movies" : "shows";
-    const { data: related, isLoading: relatedLoading } = useTraktRelated(mediaId, traktType);
+    const { data: related, isLoading: relatedLoading } = useTraktRelated(mediaId, type);
 
     return (
         <div className="space-y-10 sm:space-y-12">
@@ -56,8 +54,8 @@ function MediaDetails({ media, mediaId, type }: MediaDetailsProps) {
                         <Sources request={{ imdbId: media.ids.imdb, type: "movie", media, runtime: media.runtime }} />
                     </section>
                 )}
-                <MediaVideos mediaId={mediaId} type={traktType} />
-                <PeopleSection mediaId={mediaId} type={traktType} />
+                <MediaVideos mediaId={mediaId} type={type} />
+                <PeopleSection mediaId={mediaId} type={type} />
                 <MediaSection
                     title="More like this"
                     items={related?.map((item) => ({ [type]: item }))}

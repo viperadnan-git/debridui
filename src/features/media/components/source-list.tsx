@@ -122,7 +122,7 @@ export function SourceList({ request, sources, best }: SourceListProps) {
                 </ByAddon>
             )}
             {visible.length < rows.length && (
-                <Button variant="secondary" className="h-11 w-full sm:h-9" onClick={() => setShowsAll(true)}>
+                <Button variant="secondary" className="w-full max-md:h-11" onClick={() => setShowsAll(true)}>
                     Show {rows.length - visible.length} more
                 </Button>
             )}

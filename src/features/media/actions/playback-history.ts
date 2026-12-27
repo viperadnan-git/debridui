@@ -12,22 +12,15 @@ import { getPosterUrl } from "@/lib/media/images";
 import { recordPlaybackSchema, removePlaybackSchema } from "@/lib/schemas";
 import { requireUser } from "@/lib/session";
 
-/**
- * Record a playback in user's history
- * Creates new entry or updates existing one (upsert based on user_id + imdb_id)
- */
 export async function recordPlayback(input: z.infer<typeof recordPlaybackSchema>) {
     const user = await requireUser();
 
-    // Validate input with Zod
     const validated = recordPlaybackSchema.parse(input);
     const { imdbId, type, media, tvParams } = validated;
 
-    // Extract and resolve poster URL from images (handles relative Trakt URLs)
     const posterUrl = getPosterUrl(media.images);
 
     try {
-        // Upsert: insert or update if exists
         await db
             .insert(playbackHistory)
             .values({
@@ -58,10 +51,7 @@ export async function recordPlayback(input: z.infer<typeof recordPlaybackSchema>
     }
 }
 
-/**
- * Get user's playback history, newest first. A database trigger limits how many are kept
- * Cached per-request to deduplicate DB queries in RSC render tree
- */
+/** Newest first. A database trigger limits how many are kept */
 export const getPlaybackHistory = cache(async () => {
     const session = await auth.api.getSession({
         headers: await headers(),
@@ -85,13 +75,9 @@ export const getPlaybackHistory = cache(async () => {
     }
 });
 
-/**
- * Remove a specific entry from playback history
- */
 export async function removeFromPlaybackHistory(input: z.infer<typeof removePlaybackSchema>) {
     const user = await requireUser();
 
-    // Validate input
     const { imdbId } = removePlaybackSchema.parse(input);
 
     try {
@@ -106,9 +92,6 @@ export async function removeFromPlaybackHistory(input: z.infer<typeof removePlay
     }
 }
 
-/**
- * Clear all playback history for current user
- */
 export async function clearPlaybackHistory() {
     const user = await requireUser();
 

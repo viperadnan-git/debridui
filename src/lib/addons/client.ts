@@ -22,12 +22,10 @@ export class AddonClient {
             throw new AddonError("Addon URL is required and cannot be empty");
         }
 
-        // Normalize URL - strip /manifest.json if present
         if (url.endsWith("/manifest.json")) {
             url = url.slice(0, -"/manifest.json".length);
         }
 
-        // Remove trailing slash
         if (url.endsWith("/")) {
             url = url.slice(0, -1);
         }
@@ -35,9 +33,6 @@ export class AddonClient {
         this.baseUrl = url;
     }
 
-    /**
-     * Create headers for API requests
-     */
     private getHeaders(): HeadersInit {
         return {
             accept: "application/json",
@@ -45,9 +40,6 @@ export class AddonClient {
         };
     }
 
-    /**
-     * Make HTTP request with proper error handling
-     */
     private async makeRequest<T>(url: string): Promise<T> {
         try {
             const response = await fetch(url, {
@@ -82,9 +74,6 @@ export class AddonClient {
         }
     }
 
-    /**
-     * Fetch addon manifest
-     */
     async fetchManifest(): Promise<AddonManifest> {
         const url = `${this.baseUrl}/manifest.json`;
         const manifest = await this.makeRequest<AddonManifest>(url);
@@ -96,9 +85,6 @@ export class AddonClient {
         return manifest;
     }
 
-    /**
-     * Fetch catalog content
-     */
     async fetchCatalog(type: string, catalogId: string): Promise<CatalogResponse> {
         const response = await this.makeRequest<CatalogResponse>(`${this.baseUrl}/catalog/${type}/${catalogId}.json`);
 
@@ -109,9 +95,6 @@ export class AddonClient {
         return response;
     }
 
-    /**
-     * Fetch streams for a movie or an episode
-     */
     async fetchStreams(
         imdbId: string,
         mediaType: "movie" | "show",

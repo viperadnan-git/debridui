@@ -11,7 +11,7 @@ import { getYouTubeId } from "@/features/media/utils/youtube";
 import { cn, formatLocalizedDate } from "@/lib/utils";
 import { VideoDialog } from "./video-dialog";
 
-const VIDEO_CARD = "my-1 w-56 flex-col items-stretch gap-2 sm:w-64";
+const VIDEO_CARD = "w-56 flex-col items-stretch gap-2 sm:w-64";
 /** Always three lines tall, so the row keeps its height as titles arrive */
 const VIDEO_CAPTION = "min-h-[3lh] text-sm leading-snug";
 
@@ -21,7 +21,7 @@ const typeRank = (type: string) => {
     return rank < 0 ? TYPE_ORDER.length : rank;
 };
 
-export function MediaVideos({ mediaId, type }: { mediaId: string; type: "movies" | "shows" }) {
+export function MediaVideos({ mediaId, type }: { mediaId: string; type: "movie" | "show" }) {
     const { data, isLoading } = useTraktVideos(mediaId, type);
 
     const videos = (data ?? [])
@@ -37,7 +37,7 @@ export function MediaVideos({ mediaId, type }: { mediaId: string; type: "movies"
     return (
         <section className="space-y-4">
             <SectionDivider label="Trailers & clips" />
-            {/* Takes back the room its cards keep for the focus ring */}
+            {/* Takes back the room it keeps for focus rings */}
             <ScrollCarousel aria-label="Trailers & clips" className="-my-1">
                 {isLoading && (
                     <SkeletonRepeat count={6}>

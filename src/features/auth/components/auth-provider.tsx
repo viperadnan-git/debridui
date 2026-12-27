@@ -35,7 +35,6 @@ export function useAuth() {
     return context;
 }
 
-// Helper hook for components inside private routes
 // Private layout guarantees non-null currentAccount and client
 export function useAuthGuaranteed() {
     const { currentAccount, client, ...rest } = useAuth();
@@ -51,7 +50,6 @@ interface AuthProviderProps {
     children: React.ReactNode;
 }
 
-// `client-swr-dedup` - Single AuthProvider for all authenticated routes
 export function AuthProvider({ children }: AuthProviderProps) {
     const router = useRouter();
     const pathname = usePathname();
@@ -65,7 +63,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
     const { logout, isLoggingOut } = useLogout();
 
-    // `rerender-memo` - Memoize account ID selection (involves array operations)
     const currentAccountId = useMemo(() => {
         if (accountsLength === 0) return null;
 
@@ -100,7 +97,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const hasAccounts = userAccounts.length > 0;
     const needsRouting = hasAccounts === (pathname === "/onboarding");
 
-    // Route between onboarding and the app based on whether the user has accounts.
     useEffect(() => {
         if (!session || accountsNotReady || !needsRouting) return;
         const dest = getCallbackUrl(searchParams) ?? "/dashboard";
@@ -113,13 +109,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
     }, [currentAccountId]);
 
-    // Memoize client instance - only needs account (apiKey + type)
     const client = useMemo(() => {
         if (!currentAccount) return null;
         return getClientInstance({ type: currentAccount.type, apiKey: currentAccount.apiKey });
     }, [currentAccount]);
 
-    // `rerender-defer-reads` - Stable callback for switching accounts
     const switchAccount = useCallback((accountId: string) => {
         localStorage.setItem("selected-account-id", accountId);
         // Node ids are account-scoped
@@ -129,7 +123,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         });
     }, []);
 
-    // `rerender-memo` - Memoize context value to prevent unnecessary rerenders
     const contextValue = useMemo<AuthContextType>(
         () => ({
             session,

@@ -7,14 +7,6 @@ interface ToastMessages<TData> {
     error?: string;
 }
 
-/**
- * Hook for mutations with automatic toast notifications
- *
- * Features:
- * - Optional toast messages (omit for silent operations)
- * - Integrates with custom onSuccess/onError callbacks
- * - All messages are optional for maximum flexibility
- */
 export function useToastMutation<TData = unknown, TVariables = void, TContext = unknown>(
     mutationFn: (variables: TVariables) => Promise<TData>,
     messages?: ToastMessages<TData>,
@@ -26,7 +18,6 @@ export function useToastMutation<TData = unknown, TVariables = void, TContext = 
             try {
                 const result = await mutationFn(variables);
 
-                // Show success toast if message provided
                 const successMsg = messages?.success
                     ? typeof messages.success === "function"
                         ? messages.success(result)
@@ -36,18 +27,15 @@ export function useToastMutation<TData = unknown, TVariables = void, TContext = 
                 if (successMsg) {
                     toast.success(successMsg, { id: toastId });
                 } else if (toastId) {
-                    // Dismiss loading toast if no success message
                     toast.dismiss(toastId);
                 }
 
                 return result;
             } catch (error) {
-                // Show error toast if message provided
                 if (messages?.error) {
                     const errorMsg = error instanceof Error ? error.message : "Unknown error";
                     toast.error(`${messages.error}: ${errorMsg}`, { id: toastId });
                 } else if (toastId) {
-                    // Dismiss loading toast if no error message
                     toast.dismiss(toastId);
                 }
 

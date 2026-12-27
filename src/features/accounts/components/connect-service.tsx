@@ -149,7 +149,6 @@ export function ConnectService({ type, onAdded, onBack }: ConnectServiceProps) {
 }
 
 interface PinApprovalProps {
-    /** The approved key is being checked and saved */
     isSaving: boolean;
     onApprovingChange: (isApproving: boolean) => void;
     onApproved: (apiKey: string) => void;

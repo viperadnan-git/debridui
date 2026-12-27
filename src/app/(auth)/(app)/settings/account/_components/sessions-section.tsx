@@ -4,7 +4,7 @@ import { GlobeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { differenceInDays, format } from "date-fns";
 import Image from "next/image";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/empty-state";
 import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
@@ -20,6 +20,9 @@ import { cn, formatRelativeTime, formatSessionIp } from "@/lib/utils";
 import { SettingsHeading } from "../../_components/settings-list";
 
 const USER_SESSIONS_KEY = ["user-sessions"];
+
+/** Devices shown before "Show all", so the sections below stay in reach */
+const SHOWN = 3;
 
 // Single-colour logos on Iconify, by the system from parseUserAgent
 const OS_LOGOS: Record<string, string> = {
@@ -64,9 +67,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
     );
 }
 
-// Sessions Section
 export function SessionsSection({ currentToken }: { currentToken?: string }) {
     const queryClient = useQueryClient();
+    const [showAll, setShowAll] = useState(false);
 
     const {
         data: sessions = [],
@@ -156,7 +159,7 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                 </SkeletonRepeat>
             )}
             {sessionsError && <EmptyState title="Could not load your devices" description={sessionsError.message} />}
-            {sortedSessions.map((sessionItem) => {
+            {(showAll ? sortedSessions : sortedSessions.slice(0, SHOWN)).map((sessionItem) => {
                 const { os, summary } = parseUserAgent(sessionItem.userAgent);
                 const isCurrent = sessionItem.token === currentToken;
                 const signedIn = new Date(sessionItem.createdAt);
@@ -218,6 +221,16 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
                     </Card>
                 );
             })}
+            {sortedSessions.length > SHOWN && (
+                <Button
+                    variant="secondary"
+                    size="lg"
+                    className="w-full"
+                    aria-expanded={showAll}
+                    onClick={() => setShowAll(!showAll)}>
+                    {showAll ? "Show fewer" : `Show all ${sortedSessions.length}`}
+                </Button>
+            )}
             {sortedSessions.length > 1 && (
                 <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
                     The IP is from when the device signed in. Activity updates about once a week, and each update moves

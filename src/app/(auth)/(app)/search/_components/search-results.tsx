@@ -135,11 +135,11 @@ function AllResults({ query, search, groups, onShowFiles }: AllResultsProps) {
 function PeopleRow({ people }: { people: TraktPersonFull[] }) {
     return (
         <SearchSection title="People">
-            {/* Takes back the room its cards keep for the focus ring */}
+            {/* Takes back the room it keeps for focus rings */}
             <ScrollCarousel aria-label="People" className="-my-1">
                 {people.map((person) => (
                     <ScrollCarouselItem key={person.ids.trakt}>
-                        <div className="w-28 py-1 sm:w-32">
+                        <div className="w-28 sm:w-32">
                             <PersonCard person={person} caption={person.known_for_department} />
                         </div>
                     </ScrollCarouselItem>

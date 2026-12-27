@@ -22,7 +22,7 @@ export function TopTen({ items, ...row }: TopTenProps) {
     return (
         <MediaRow
             skeleton={
-                <div className="space-y-2 py-1">
+                <div className="space-y-2">
                     <div className="flex items-end">
                         <Skeleton className="mr-1 h-20 w-14 sm:h-24 sm:w-18 lg:h-30 lg:w-22" />
                         <Skeleton className={`aspect-2/3 rounded-lg ${POSTER_WIDTH}`} />
@@ -37,7 +37,7 @@ export function TopTen({ items, ...row }: TopTenProps) {
 
                 return (
                     <ScrollCarouselItem key={mediaKey(item)}>
-                        <div className="space-y-2 py-1">
+                        <div className="space-y-2">
                             <div className="flex items-end">
                                 <span
                                     aria-hidden

@@ -34,7 +34,6 @@ export function SortControls() {
 
     return (
         <>
-            {/* Mobile: compact dropdown trigger */}
             <DropdownMenu>
                 <DropdownMenuTrigger
                     render={
@@ -86,7 +85,6 @@ export function SortControls() {
                 </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Desktop: inline Select + direction toggle */}
             <div className="hidden sm:flex items-center gap-2 shrink-0">
                 <Select items={SORT_OPTIONS} value={sortBy} onValueChange={(value) => value && handleSortChange(value)}>
                     <SelectTrigger className="w-[180px]" aria-label="Sort by">

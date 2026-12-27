@@ -16,6 +16,7 @@ import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
 import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
+import { SERVER_UNREACHABLE } from "@/features/auth/utils/messages";
 import { authClient } from "@/lib/auth-client";
 
 const emailSchema = z.object({ email: z.email("Invalid email address") });
@@ -31,8 +32,6 @@ const passwordSchema = z
         message: "Passwords don't match",
         path: ["confirmPassword"],
     });
-
-const SERVER_UNREACHABLE = "Couldn’t reach the server. Check your connection and try again.";
 
 type EmailValues = z.infer<typeof emailSchema>;
 type PasswordValues = z.infer<typeof passwordSchema>;

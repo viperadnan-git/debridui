@@ -7,7 +7,7 @@ export const USER_SETTINGS_KEY = ["user-settings"];
 export const userSettingsQueryOptions = {
     queryKey: USER_SETTINGS_KEY,
     queryFn: () => getUserSettings(),
-    staleTime: 1 * 60 * 60 * 1000, // 1 hour
+    staleTime: 1 * 60 * 60 * 1000,
 };
 
 export function useUserSettings() {

@@ -13,7 +13,6 @@ interface SearchFieldProps {
     isLoading: boolean;
     onClear: () => void;
     className?: string;
-    /** The input */
     children: ReactNode;
 }
 

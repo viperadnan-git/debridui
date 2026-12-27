@@ -15,7 +15,7 @@ test("a title keeps its leading cast and its makers, without their biographies",
         })
     );
 
-    const { cast, crew } = await traktClient.getPeople("title", "movies");
+    const { cast, crew } = await traktClient.getPeople("title", "movie");
     expect(cast).toHaveLength(18);
     expect(cast[0]).toEqual({ characters: ["Bea"], person: kept });
     expect(crew).toEqual({ directing: [{ jobs: ["Director"], person: kept }] });
@@ -23,5 +23,5 @@ test("a title keeps its leading cast and its makers, without their biographies",
 
 test("a title without credits has an empty cast", async () => {
     fetchMock.mockResolvedValueOnce(Response.json({}));
-    expect((await traktClient.getPeople("title", "shows")).cast).toEqual([]);
+    expect((await traktClient.getPeople("title", "show")).cast).toEqual([]);
 });

@@ -190,14 +190,17 @@ export default class DebridLinkClient extends BaseClient {
         };
     }
 
-    async findTorrents(searchQuery: string): Promise<DebridFile[]> {
+    private async listAllTorrents(): Promise<Torrent[]> {
         const all: Torrent[] = [];
         for (let page = 0; ; page++) {
             const { torrents, pagination } = await this.listTorrents(`page=${page}&perPage=${PER_PAGE}`);
             all.push(...torrents);
-            if (!pagination || pagination.next === -1) break;
+            if (!pagination || pagination.next === -1) return all;
         }
+    }
 
+    async findTorrents(searchQuery: string): Promise<DebridFile[]> {
+        const all = await this.listAllTorrents();
         return searchFiles(all.map(DebridLinkClient.mapToDebridFile), searchQuery);
     }
 
@@ -225,64 +228,39 @@ export default class DebridLinkClient extends BaseClient {
     }
 
     async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
-        const results: Record<string, DebridFileAddStatus> = {};
-
-        await Promise.all(
-            magnetUris.map(async (uri) => {
-                try {
-                    const { value } = await this.makeRequest<Torrent>(
-                        "/seedbox/add",
-                        DebridLinkClient.form({ url: uri })
-                    );
-                    results[uri] = {
-                        success: true,
-                        id: value.id,
-                        message: `Successfully added: ${value.name}`,
-                        is_cached: value.downloadPercent === 100,
-                    };
-                } catch (error) {
-                    results[uri] = {
-                        success: false,
-                        message: error instanceof Error ? error.message : "Failed to add",
-                        is_cached: false,
-                    };
-                }
-            })
+        return this.addEach(
+            magnetUris,
+            (uri) => uri,
+            async (uri) => {
+                const { value } = await this.makeRequest<Torrent>("/seedbox/add", DebridLinkClient.form({ url: uri }));
+                return {
+                    success: true,
+                    id: value.id,
+                    message: `Successfully added: ${value.name}`,
+                    is_cached: value.downloadPercent === 100,
+                };
+            },
+            "Failed to add"
         );
-
-        return results;
     }
 
     async uploadTorrentFiles(files: File[]): Promise<Record<string, DebridFileAddStatus>> {
-        const results: Record<string, DebridFileAddStatus> = {};
-
-        await Promise.all(
-            files.map(async (file) => {
+        return this.addEach(
+            files,
+            (file) => file.name,
+            async (file) => {
                 const formData = new FormData();
                 formData.append("file", file);
-
-                try {
-                    const { value } = await this.makeRequest<Torrent>("/seedbox/add", {
-                        method: "POST",
-                        body: formData,
-                    });
-                    results[file.name] = {
-                        success: true,
-                        id: value.id,
-                        message: `Successfully uploaded: ${value.name}`,
-                        is_cached: value.downloadPercent === 100,
-                    };
-                } catch (error) {
-                    results[file.name] = {
-                        success: false,
-                        message: error instanceof Error ? error.message : "Failed to upload",
-                        is_cached: false,
-                    };
-                }
-            })
+                const { value } = await this.makeRequest<Torrent>("/seedbox/add", { method: "POST", body: formData });
+                return {
+                    success: true,
+                    id: value.id,
+                    message: `Successfully uploaded: ${value.name}`,
+                    is_cached: value.downloadPercent === 100,
+                };
+            },
+            "Failed to upload"
         );
-
-        return results;
     }
 
     async removeTorrent(torrentId: string): Promise<string> {
@@ -333,12 +311,9 @@ export default class DebridLinkClient extends BaseClient {
      * answers each hash without starting a download. Accepted hashes are removed again.
      */
     async checkCache(hashes: string[]): Promise<CacheCheckResult[]> {
-        const owned = new Map<string, Torrent>();
-        for (let page = 0; ; page++) {
-            const { torrents, pagination } = await this.listTorrents(`page=${page}&perPage=${PER_PAGE}`);
-            for (const torrent of torrents) owned.set(torrent.hashString?.toLowerCase(), torrent);
-            if (!pagination || pagination.next === -1) break;
-        }
+        const owned = new Map(
+            (await this.listAllTorrents()).map((torrent) => [torrent.hashString?.toLowerCase(), torrent])
+        );
 
         const added: string[] = [];
         const results: CacheCheckResult[] = [];

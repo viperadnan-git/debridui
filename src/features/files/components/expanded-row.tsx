@@ -3,10 +3,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import { isFinished, processFileNodes } from "@/features/files/utils/file";
-import type { DebridFile, DebridNode } from "@/lib/debrid/types";
+import { isFinished, processFileNodes, torrentFilesQuery } from "@/features/files/utils/file";
+import type { DebridFile } from "@/lib/debrid/types";
 import { debridRetry } from "@/lib/query-client";
-import { getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
 import { useSettingsStore } from "@/stores/settings";
 import { FileTree } from "./file-tree";
 
@@ -19,24 +18,20 @@ export function ExpandedRow({ file }: ExpandedRowProps) {
     const hideTrash = useSettingsStore((s) => s.settings.hideTrash);
     const smartOrder = useSettingsStore((s) => s.settings.smartOrder);
 
-    // Use files from DebridFile if available, otherwise fetch them
     const {
         data: fetchedNodes,
         isLoading,
         error,
-    } = useQuery<DebridNode[]>({
-        queryKey: getTorrentFilesCacheKey(currentAccount.id, file.id),
-        queryFn: () => client.getTorrentFiles(file.id),
+    } = useQuery({
+        ...torrentFilesQuery(client, currentAccount.id, file.id),
         retry: debridRetry(),
         enabled: isFinished(file) && !file.files,
     });
 
-    // Use files from DebridFile or fetched nodes
     const nodes = file.files || fetchedNodes;
 
     const processedNodes = nodes ? processFileNodes({ fileNodes: nodes, hideTrash, smartOrder }) : [];
 
-    // Show loading only if we're fetching and don't have files already
     if (isLoading && !file.files) {
         return (
             <div className="flex items-center justify-center py-4 px-3">

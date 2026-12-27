@@ -12,21 +12,15 @@ import { askToConfirm } from "@/stores/confirm";
 
 export const PLAYBACK_HISTORY_KEY = ["playback-history"];
 
-/**
- * Fetch user's playback history
- */
 export function usePlaybackHistory() {
     return useQuery({
         queryKey: PLAYBACK_HISTORY_KEY,
         queryFn: () => getPlaybackHistory(),
-        staleTime: 1000 * 60, // 1 minute
+        staleTime: 1000 * 60,
         refetchOnWindowFocus: true,
     });
 }
 
-/**
- * Remove entry from playback history
- */
 export function useRemoveFromPlaybackHistory() {
     const queryClient = useQueryClient();
 
@@ -37,7 +31,6 @@ export function useRemoveFromPlaybackHistory() {
 
             const previousHistory = queryClient.getQueryData(PLAYBACK_HISTORY_KEY);
 
-            // Optimistically remove
             queryClient.setQueryData(PLAYBACK_HISTORY_KEY, (old: PlaybackHistory[]) => {
                 if (!old) return old;
                 return old.filter((entry) => entry.imdbId !== variables.imdbId);
@@ -57,9 +50,6 @@ export function useRemoveFromPlaybackHistory() {
     });
 }
 
-/**
- * Clear all playback history
- */
 export function useClearPlaybackHistory() {
     const queryClient = useQueryClient();
 
@@ -69,7 +59,6 @@ export function useClearPlaybackHistory() {
             await queryClient.cancelQueries({ queryKey: PLAYBACK_HISTORY_KEY });
             const previousHistory = queryClient.getQueryData(PLAYBACK_HISTORY_KEY);
 
-            // Optimistically clear
             queryClient.setQueryData(PLAYBACK_HISTORY_KEY, []);
 
             return { previousHistory };

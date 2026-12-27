@@ -1,6 +1,5 @@
 import type { AccountType } from "@/lib/schemas";
 
-// Base type for common properties
 type BaseDebridNode = {
     name: string;
     children: DebridNode[];
@@ -20,7 +19,6 @@ export type DebridFolderNode = BaseDebridNode & {
     type: "folder";
 };
 
-// Discriminated union for type safety
 export type DebridNode = DebridFileNode | DebridFolderNode;
 
 export type DebridFile = {
@@ -130,7 +128,6 @@ export class DebridRateLimitError extends DebridError {
     }
 }
 
-// Web download types (unified across clients)
 export type WebDownload = {
     id: string;
     name: string;

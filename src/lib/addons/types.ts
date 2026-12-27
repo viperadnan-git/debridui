@@ -1,5 +1,3 @@
-// Stremio Addon Types
-
 export enum Resolution {
     UHD_4K = "2160p",
     QHD_1440P = "1440p",
@@ -65,7 +63,6 @@ export interface CatalogResponse {
     metas: CatalogMeta[];
 }
 
-// Capability detection helpers
 function hasResource(manifest: AddonManifest, name: string): boolean {
     return manifest.resources.some((r) => (typeof r === "string" ? r : r.name) === name);
 }
@@ -117,7 +114,7 @@ export interface AddonSource {
 }
 
 export interface Addon {
-    id: string; // UUID from database
+    id: string;
     name: string;
     url: string;
     enabled: boolean;

@@ -1,7 +1,5 @@
 import type { MediaImages } from "@/lib/trakt";
 
-// -- CDN proxy via wsrv.nl --
-
 const CDN_BASE = "https://wsrv.nl/";
 
 interface CdnOptions {
@@ -26,8 +24,6 @@ export function cdnUrl(url: string, options?: CdnOptions): string {
     params.set("maxage", options?.maxage ?? "7d");
     return `${CDN_BASE}?${params}`;
 }
-
-// -- Image URL resolvers --
 
 // Handles both relative paths (Trakt/fanart.tv) and full URLs (Stremio addons)
 export function resolveImageUrl(url: string): string {

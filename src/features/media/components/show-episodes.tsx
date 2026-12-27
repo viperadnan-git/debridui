@@ -18,7 +18,7 @@ import { useTMDBEpisodeGroupDetails, useTMDBSeriesEpisodeGroups } from "@/featur
 import { seasonEpisodesQuery, useTraktSeasonEpisodes, useTraktShowSeasons } from "@/features/media/hooks/use-trakt";
 import { pickSeason } from "@/features/media/utils/seasons";
 import type { TMDBEpisodeGroupEpisode } from "@/lib/tmdb";
-import type { TraktEpisode, TraktImages, TraktMedia, TraktSeason } from "@/lib/trakt";
+import type { TraktEpisode, TraktMedia, TraktSeason } from "@/lib/trakt";
 import { formatYear } from "@/lib/utils";
 import { EpisodeCard, EpisodeSkeleton } from "./episode-card";
 import { PillPicker, PillPickerSkeleton } from "./pill-picker";
@@ -101,10 +101,7 @@ function tmdbEpisodeToTrakt(episode: TMDBEpisodeGroupEpisode, seasonOrder: numbe
         number: index + 1,
         title: episode.name,
         ids: { trakt: 0, slug: "", tmdb: episode.id },
-        // Only screenshot is used by EpisodeCard
-        images: episode.still_path
-            ? ({ screenshot: [`image.tmdb.org/t/p/w500${episode.still_path}`] } as TraktImages)
-            : undefined,
+        images: episode.still_path ? { screenshot: [`image.tmdb.org/t/p/w500${episode.still_path}`] } : undefined,
         overview: episode.overview,
         first_aired: episode.air_date,
         runtime: episode.runtime || undefined,
@@ -144,7 +141,7 @@ function EpisodesSection({
                     icon={<WarningCircleIcon />}
                     title="Could not load the episodes"
                     description="Trakt did not answer. Try again in a moment.">
-                    <Button variant="outline" className="h-11 sm:h-9" onClick={() => refetch()}>
+                    <Button variant="outline" className="max-md:h-11" onClick={() => refetch()}>
                         Try again
                     </Button>
                 </EmptyState>
@@ -219,7 +216,6 @@ function GroupEpisodes({ groupId, media }: { groupId: string; media?: TraktMedia
     // Filter out "specials" group (order 0)
     const groups = useMemo(() => groupDetails?.groups.filter((g) => g.order !== 0), [groupDetails]);
 
-    // Pre-map TMDB episodes to TraktEpisode format for the selected group
     const episodes = useMemo(() => {
         const group = groups?.[part];
         return group?.episodes.map((ep, i) => tmdbEpisodeToTrakt(ep, group.order, i));
@@ -236,7 +232,7 @@ function GroupEpisodes({ groupId, media }: { groupId: string; media?: TraktMedia
                     description="It comes from TMDB. Check your TMDB key in Settings, or use the default order.">
                     <Button
                         variant="outline"
-                        className="h-11 sm:h-9"
+                        className="max-md:h-11"
                         onClick={() => setParams({ group: null, part: null })}>
                         Use default order
                     </Button>

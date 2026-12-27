@@ -11,9 +11,7 @@ interface WatchButtonProps {
 
 export function WatchButton({ request, children }: WatchButtonProps) {
     const play = useStreamingStore((s) => s.play);
-    const activeRequest = useStreamingStore((s) => s.activeRequest);
-
-    const isLoading = isRequestMatch(activeRequest, request);
+    const isLoading = useStreamingStore((s) => isRequestMatch(s.activeRequest, request));
 
     const handleClick = (e: React.MouseEvent) => {
         e.preventDefault();

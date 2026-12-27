@@ -30,7 +30,6 @@ function AddonCatalogRow({ catalog }: { catalog: AddonCatalogDef }) {
     );
 }
 
-/** Every catalog, in the order of the addons and of each addon's own list */
 export function AddonCatalogs() {
     const { catalogs, isLoading } = useAddonCatalogDefs();
 

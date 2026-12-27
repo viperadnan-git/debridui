@@ -6,7 +6,6 @@ export * from "./auth-schema";
 
 import { user } from "./auth-schema";
 
-// User accounts table - stores debrid service accounts
 export const userAccounts = pgTable(
     "user_accounts",
     {
@@ -25,7 +24,6 @@ export const userAccounts = pgTable(
     ]
 );
 
-// Addons table - stores user addon configurations
 export const addons = pgTable(
     "addons",
     {
@@ -41,7 +39,6 @@ export const addons = pgTable(
     (table) => [index("addons_userId_idx").on(table.userId)]
 );
 
-// User settings table - stores user preferences
 export const userSettings = pgTable("user_settings", {
     userId: uuid("user_id")
         .primaryKey()
@@ -58,7 +55,6 @@ export const playbackHistory = pgTable(
             .notNull()
             .references(() => user.id, { onDelete: "cascade" }),
 
-        // Media identification
         imdbId: text("imdb_id").notNull(),
         type: text("type", { enum: ["movie", "show"] }).notNull(),
 
@@ -75,11 +71,9 @@ export const playbackHistory = pgTable(
         updatedAt: timestamp("updated_at").notNull().defaultNow(),
     },
     (table) => [
-        // Fast user lookups sorted by most recent
         index("playback_history_user_updated_idx").on(table.userId, table.updatedAt.desc()),
         // Enforce one entry per user+imdb (shows update same entry when playing new episodes)
         uniqueIndex("playback_history_user_imdb_idx").on(table.userId, table.imdbId),
-        // Lookup by IMDb for updates
         index("playback_history_imdb_idx").on(table.imdbId),
     ]
 );
@@ -94,7 +88,6 @@ export type TraktSearchMetadata = {
     year?: number;
     rating?: number;
     posterUrl?: string;
-    /** Short description / overview of the picked item. */
     subtitle?: string;
 };
 
@@ -114,23 +107,18 @@ export const searchHistory = pgTable(
         provider: text("provider").notNull(), // "trakt" | future: "file" | "source" | "query"
         providerId: text("provider_id").notNull(), // stringified id within provider
 
-        // Generic display field shared by every provider
         title: text("title").notNull(),
 
-        // Provider-specific structured data (discriminated by metadata.kind)
         metadata: jsonb("metadata").$type<SearchHistoryMetadata>().notNull(),
 
         updatedAt: timestamp("updated_at").notNull().defaultNow(),
     },
     (table) => [
-        // Fast user lookups sorted by most recent
         index("search_history_user_updated_idx").on(table.userId, table.updatedAt.desc()),
-        // Upsert key — same item picked twice updates the existing row
         uniqueIndex("search_history_user_provider_id_idx").on(table.userId, table.provider, table.providerId),
     ]
 );
 
-// Relations
 export const userRelations = relations(user, ({ many, one }) => ({
     userAccounts: many(userAccounts),
     addons: many(addons),
@@ -174,7 +162,6 @@ export const searchHistoryRelations = relations(searchHistory, ({ one }) => ({
     }),
 }));
 
-// Type exports for TypeScript
 export type UserAccount = typeof userAccounts.$inferSelect;
 export type NewUserAccount = typeof userAccounts.$inferInsert;
 export type Addon = typeof addons.$inferSelect;

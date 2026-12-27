@@ -38,7 +38,7 @@ export function BoxOffice() {
                 isLoading={!data && !error}
                 error={error}
                 skeleton={
-                    <div className="w-60 py-1 sm:w-72 lg:w-80">
+                    <div className="w-60 sm:w-72 lg:w-80">
                         <div className={TICKET}>
                             <Skeleton className="aspect-video rounded-none" />
                             <div className={cn(STUB, "bg-card")}>
@@ -54,7 +54,7 @@ export function BoxOffice() {
                     const image = thumb ? resolveImageUrl(thumb) : getBackdropUrl(movie.images);
 
                     return (
-                        <ScrollCarouselItem key={mediaKey({ movie })} className="py-1">
+                        <ScrollCarouselItem key={mediaKey({ movie })}>
                             <Link
                                 href={getTitleHref({ movie })}
                                 className="group block w-60 rounded-xl transition-transform outline-none focus-ring active:scale-[0.97] sm:w-72 lg:w-80">

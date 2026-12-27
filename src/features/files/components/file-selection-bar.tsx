@@ -5,9 +5,8 @@ import { SelectionBar } from "@/components/selection-bar";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useFileLinkActions, useFileMutationActions } from "@/features/files/hooks/use-file-actions";
 import { type FileSelection, useSelectionStore } from "@/features/files/stores/selection";
-import { collectFileNodes, isFinished, processFileNodes } from "@/features/files/utils/file";
+import { collectFileNodes, isFinished, processFileNodes, torrentFilesQuery } from "@/features/files/utils/file";
 import type { DebridFile } from "@/lib/debrid/types";
-import { getTorrentFilesCacheKey } from "@/lib/utils/cache-keys";
 import { useSettingsStore } from "@/stores/settings";
 
 interface FileSelectionBarProps {
@@ -32,8 +31,7 @@ export function FileSelectionBar({ files, isAllSelected, onToggleAll }: FileSele
     // Never asks the service: items are counted once known, and loaded when an action needs them
     const loadedNodes = useQueries({
         queries: linkTargets.map(([file]) => ({
-            queryKey: getTorrentFilesCacheKey(currentAccount.id, file.id),
-            queryFn: () => client.getTorrentFiles(file.id),
+            ...torrentFilesQuery(client, currentAccount.id, file.id),
             enabled: false,
         })),
     });

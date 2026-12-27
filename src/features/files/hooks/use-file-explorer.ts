@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { parseAsString, useQueryState } from "nuqs";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useFileSort } from "@/features/files/hooks/use-file-sort";
@@ -28,8 +28,7 @@ function useTorrentList(query: string) {
         staleTime: IDLE_REFETCH_INTERVAL,
         retry: debridRetry(),
         // Keeps the number of pages while the next one loads; its rows are not shown
-        placeholderData: (previous, previousQuery) =>
-            previousQuery?.queryKey[0] === currentAccount.id ? previous : undefined,
+        placeholderData: keepPreviousData,
         refetchInterval: ({ state }) =>
             state.data?.files.some(({ status }) => !SETTLED.has(status))
                 ? ACTIVE_REFETCH_INTERVAL
