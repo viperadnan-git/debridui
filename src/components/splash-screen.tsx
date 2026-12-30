@@ -2,6 +2,7 @@
 export function SplashScreen() {
     return (
         <div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-background">
+            <title>DebridUI</title>
             <span className="sr-only">Loading</span>
             {/* Neutral colors and a delay, so a quick refresh never flashes the logo */}
             <div className="relative flex size-36 animate-in items-center justify-center delay-300 duration-200 ease-out fill-mode-backwards fade-in-0 zoom-in-95">

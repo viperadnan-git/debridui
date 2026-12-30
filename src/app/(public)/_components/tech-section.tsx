@@ -97,7 +97,7 @@ export function TechSection() {
                 </h2>
                 <p className="mt-5 text-muted-foreground md:text-lg">No credit card, no tracking, no compromises.</p>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
-                    <Link href="/dashboard" className={cn(buttonVariants({ size: "xl" }), "max-sm:w-full")}>
+                    <Link href="/login" className={cn(buttonVariants({ size: "xl" }), "max-sm:w-full")}>
                         Open App
                     </Link>
                     <Link

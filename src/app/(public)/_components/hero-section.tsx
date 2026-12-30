@@ -30,17 +30,22 @@ export function HeroSection() {
                             <div key={row.join()} className={cn("flex w-max", styles.row)}>
                                 {WALL_COPIES.flatMap((copy) =>
                                     row.map((picture) => (
-                                        <img
-                                            key={`${copy}-${picture}`}
-                                            src={`https://res.cloudinary.com/viperadnan/image/upload/debridui-${picture}.webp`}
-                                            alt=""
-                                            width={800}
-                                            height={500}
-                                            decoding="async"
-                                            // The rows clear of the text hold the largest pictures people see first
-                                            fetchPriority={rowIndex === 1 || rowIndex === 2 ? "high" : "auto"}
-                                            className="mr-3 h-[max(9rem,17vw)] w-auto rounded-xl border border-hairline md:mr-5 md:rounded-2xl"
-                                        />
+                                        <picture key={`${copy}-${picture}`} className="contents">
+                                            <source
+                                                media="(width < 48rem)"
+                                                srcSet={`https://res.cloudinary.com/viperadnan/image/upload/w_480/debridui-${picture}.webp`}
+                                            />
+                                            <img
+                                                src={`https://res.cloudinary.com/viperadnan/image/upload/debridui-${picture}.webp`}
+                                                alt=""
+                                                width={800}
+                                                height={500}
+                                                decoding="async"
+                                                // The rows clear of the text hold the largest pictures people see first
+                                                fetchPriority={rowIndex === 1 || rowIndex === 2 ? "high" : "auto"}
+                                                className="mr-3 h-[max(9rem,17vw)] w-auto rounded-xl border border-hairline md:mr-5 md:rounded-2xl"
+                                            />
+                                        </picture>
                                     ))
                                 )}
                             </div>
@@ -84,7 +89,7 @@ export function HeroSection() {
                         any player, with Stremio addons.
                     </p>
                     <div className="mt-7 flex gap-3">
-                        <Link href="/dashboard" className={cn(buttonVariants({ size: "xl" }), "max-sm:flex-1")}>
+                        <Link href="/login" className={cn(buttonVariants({ size: "xl" }), "max-sm:flex-1")}>
                             Get Started
                         </Link>
                         <Link

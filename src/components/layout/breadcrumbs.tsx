@@ -46,6 +46,11 @@ const ITEMS_TO_DISPLAY = 3;
 
 type Crumb = { label: string; href: string | null };
 
+// Detail pages: /movies/[slug] (len 2), /discover/addon/[slug] (len 3)
+const isDetailPath = (segments: string[]) =>
+    (segments.length === 2 && segments[0] in DETAIL_ROUTES) ||
+    (segments[0] === "discover" && segments[1] === "addon" && segments.length === 3);
+
 function getCrumbs(pathname: string): Crumb[] {
     const segments = pathname.split("/").filter(Boolean);
 
@@ -55,10 +60,7 @@ function getCrumbs(pathname: string): Crumb[] {
 
     const breadcrumbs: Crumb[] = [{ label: "Home", href: "/dashboard" }];
 
-    // Detail pages: /movies/[slug] (len 2), /discover/addon/[slug] (len 3)
-    const isDetailPage =
-        (segments.length === 2 && segments[0] in DETAIL_ROUTES) ||
-        (segments[0] === "discover" && segments[1] === "addon" && segments.length === 3);
+    const isDetailPage = isDetailPath(segments);
 
     for (let i = 0; i < segments.length; i++) {
         const segment = segments[i];
@@ -92,6 +94,8 @@ export function Breadcrumbs() {
 
     return (
         <Breadcrumb className="min-w-0">
+            {/* Detail pages set their own, with the name */}
+            {!isDetailPath(pathname.split("/").filter(Boolean)) && <title>{`${items.at(-1)?.label} | DebridUI`}</title>}
             <BreadcrumbList className="flex-nowrap">
                 <BreadcrumbItem>
                     {items.length === 1 ? (

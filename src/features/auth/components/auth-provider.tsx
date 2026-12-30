@@ -138,17 +138,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
     if (sessionError) {
         return (
-            <ErrorScreen
-                tone="failed"
-                title="Couldn’t check your sign-in"
-                description="DebridUI didn’t get an answer from its server. Check your connection, then reload the page."
-                error={sessionError}
-                actions={
-                    <Button size="lg" onClick={() => window.location.reload()}>
-                        Reload page
-                    </Button>
-                }
-            />
+            <>
+                <title>DebridUI</title>
+                <ErrorScreen
+                    tone="failed"
+                    title="Couldn’t check your sign-in"
+                    description="DebridUI didn’t get an answer from its server. Check your connection, then reload the page."
+                    error={sessionError}
+                    actions={
+                        <Button size="lg" onClick={() => window.location.reload()}>
+                            Reload page
+                        </Button>
+                    }
+                />
+            </>
         );
     }
 

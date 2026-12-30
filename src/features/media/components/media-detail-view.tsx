@@ -21,15 +21,20 @@ interface MediaDetailViewProps {
 export function MediaDetailView({ id, type }: MediaDetailViewProps) {
     const { media, type: resolvedType, error, refetch } = useTraktMedia({ id, type });
 
-    if (error && !media) return <LoadError subject="title" error={error} onRetry={refetch} />;
-
-    // Type still resolving (external-id lookup): no layout to anchor yet.
-    if (!resolvedType) return <MediaHeaderSkeleton />;
-
     return (
-        <Suspense fallback={<MediaHeaderSkeleton type={resolvedType} />}>
-            <MediaDetails media={media} mediaId={id} type={resolvedType} />
-        </Suspense>
+        <>
+            <title>{`${media?.title ?? (resolvedType === "show" ? "TV Show" : "Movie")} | DebridUI`}</title>
+            {error && !media ? (
+                <LoadError subject="title" error={error} onRetry={refetch} />
+            ) : resolvedType ? (
+                <Suspense fallback={<MediaHeaderSkeleton type={resolvedType} />}>
+                    <MediaDetails media={media} mediaId={id} type={resolvedType} />
+                </Suspense>
+            ) : (
+                // Type still resolving (external-id lookup): no layout to anchor yet.
+                <MediaHeaderSkeleton />
+            )}
+        </>
     );
 }
 

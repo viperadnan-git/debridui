@@ -25,6 +25,7 @@ function TraktListPage({ list }: { list: TraktListId }) {
 
     return (
         <div className="space-y-4 pb-16 md:space-y-6 lg:px-6">
+            <title>{`${title} | DebridUI`}</title>
             <PageHeader title={title} />
             {(data || !isError) && <MediaGrid items={data} caption={caption} hideRating={!!caption} />}
             {isError ? (

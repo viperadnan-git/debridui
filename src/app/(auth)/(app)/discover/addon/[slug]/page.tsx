@@ -43,6 +43,7 @@ export default function DiscoverAddonPage() {
 
     return (
         <div className="space-y-4 pb-16 md:space-y-6 lg:px-6">
+            <title>{`${catalogDef?.name ?? "Discover"} | DebridUI`}</title>
             <PageHeader
                 title={isLoading ? <Skeleton className="h-10 w-48" /> : (catalogDef?.name ?? id)}
                 info={catalogDef && `${type === "movie" ? "Films" : "Series"} from the ${catalogDef.addonName} addon.`}

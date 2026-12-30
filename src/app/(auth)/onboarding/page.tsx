@@ -19,6 +19,7 @@ export default function OnboardingPage() {
         <div
             {...dropzone.getRootProps()}
             className="flex min-h-svh flex-col bg-background px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-[max(env(safe-area-inset-bottom),1.5rem)] md:px-8">
+            <title>Connect your debrid | DebridUI</title>
             <input {...dropzone.getInputProps()} />
 
             <header className="flex h-11 items-center justify-between">

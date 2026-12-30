@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
 import { auth, isEmailEnabled } from "@/lib/auth";
 import ForgotPasswordForm from "./_components/forgot-password-form";
 
@@ -16,9 +15,5 @@ export default async function ForgotPasswordPage() {
     const session = await auth.api.getSession({ headers: await headers() });
     if (session) redirect("/dashboard");
 
-    return (
-        <Suspense fallback={null}>
-            <ForgotPasswordForm />
-        </Suspense>
-    );
+    return <ForgotPasswordForm />;
 }

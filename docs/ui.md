@@ -68,6 +68,7 @@ Every colour, line and fill comes from a token, never a hex value. Palette colou
 
 - The sidebar and the tab bar take their size from `--spacing-sidebar` and `--spacing-tabbar`. Whatever makes room for them uses those tokens, never a copy of the number.
 - One `h1` per page, with no subtitle. `PageHeader` puts what the page is for behind its `info` button; anything needed to use the page goes on the page.
+- Every signed-in screen has one `<title>`. `Breadcrumbs` sets it from the address; pages for one title, person or list render their own with its name. Do not export `metadata.title` there, as the browser keeps the first of two.
 - The app layout sets page padding and the phone back button; pages must not add their own.
 - Content starts 16px from the edge on phones, except Files and Links, which use 12px to leave names more room. From `lg`, artwork pages add `px-6`; settings pages all share one width, set in their layout.
 - A layout never hides its `children`. If phones and wider screens show different things at a route, its `page.tsx` chooses. Next.js scrolls to the page after navigation, and does nothing when the page is hidden.
