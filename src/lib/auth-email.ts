@@ -1,6 +1,5 @@
 // Email-safe markup: tables + inline styles; <style> only enhances clients that keep it (dark mode, mobile)
 const sans = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif";
-const mono = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace";
 
 export const EMAIL_OTP_EXPIRY_MINUTES = Number(process.env.EMAIL_OTP_EXPIRY_MINUTES) || 15;
 
@@ -22,7 +21,7 @@ const OTP_COPY = {
 };
 
 const link = (href: string, label: string) =>
-    `<a href="${href}" class="soft" style="color:#6F6F6F;text-decoration:underline;">${label}</a>`;
+    `<a href="${href}" class="soft" style="color:#666666;text-decoration:underline;">${label}</a>`;
 
 interface Layout {
     appURL: string;
@@ -48,10 +47,10 @@ function layout({ appURL, subject, preheader, heading, intro, feature, note, why
 <title>${subject}</title>
 <style>
 @media (prefers-color-scheme: dark) {
-  .bg { background: #161616 !important; }
-  .ink { color: #EDEDED !important; }
-  .soft { color: #A0A0A0 !important; }
-  .rule { border-color: #3E3E3E !important; }
+  .bg { background: #000000 !important; }
+  .ink { color: #FAFAFA !important; }
+  .soft { color: #A1A1A1 !important; }
+  .rule { border-color: #1F1F1F !important; }
 }
 @media (max-width: 520px) {
   .pad { padding: 32px 20px !important; }
@@ -59,22 +58,22 @@ function layout({ appURL, subject, preheader, heading, intro, feature, note, why
 }
 </style>
 </head>
-<body class="bg" style="margin:0;padding:0;background:#FCFCFC;">
+<body class="bg" style="margin:0;padding:0;background:#FFFFFF;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${preheader}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#FCFCFC;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="bg" style="background:#FFFFFF;">
 <tr><td align="center" class="pad" style="padding:48px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;font-family:${sans};">
   <tr><td style="padding-bottom:40px;">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td valign="middle"><img src="${new URL("/icon-96.png", appURL)}" width="32" height="32" alt="" style="display:block;border:0;"></td>
-      <td valign="middle" class="ink" style="padding-left:10px;font-size:16px;font-weight:700;color:#171717;">DebridUI</td>
+      <td valign="middle"><img src="${new URL("/icon-96.png", appURL)}" width="32" height="32" alt="" style="display:block;border:0;border-radius:8px;"></td>
+      <td valign="middle" class="ink" style="padding-left:10px;font-size:16px;font-weight:700;color:#0A0A0A;">DebridUI</td>
     </tr></table>
   </td></tr>
-  <tr><td class="ink" style="font-size:24px;line-height:32px;font-weight:700;color:#171717;">${heading}</td></tr>
-  <tr><td class="soft" style="padding:8px 0 28px;font-size:15px;line-height:24px;color:#6F6F6F;">${intro}</td></tr>
-  <tr><td style="background:#FDCE45;">${feature}</td></tr>
-  <tr><td class="soft" style="padding:14px 0 40px;font-size:14px;line-height:22px;color:#6F6F6F;">${note}</td></tr>
-  <tr><td class="rule soft" style="border-top:1px solid #DEDEDE;padding-top:20px;font-size:12px;line-height:18px;color:#6F6F6F;">
+  <tr><td class="ink" style="font-size:28px;line-height:36px;font-weight:700;color:#0A0A0A;">${heading}</td></tr>
+  <tr><td class="soft" style="padding:8px 0 28px;font-size:15px;line-height:24px;color:#666666;">${intro}</td></tr>
+  <tr><td style="background:#FDCE45;border-radius:24px;">${feature}</td></tr>
+  <tr><td class="soft" style="padding:14px 0 40px;font-size:14px;line-height:22px;color:#666666;">${note}</td></tr>
+  <tr><td class="rule soft" style="border-top:1px solid #E5E5E5;padding-top:20px;font-size:12px;line-height:18px;color:#666666;">
     You received this because ${why(link(appURL, new URL(appURL).host))}
   </td></tr>
 </table>
@@ -97,7 +96,7 @@ export function otpEmail(otp: string, appURL: string, kind: keyof typeof OTP_COP
         preheader: `Your ${name} expires in ${EMAIL_OTP_EXPIRY_MINUTES} minutes.`,
         heading,
         intro: `Enter this code in DebridUI to ${action}.`,
-        feature: `<div class="code" style="padding:24px 28px;font-family:${mono};font-size:40px;line-height:48px;font-weight:700;letter-spacing:12px;color:#171717;">${otp}</div>`,
+        feature: `<div class="code" style="padding:24px 28px;font-variant-numeric:tabular-nums;font-size:40px;line-height:48px;font-weight:700;letter-spacing:12px;color:#0A0A0A;">${otp}</div>`,
         note,
         why: whyText,
     });
@@ -125,7 +124,7 @@ export function existingAccountEmail(appURL: string) {
         preheader: "Log in to your existing account instead.",
         heading: "You already have an account",
         intro,
-        feature: `<a href="${loginURL}" style="display:block;padding:24px 28px;font-size:16px;line-height:24px;font-weight:700;color:#171717;text-decoration:none;">Log in to DebridUI</a>`,
+        feature: `<a href="${loginURL}" style="display:block;padding:24px 28px;font-size:16px;line-height:24px;font-weight:700;color:#0A0A0A;text-decoration:none;">Log in to DebridUI</a>`,
         note: `Forgot your password? ${link(resetURL, "Reset it")}. If you usually sign in with Google, use that instead.`,
         why,
     });

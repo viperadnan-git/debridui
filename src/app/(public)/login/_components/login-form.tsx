@@ -4,19 +4,20 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { FieldSeparator } from "@/components/ui/field";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Separator } from "@/components/ui/separator";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
-import { getCallbackUrl } from "@/features/auth/utils/callback-url";
+import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
+import { SERVER_UNREACHABLE } from "@/features/auth/utils/messages";
 import { authClient } from "@/lib/auth-client";
 import { GOOGLE_CLIENT_ID } from "@/lib/constants";
 
@@ -56,7 +57,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
 
             if (data) onLoggedIn();
         } catch {
-            toast.error("An unexpected error occurred");
+            toast.error(SERVER_UNREACHABLE);
         }
     }
 
@@ -67,7 +68,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
     }
 
     const isDisabled = form.formState.isSubmitting || isRedirecting;
-    const typedEmail = form.watch("email");
+    const typedEmail = useWatch({ control: form.control, name: "email" });
     const resetParams = new URLSearchParams({
         ...(typedEmail && { email: typedEmail }),
         ...(callbackUrl !== "/dashboard" && { callbackUrl }),
@@ -75,9 +76,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
     const resetHref = `/forgot-password${resetParams.size ? `?${resetParams}` : ""}`;
 
     return (
-        <AuthShell
-            title={pendingEmail ? "Check Your Email" : "Welcome Back"}
-            description={pendingEmail ? undefined : "Sign in to your account"}>
+        <AuthShell title={pendingEmail ? "Check your email" : "Welcome back"}>
             {pendingEmail ? (
                 <EmailOTPForm
                     email={pendingEmail}
@@ -91,18 +90,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
                         <GoogleSignInButton callbackURL={callbackUrl} disabled={isDisabled} />
 
                         {/* Runtime comparison for Docker env injection support */}
-                        {!!GOOGLE_CLIENT_ID && (
-                            <div className="relative">
-                                <div className="absolute inset-0 flex items-center">
-                                    <Separator />
-                                </div>
-                                <div className="relative flex justify-center text-xs uppercase">
-                                    <span className="bg-background px-2 text-muted-foreground">
-                                        Or continue with email
-                                    </span>
-                                </div>
-                            </div>
-                        )}
+                        {!!GOOGLE_CLIENT_ID && <FieldSeparator>Or continue with email</FieldSeparator>}
 
                         <div className="flex flex-col gap-6">
                             <FormField
@@ -129,7 +117,7 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
                                             {canResetPassword && (
                                                 <Link
                                                     href={resetHref}
-                                                    className="text-sm text-muted-foreground underline-offset-4 hover:text-primary hover:underline">
+                                                    className="focus-ring rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
                                                     Forgot password?
                                                 </Link>
                                             )}
@@ -142,20 +130,16 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
                                 )}
                             />
 
-                            <Button type="submit" className="w-full" disabled={isDisabled}>
-                                {isDisabled ? "Signing in..." : "Sign In"}
+                            <Button type="submit" size="lg" className="w-full" disabled={isDisabled}>
+                                {isDisabled ? "Signing in…" : "Sign in"}
                             </Button>
                         </div>
 
-                        <div className="text-center text-sm">
+                        <div className="text-center text-sm text-muted-foreground">
                             Don&apos;t have an account?{" "}
                             <Link
-                                href={
-                                    callbackUrl !== "/dashboard"
-                                        ? `/signup?callbackUrl=${encodeURIComponent(callbackUrl)}`
-                                        : "/signup"
-                                }
-                                className="underline underline-offset-4 hover:text-primary">
+                                href={withCallbackUrl("/signup", callbackUrl === "/dashboard" ? null : callbackUrl)}
+                                className="focus-ring rounded-sm text-foreground underline underline-offset-4">
                                 Sign up
                             </Link>
                         </div>

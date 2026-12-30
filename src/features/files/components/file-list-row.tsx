@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
-import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import { useFileSelectionState, useSelectionStore } from "@/features/files/stores/selection";
-import { collectNodeIds, getTorrentFilesWithCache, processFileNodes } from "@/features/files/utils/file";
+import { memo, useState } from "react";
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import { useFileSelectionState } from "@/features/files/stores/selection";
+import { isFinished } from "@/features/files/utils/file";
 import type { DebridFile } from "@/lib/debrid/types";
 import { ExpandedRow } from "./expanded-row";
 import { FileListItem } from "./file-list-item";
@@ -11,45 +11,30 @@ import { FileListItem } from "./file-list-item";
 interface FileListRowProps {
     file: DebridFile;
     autoExpand?: boolean;
+    onToggleSelect: (id: string, selected: boolean, range: boolean) => void;
 }
 
-export function FileListRow({ file, autoExpand = false }: FileListRowProps) {
-    const { client, currentAccount } = useAuthGuaranteed();
+export const FileListRow = memo(function FileListRow({ file, autoExpand = false, onToggleSelect }: FileListRowProps) {
     const isSelected = useFileSelectionState(file.id);
-    const [isExpanded, setIsExpanded] = useState(
-        autoExpand && (file.status === "completed" || file.status === "seeding")
-    );
-    const toggleFileSelection = useSelectionStore((state) => state.toggleFileSelection);
-
-    const handleSelectFile = async () => {
-        // Deselecting needs no file data — only selecting does
-        if (isSelected === true) {
-            toggleFileSelection(file.id);
-            return;
-        }
-        // Providers that do not inline files have nothing cached until the row is expanded,
-        // so a collapsed row must fetch before its links can be selected
-        const nodes = await getTorrentFilesWithCache(file.id, client, currentAccount.id, file.files).catch(() => []);
-        const processed = processFileNodes({ fileNodes: nodes });
-        toggleFileSelection(file.id, collectNodeIds(processed), processed);
-    };
+    const canExpand = isFinished(file);
+    const [isExpanded, setIsExpanded] = useState(autoExpand && canExpand);
 
     return (
-        <React.Fragment>
+        // The row's click toggles it, and the trigger's click reaches the row
+        <Collapsible open={isExpanded} className="bg-card">
             <FileListItem
                 file={file}
                 isSelected={isSelected}
-                canExpand={file.status === "completed" || file.status === "seeding"}
-                isExpanded={isExpanded}
-                onToggleSelect={handleSelectFile}
+                canExpand={canExpand}
+                onToggleSelect={(range) => onToggleSelect(file.id, isSelected !== true, range)}
                 onToggleExpand={() => setIsExpanded((expanded) => !expanded)}
-                className="[content-visibility:auto] [contain-intrinsic-size:auto_56px]"
+                className="[content-visibility:auto] [contain-intrinsic-size:auto_38px]"
             />
             {isExpanded && (
-                <div id={`files-${file.id}`} className="border-b border-border/50 bg-muted/10">
+                <CollapsibleContent className="border-b border-hairline bg-background">
                     <ExpandedRow file={file} />
-                </div>
+                </CollapsibleContent>
             )}
-        </React.Fragment>
+        </Collapsible>
     );
-}
+});

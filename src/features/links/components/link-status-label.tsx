@@ -1,24 +1,35 @@
-import { CircleCheckIcon, ClockIcon, DownloadIcon, type LucideIcon, OctagonAlertIcon, Zap } from "lucide-react";
-import { memo } from "react";
+import {
+    CheckCircleIcon,
+    ClockIcon,
+    DownloadSimpleIcon,
+    LightningIcon,
+    WarningOctagonIcon,
+    XCircleIcon,
+} from "@phosphor-icons/react/ssr";
+import type { ReactNode } from "react";
 import type { WebDownloadStatus } from "@/lib/debrid/types";
 import { cn } from "@/lib/utils";
 
-const statusConfig: Record<WebDownloadStatus, { icon: LucideIcon; label: string; text: string }> = {
-    pending: { icon: ClockIcon, label: "Pending", text: "text-slate-600 dark:text-slate-400" },
-    processing: { icon: DownloadIcon, label: "Processing", text: "text-blue-600 dark:text-blue-400" },
-    completed: { icon: CircleCheckIcon, label: "Ready", text: "text-green-600 dark:text-green-400" },
-    cached: { icon: Zap, label: "Cached", text: "text-emerald-600 dark:text-emerald-400" },
-    failed: { icon: OctagonAlertIcon, label: "Failed", text: "text-red-600 dark:text-red-400" },
+const statusConfig: Record<WebDownloadStatus, { icon: ReactNode; label: string; text: string }> = {
+    pending: { icon: <ClockIcon weight="fill" />, label: "Pending", text: "text-slate-600 dark:text-slate-400" },
+    processing: {
+        icon: <DownloadSimpleIcon weight="bold" />,
+        label: "Processing",
+        text: "text-blue-700 dark:text-blue-400",
+    },
+    completed: { icon: <CheckCircleIcon weight="fill" />, label: "Ready", text: "text-green-800 dark:text-green-400" },
+    cached: { icon: <LightningIcon weight="fill" />, label: "Cached", text: "text-emerald-800 dark:text-emerald-400" },
+    failed: { icon: <WarningOctagonIcon weight="fill" />, label: "Failed", text: "text-red-700 dark:text-red-400" },
+    expired: { icon: <XCircleIcon weight="fill" />, label: "Expired", text: "text-gray-600 dark:text-gray-400" },
 };
 
-export const LinkStatusLabel = memo(function LinkStatusLabel({ status }: { status: WebDownloadStatus }) {
+export function LinkStatusLabel({ status }: { status: WebDownloadStatus }) {
     const config = statusConfig[status];
-    const Icon = config.icon;
 
     return (
-        <span className={cn("inline-flex items-center gap-1 font-medium shrink-0", config.text)}>
-            <Icon className="size-3.5 shrink-0" strokeWidth={2.25} />
+        <span className={cn("inline-flex items-center gap-1 font-medium shrink-0 [&_svg]:size-3.5", config.text)}>
+            {config.icon}
             {config.label}
         </span>
     );
-});
+}

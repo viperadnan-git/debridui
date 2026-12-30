@@ -11,23 +11,16 @@ import type { CacheCheckResult } from "@/lib/debrid/types";
  *
  * A mutation rather than a query: the query cache is mirrored to IndexedDB, which would put the
  * user's infohashes on disk.
+ *
+ * Answers belong to one account, so key the component that calls this by account.
  */
 export function useCacheCheck(hashes: string[]) {
-    const { client, currentAccount } = useAuthGuaranteed();
+    const { client } = useAuthGuaranteed();
     const isNative = client.cacheCheckMode === "native";
 
     const [known, setKnown] = useState<Map<string, CacheCheckResult>>(() => new Map());
-    const [account, setAccount] = useState(currentAccount.id);
-
-    // Answers belong to one account; adjusting during render beats an effect that renders twice
     const attempted = useRef(new Set<string>());
     const inFlight = useRef(false);
-
-    if (account !== currentAccount.id) {
-        setAccount(currentAccount.id);
-        setKnown(new Map());
-        attempted.current = new Set();
-    }
 
     const pending = useMemo(() => [...new Set(hashes)].filter((hash) => !known.has(hash)), [hashes, known]);
 

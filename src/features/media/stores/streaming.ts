@@ -1,13 +1,17 @@
 import { toast } from "sonner";
 import { create } from "zustand";
-import { getStreamCapableAddons } from "@/features/addons/hooks/use-addons";
+import {
+    getStreamCapableAddons,
+    sourcesQueryOptions,
+    userAddonsQueryOptions,
+} from "@/features/addons/hooks/use-addons";
 import { recordPlayback } from "@/features/media/actions/playback-history";
+import { PLAYBACK_HISTORY_KEY } from "@/features/media/hooks/use-playback-history";
 import { selectBestSource } from "@/features/media/utils/source-selector";
 import { usePreviewStore } from "@/features/preview/stores/preview";
-import { AddonClient } from "@/lib/addons/client";
-import { parseStreams } from "@/lib/addons/parser";
-import type { Addon, AddonSource, TvSearchParams } from "@/lib/addons/types";
+import type { AddonSource, TvSearchParams } from "@/lib/addons/types";
 import { openInPlayer } from "@/lib/media/player";
+import { getQualityLimits } from "@/lib/media/quality";
 import { queryClient } from "@/lib/query-client";
 import { MediaPlayer } from "@/lib/schemas";
 import type { Media } from "@/lib/trakt";
@@ -19,18 +23,27 @@ export interface StreamingRequest {
     type: "movie" | "show";
     media: Media;
     tvParams?: TvSearchParams;
+    /** Minutes, to tell how good a file of some size can be */
+    runtime?: number;
 }
+
+export const isRequestMatch = (
+    active: StreamingRequest | null,
+    request: Pick<StreamingRequest, "imdbId" | "type" | "tvParams">
+) =>
+    active?.imdbId === request.imdbId &&
+    active.type === request.type &&
+    active.tvParams?.season === request.tvParams?.season &&
+    active.tvParams?.episode === request.tvParams?.episode;
 
 interface StreamingState {
     activeRequest: StreamingRequest | null;
-    selectedSource: AddonSource | null;
 
-    play: (request: StreamingRequest, addons: Addon[]) => Promise<void>;
+    play: (request: StreamingRequest) => Promise<void>;
     playSource: (source: AddonSource, request: StreamingRequest) => void;
     cancel: () => void;
 }
 
-// Module-level state for request cancellation and toast timing
 let toastId: string | number | null = null;
 let toastCreatedAt = 0;
 let requestId = 0;
@@ -74,54 +87,48 @@ function dismissToast() {
 interface ShowSourceToastParams {
     source: AddonSource;
     title: string;
-    isCached: boolean;
     autoPlay: boolean;
     allowUncached: boolean;
     onPlay: () => void;
 }
 
-function showSourceToast({ source, title, isCached, autoPlay, allowUncached, onPlay }: ShowSourceToastParams) {
-    if (autoPlay && (isCached || allowUncached)) {
+function showSourceToast({ source, title, autoPlay, allowUncached, onPlay }: ShowSourceToastParams) {
+    const canPlay = source.isCached || allowUncached;
+    if (autoPlay && canPlay) {
         dismissToast();
         onPlay();
         return;
     }
 
     const meta = [source.resolution, source.quality, source.size].filter(Boolean).join(" · ");
-    const cacheStatus = isCached ? "Cached" : "Not cached";
-    const description = `${meta} · ${cacheStatus}`.replace(/^ · /, "");
+    const description = `${meta} · ${source.isCached ? "Cached" : "Not cached"}`.replace(/^ · /, "");
 
-    if (isCached || allowUncached) {
-        toast.success(title, {
-            id: toastId ?? undefined,
-            position: TOAST_POSITION,
-            description,
-            action: { label: "Play", onClick: onPlay },
-            duration: Infinity,
-        });
-    } else {
-        toast.warning(title, {
-            id: toastId ?? undefined,
-            position: TOAST_POSITION,
-            description,
-            action: { label: "Play Anyway", onClick: onPlay },
-            duration: Infinity,
-        });
-    }
+    const show = canPlay ? toast.success : toast.warning;
+    show(title, {
+        id: toastId ?? undefined,
+        position: TOAST_POSITION,
+        description,
+        cancel: undefined, // left over from the loading toast
+        action: { label: canPlay ? "Play" : "Play anyway", onClick: onPlay },
+        duration: Infinity,
+    });
 }
 
 export const useStreamingStore = create<StreamingState>()((set, get) => ({
     activeRequest: null,
-    selectedSource: null,
 
     playSource: (source, request) => {
         if (!source.url) return;
+
+        const { imdbId, type, media, tvParams } = request;
+        recordPlayback({ imdbId, type, media, tvParams })
+            .then(() => queryClient.invalidateQueries({ queryKey: PLAYBACK_HISTORY_KEY }))
+            .catch((error) => console.error("Failed to record playback:", error));
 
         const mediaPlayer = useSettingsStore.getState().get("mediaPlayer");
 
         const title = formatTitle(request);
 
-        // Build descriptive filename with source metadata
         const metaLabel = [source.resolution, source.quality, source.size].filter(Boolean).join(" ");
         const fileName = metaLabel ? `${title} [${metaLabel}]` : title;
 
@@ -136,111 +143,86 @@ export const useStreamingStore = create<StreamingState>()((set, get) => ({
         }
     },
 
-    play: async (request, addons) => {
-        const { imdbId, type, tvParams, media } = request;
+    play: async (request) => {
+        const { imdbId, type, tvParams } = request;
         const title = formatTitle(request);
 
-        recordPlayback({ imdbId, type, media, tvParams })
-            .then(() =>
-                queryClient.invalidateQueries({
-                    queryKey: ["playback-history"],
-                })
-            )
-            .catch((error) => console.error("Failed to record playback:", error));
-
-        // Filter to enabled addons, then to stream-capable via manifest check (cache-first)
-        const enabled = addons.filter((a) => a.enabled).sort((a, b) => a.order - b.order);
-        const enabledAddons = await getStreamCapableAddons(enabled, queryClient);
-
-        if (enabledAddons.length === 0) {
-            toast.error("No addons enabled", {
-                description: "Configure addons with stream support in settings",
-            });
-            return;
-        }
-
-        // Cancel previous request: dismiss old toast and increment request ID
         dismissToast();
         const currentRequestId = ++requestId;
 
-        set({ activeRequest: request, selectedSource: null });
-        toastId = toast.loading("Finding best source...", {
+        set({ activeRequest: request });
+        toastId = toast.loading("Finding best source…", {
             description: title,
             position: TOAST_POSITION,
             cancel: { label: "Cancel", onClick: () => get().cancel() },
         });
         toastCreatedAt = Date.now();
 
+        const fail = (message: string, description: string) => {
+            set({ activeRequest: null });
+            toast.error(message, {
+                id: toastId ?? undefined,
+                cancel: undefined, // left over from the loading toast
+                position: TOAST_POSITION,
+                description,
+            });
+        };
+
         try {
+            const addons = await queryClient.query({ ...userAddonsQueryOptions, staleTime: "static" });
+            const enabled = addons.filter((a) => a.enabled);
+            const enabledAddons = await getStreamCapableAddons(enabled, queryClient);
+            if (currentRequestId !== requestId) return;
+
+            if (enabledAddons.length === 0) {
+                fail("No addons enabled", "Configure addons with stream support in settings");
+                return;
+            }
+
             const sourcePromises = enabledAddons.map(async (addon) => {
-                const queryKey = ["addon", addon.id, "sources", imdbId, type, tvParams] as const;
-
-                const cached = queryClient.getQueryData<AddonSource[]>(queryKey);
-                if (cached) return cached;
-
+                const options = sourcesQueryOptions(addon, imdbId, type, tvParams);
                 try {
-                    const client = new AddonClient({ url: addon.url });
-                    const response = await client.fetchStreams(imdbId, type, tvParams);
-                    const parsed = parseStreams(response.streams, addon.id, addon.name);
-                    queryClient.setQueryData(queryKey, parsed);
-                    return parsed;
+                    return await queryClient.query(options);
                 } catch {
-                    return [] as AddonSource[];
+                    // An old list beats none while the addon is down
+                    return queryClient.getQueryData<AddonSource[]>(options.queryKey) ?? [];
                 }
             });
 
             const results = await Promise.all(sourcePromises);
 
-            // Ignore results if a newer request was started
             if (currentRequestId !== requestId) return;
 
             const allSources = results.flat();
 
-            const streamingSettings = useSettingsStore.getState().get("streaming");
-            const result = selectBestSource(allSources, streamingSettings);
+            const { settings } = useSettingsStore.getState();
+            const source = selectBestSource(allSources, getQualityLimits(settings), request);
 
-            if (!result.hasMatches) {
-                set({ activeRequest: null });
-                toast.error("No sources found", {
-                    id: toastId ?? undefined,
-                    position: TOAST_POSITION,
-                    description:
-                        allSources.length > 0
-                            ? "No sources match your quality preferences"
-                            : "No sources available from enabled addons",
-                });
+            if (!source) {
+                fail("No sources found", "Your addons have nothing to play yet");
                 return;
             }
 
             const { playSource } = get();
-            const source = result.source!;
-
-            set({ activeRequest: null, selectedSource: source });
+            set({ activeRequest: null });
 
             showSourceToast({
                 source,
                 title,
-                isCached: result.isCached,
-                autoPlay: streamingSettings.autoPlay,
-                allowUncached: streamingSettings.allowUncached,
-                onPlay: () => playSource(source, { imdbId, type, tvParams, media }),
+                autoPlay: settings.streaming.autoPlay,
+                allowUncached: settings.streaming.allowUncached,
+                onPlay: () => playSource(source, request),
             });
         } catch (error) {
-            // Only show error if this is still the current request
             if (currentRequestId === requestId) {
-                toast.error("Failed to fetch sources", {
-                    id: toastId ?? undefined,
-                    position: TOAST_POSITION,
-                    description: error instanceof Error ? error.message : "Unknown error",
-                });
-                set({ activeRequest: null });
+                fail("Failed to fetch sources", error instanceof Error ? error.message : "Unknown error");
             }
         }
     },
 
     cancel: () => {
         requestId++; // Increment to ignore pending request results
-        set({ selectedSource: null, activeRequest: null });
+        set({ activeRequest: null });
         dismissToast();
     },
 }));

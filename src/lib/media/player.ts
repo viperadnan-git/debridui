@@ -1,3 +1,4 @@
+import { cdnUrl } from "@/lib/media/images";
 import { MediaPlayer } from "@/lib/schemas";
 import { Platform } from "@/types";
 
@@ -14,9 +15,7 @@ import { toast } from "sonner";
 import { useSettingsStore } from "@/stores/settings";
 
 export interface ParsedUserAgent {
-    browser: string;
     os: string;
-    device: string;
     platform: Platform;
     /** e.g. "Chrome on macOS" */
     summary: string;
@@ -44,19 +43,8 @@ const OS_PATTERNS: [RegExp, string, Platform][] = [
     [/Linux/i, "Linux", Platform.LINUX],
 ];
 
-const DEVICE_PATTERNS: [RegExp, string][] = [
-    [/iPad/i, "Tablet"],
-    [/iPhone/i, "Phone"],
-    [/iPod/i, "Phone"],
-    [/Android.*Mobile/i, "Phone"],
-    [/Android/i, "Tablet"],
-    [/Mobile/i, "Phone"],
-];
-
 const UNKNOWN_UA: ParsedUserAgent = {
-    browser: "Unknown",
     os: "Unknown",
-    device: "Desktop",
     platform: Platform.UNKNOWN,
     summary: "Unknown device",
 };
@@ -68,7 +56,6 @@ export const parseUserAgent = (ua: string | null | undefined): ParsedUserAgent =
     const osMatch = OS_PATTERNS.find(([re]) => re.test(ua));
     const os = osMatch?.[1] ?? "Unknown";
     const platform = osMatch?.[2] ?? Platform.UNKNOWN;
-    const device = DEVICE_PATTERNS.find(([re]) => re.test(ua))?.[1] ?? "Desktop";
 
     const summary =
         browser !== "Unknown" && os !== "Unknown"
@@ -79,7 +66,7 @@ export const parseUserAgent = (ua: string | null | undefined): ParsedUserAgent =
                 ? os
                 : "Unknown device";
 
-    return { browser, os, device, platform, summary };
+    return { os, platform, summary };
 };
 
 let cachedPlatform: Platform | null = null;
@@ -108,7 +95,36 @@ export const detectPlatform = (): Platform => {
 
     // Prefer Client Hints — reports real platform even when UA is spoofed (e.g. Android tablets in desktop mode)
     cachedPlatform = detectViaClientHints() ?? parseUserAgent(navigator.userAgent).platform;
+    // iPads call themselves Macs, but no Mac has a touch screen
+    if (cachedPlatform === Platform.MACOS && navigator.maxTouchPoints > 1) cachedPlatform = Platform.IOS;
     return cachedPlatform;
+};
+
+export type ExternalPlayer = Exclude<MediaPlayer, MediaPlayer.BROWSER>;
+
+// Its app icon on Google Play
+const MX_PLAYER_ICON = cdnUrl(
+    "https://play-lh.googleusercontent.com/pL-FlnQwdyKetEhT_Uzre61MnGKhMgLC7wnV12KgC_wrQbU0UbSkYs4T5fQQWL_QLZZ48fl1mBmN-cNbc1wSZA",
+    { w: 96, h: 96, fit: "contain", maxage: "1y" }
+);
+
+/** SVGs from a CDN; wsrv.nl serves the players that have no SVG icon */
+export const PLAYER_ICONS: Record<ExternalPlayer, string> = {
+    [MediaPlayer.IINA]: cdnUrl("https://iina.io/img/icon.png", { w: 96, h: 96, fit: "contain", maxage: "1y" }),
+    [MediaPlayer.INFUSE]: "https://api.iconify.design/thesvg-color/infuse.svg",
+    [MediaPlayer.VLC]:
+        "https://cdn.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@20260801/Papirus/64x64/apps/vlc.svg",
+    [MediaPlayer.MPV]:
+        "https://cdn.jsdelivr.net/gh/PapirusDevelopmentTeam/papirus-icon-theme@20260801/Papirus/64x64/apps/mpv.svg",
+    [MediaPlayer.POTPLAYER]: cdnUrl("https://upload.wikimedia.org/wikipedia/commons/5/58/PotPlayer-.png", {
+        w: 96,
+        h: 96,
+        fit: "contain",
+        maxage: "1y",
+    }),
+    [MediaPlayer.KODI]: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/kodi.svg",
+    [MediaPlayer.MX_PLAYER]: MX_PLAYER_ICON,
+    [MediaPlayer.MX_PLAYER_PRO]: MX_PLAYER_ICON,
 };
 
 export const PLAYER_PLATFORM_SUPPORT: Record<MediaPlayer, Platform[]> = {
@@ -129,6 +145,10 @@ export const isSupportedPlayer = (player: MediaPlayer, platform?: Platform): boo
     return supportedPlatforms?.includes(currentPlatform) ?? false;
 };
 
+/** The apps that can open a video on this device */
+export const getExternalPlayers = (): ExternalPlayer[] =>
+    (Object.keys(PLAYER_URLS) as ExternalPlayer[]).filter((player) => isSupportedPlayer(player));
+
 const generateVlcUrl = (url: string, fileName: string): string => {
     if (detectPlatform() === Platform.ANDROID) {
         const encodedTitle = encodeURIComponent(fileName);
@@ -145,7 +165,7 @@ const generateMxPlayerUrl = (url: string, packageName: string, fileName: string)
 
 type PlayerUrlGenerator = (url: string, fileName: string) => string;
 
-const PLAYER_URLS: Record<Exclude<MediaPlayer, MediaPlayer.BROWSER>, PlayerUrlGenerator> = {
+const PLAYER_URLS: Record<ExternalPlayer, PlayerUrlGenerator> = {
     [MediaPlayer.IINA]: (url) => `iina://weblink?url=${encodeURIComponent(url)}`,
     [MediaPlayer.INFUSE]: (url) => `infuse://x-callback-url/play?url=${encodeURIComponent(url)}`,
     [MediaPlayer.VLC]: (url, fileName) => generateVlcUrl(url, fileName),

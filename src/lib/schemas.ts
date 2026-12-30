@@ -22,18 +22,17 @@ export enum MediaPlayer {
     MX_PLAYER_PRO = "MX Player Pro",
 }
 
-// Account schemas (base → inherited)
 export const accountSchema = z.object({
-    type: z.enum(AccountType, { error: "Invalid account type" }),
+    type: z.enum(AccountType, { error: "Invalid debrid service" }),
     apiKey: z.string().trim().min(1, "API key is required"),
 });
 
 export const createAccountSchema = accountSchema.extend({
-    name: z.string().trim().min(1, "Account name is required"),
+    name: z.string().trim().min(1, "Debrid name is required"),
 });
 
 export const fullAccountSchema = accountSchema.extend({
-    id: z.string().trim().min(1).default(crypto.randomUUID()),
+    id: z.string().trim().min(1),
     name: z.string().trim().min(1),
     email: z.string().trim().min(1),
     language: z.string().trim().min(1),
@@ -42,7 +41,6 @@ export const fullAccountSchema = accountSchema.extend({
     planName: z.string().optional(),
 });
 
-// Addon schemas
 export const addonSchema = z.object({
     name: z.string().trim().min(1, "Addon name is required"),
     url: z.url("Invalid addon URL").trim(),
@@ -56,15 +54,14 @@ export const addonOrderUpdateSchema = z.array(
     })
 );
 
-// Playback history schemas
-export const tvParamsSchema = z
+const tvParamsSchema = z
     .object({
         season: z.number().int().positive("Season must be positive"),
         episode: z.number().int().positive("Episode must be positive"),
     })
     .optional();
 
-export const mediaSchema = z.object({
+const mediaSchema = z.object({
     title: z.string().min(1, "Title is required"),
     year: z.number().int().positive().optional(),
     images: z
@@ -110,28 +107,27 @@ export const removeSearchPickSchema = z.object({
     providerId: z.string().min(1),
 });
 
-export const clearSearchHistorySchema = z.object({
-    provider: z.string().min(1).optional(),
-});
-
-// User settings schema (snake_case for DB storage)
+// Settings of the account (snake_case for DB storage). Read them with `useUserSettings`; a copy in
+// `useSettingsStore`, which holds those of the device, would outlive the logout
 export const serverSettingsSchema = z.object({
-    tmdb_api_key: z.string().max(256).optional(),
+    tmdb_api_key: z.string().trim().max(256).optional(),
 });
 
-const streamingResolutionSchema = z.union([z.enum(Resolution), z.literal("any")]);
-const streamingSourceQualitySchema = z.union([z.enum(SourceQuality), z.literal("any")]);
+const rangeOf = <T extends z.ZodType>(value: T) => z.object({ min: value.nullable(), max: value.nullable() });
 
-export const qualityRangeSchema = z.object({
-    minResolution: streamingResolutionSchema,
-    maxResolution: streamingResolutionSchema,
-    minSourceQuality: streamingSourceQualitySchema,
-    maxSourceQuality: streamingSourceQualitySchema,
+/** What Play may pick; null is no limit */
+const qualityLimitsSchema = z.object({
+    resolution: rangeOf(z.enum(Resolution)),
+    release: rangeOf(z.enum(SourceQuality)),
+    /** The size to aim for. By the hour, so one number suits movies and episodes */
+    gbPerHour: z.number().positive().nullable(),
 });
 
-export const streamingSettingsSchema = z.object({
-    profileId: z.enum(["max-quality", "high-quality", "balanced", "data-saver", "low-bandwidth", "custom"]),
-    customRange: qualityRangeSchema,
+export type QualityLimits = z.infer<typeof qualityLimitsSchema>;
+
+const streamingSettingsSchema = z.object({
+    quality: z.enum(["auto", "max", "4k", "1080p", "720p", "custom"]),
+    custom: qualityLimitsSchema,
     allowUncached: z.boolean(),
     autoPlay: z.boolean(),
 });
@@ -139,12 +135,17 @@ export const streamingSettingsSchema = z.object({
 export const settingsSchema = z.object({
     smartOrder: z.boolean(),
     hideTrash: z.boolean(),
+    /** One smart chip per resolution. Off is normal mode, with every entry */
     quickPlay: z.boolean(),
+    haptics: z.boolean(),
+    /** Shortcuts of plain letters and signs; WCAG 2.1.4 asks for a way to turn them off */
+    shortcuts: z.boolean(),
     mediaPlayer: z.enum(MediaPlayer),
     downloadLinkMaxAge: z.number().int().positive(),
     streaming: streamingSettingsSchema,
-    tmdbApiKey: serverSettingsSchema.shape.tmdb_api_key.unwrap(),
 });
+
+export type SettingsData = z.infer<typeof settingsSchema>;
 
 export type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K] };
 

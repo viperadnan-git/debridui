@@ -1,5 +1,3 @@
-// Stremio Addon Types
-
 export enum Resolution {
     UHD_4K = "2160p",
     QHD_1440P = "1440p",
@@ -65,8 +63,7 @@ export interface CatalogResponse {
     metas: CatalogMeta[];
 }
 
-// Capability detection helpers
-export function hasResource(manifest: AddonManifest, name: string): boolean {
+function hasResource(manifest: AddonManifest, name: string): boolean {
     return manifest.resources.some((r) => (typeof r === "string" ? r : r.name) === name);
 }
 
@@ -83,6 +80,7 @@ export interface AddonStream {
     title?: string;
     description?: string;
     url?: string;
+    externalUrl?: string;
     infoHash?: string;
     fileIdx?: number;
     behaviorHints?: {
@@ -102,18 +100,21 @@ export interface AddonSource {
     title: string;
     description?: string;
     size?: string;
-    resolution?: Resolution;
+    /** As the addon sent it, so it can be one that `Resolution` does not have */
+    resolution?: string;
     quality?: SourceQuality;
     peers?: string;
     magnet?: string;
     url?: string;
+    /** A page to open instead of a file to play */
+    externalUrl?: string;
     isCached?: boolean;
     addonId: string;
     addonName: string;
 }
 
 export interface Addon {
-    id: string; // UUID from database
+    id: string;
     name: string;
     url: string;
     enabled: boolean;
@@ -129,8 +130,7 @@ export interface TvSearchParams {
 export class AddonError extends Error {
     constructor(
         message: string,
-        public readonly statusCode?: number,
-        public readonly addonId?: string
+        public readonly statusCode?: number
     ) {
         super(message);
         this.name = "AddonError";

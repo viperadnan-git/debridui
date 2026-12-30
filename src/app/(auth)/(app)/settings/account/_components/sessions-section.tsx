@@ -1,29 +1,84 @@
 "use client";
 
+import { GlobeIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
-import { Clock, MapPin, Monitor, Smartphone, Tablet } from "lucide-react";
-import { useMemo } from "react";
+import { differenceInDays, format } from "date-fns";
+import Image from "next/image";
+import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { SectionDivider } from "@/components/layout/section-divider";
+import { EmptyState } from "@/components/empty-state";
+import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Item, ItemMedia } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToastMutation } from "@/hooks/use-toast-mutation";
 import { authClient } from "@/lib/auth-client";
 import { parseUserAgent } from "@/lib/media/player";
+import { cn, formatRelativeTime, formatSessionIp } from "@/lib/utils";
+import { SettingsHeading } from "../../_components/settings-list";
 
 const USER_SESSIONS_KEY = ["user-sessions"];
 
-// Sessions Section
+/** Devices shown before "Show all", so the sections below stay in reach */
+const SHOWN = 3;
+
+// Single-colour logos on Iconify, by the system from parseUserAgent
+const OS_LOGOS: Record<string, string> = {
+    macOS: "simple-icons/apple",
+    iOS: "simple-icons/ios",
+    Android: "simple-icons/android",
+    Windows: "mdi/microsoft-windows",
+    "Chrome OS": "simple-icons/googlechrome",
+    Linux: "simple-icons/linux",
+};
+
+// The details span a narrow row, and sit under the name in a wide one
+const SESSION_ROW = "@container grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 py-3";
+const SESSION_DETAILS = "space-y-1 text-xs leading-5 @max-lg:col-span-full @lg:col-start-2";
+
+/** One colour and no browser logo, so a long list stays calm; the title names both */
+function DeviceLogo({ os }: { os: string }) {
+    const logo = OS_LOGOS[os];
+    return (
+        <div className="flex size-10 items-center justify-center rounded-xl bg-fill">
+            {logo ? (
+                <Image
+                    src={`https://api.iconify.design/${logo}.svg`}
+                    alt=""
+                    width={20}
+                    height={20}
+                    className="size-5 opacity-70 dark:invert"
+                    unoptimized
+                />
+            ) : (
+                <GlobeIcon className="size-5 opacity-70" />
+            )}
+        </div>
+    );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+    return (
+        <li className="min-w-0 rounded-lg bg-fill px-2 py-0.5 wrap-anywhere">
+            <span className="text-muted-foreground">{label}</span> {children}
+        </li>
+    );
+}
+
 export function SessionsSection({ currentToken }: { currentToken?: string }) {
     const queryClient = useQueryClient();
+    const [showAll, setShowAll] = useState(false);
 
     const {
         data: sessions = [],
-        isLoading,
+        isPending,
         error: sessionsError,
     } = useQuery({
-        queryKey: USER_SESSIONS_KEY,
+        // Changing the password replaces this session, so the list is fetched again with it
+        queryKey: [...USER_SESSIONS_KEY, currentToken],
+        enabled: !!currentToken,
         queryFn: async () => {
             const response = await authClient.listSessions();
             if (response.error) throw new Error(response.error.message || "Failed to fetch sessions");
@@ -33,8 +88,13 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
     });
 
     const sortedSessions = useMemo(
-        () => [...sessions].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-        [sessions]
+        () =>
+            [...sessions].sort(
+                (a, b) =>
+                    Number(b.token === currentToken) - Number(a.token === currentToken) ||
+                    new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+            ),
+        [sessions, currentToken]
     );
 
     const revokeMutation = useMutation({
@@ -43,122 +103,140 @@ export function SessionsSection({ currentToken }: { currentToken?: string }) {
             if (error) throw new Error(error.message || "Failed to revoke session");
         },
         onSuccess: () => {
-            toast.success("Session revoked successfully", {
-                description: "Note: The session may still have access until cookies expire",
+            toast.success("Device signed out", {
+                description: "It may keep access for up to an hour",
             });
             queryClient.invalidateQueries({ queryKey: USER_SESSIONS_KEY });
         },
-        onError: (error: Error) => toast.error(`Failed to revoke session: ${error.message}`),
+        onError: (error: Error) => toast.error(`Failed to sign out device: ${error.message}`),
     });
 
-    const revokeAllMutation = useMutation({
-        mutationFn: async () => {
+    const revokeAllMutation = useToastMutation(
+        async () => {
             const { error } = await authClient.revokeOtherSessions();
             if (error) throw new Error(error.message || "Failed to revoke sessions");
         },
-        onSuccess: () => {
-            toast.success("All other sessions revoked successfully");
-            queryClient.invalidateQueries({ queryKey: USER_SESSIONS_KEY });
-        },
-        onError: (error: Error) => toast.error(`Failed to revoke sessions: ${error.message}`),
-    });
+        { success: "Other devices signed out", error: "Failed to sign out devices" },
+        { onSuccess: () => queryClient.invalidateQueries({ queryKey: USER_SESSIONS_KEY }) }
+    );
 
     return (
-        <section className="space-y-4">
-            <SectionDivider label="Active Sessions" />
-            <div className="space-y-3">
-                {isLoading ? (
-                    [1, 2].map((i) => (
-                        <div key={i} className="rounded-sm border border-border/50 p-4">
-                            <div className="flex items-start gap-4">
-                                <Skeleton className="size-10 rounded-sm shrink-0" />
-                                <div className="space-y-2 flex-1">
-                                    <Skeleton className="h-4 w-40" />
-                                    <Skeleton className="h-3 w-56" />
-                                </div>
-                                <Skeleton className="h-8 w-16 shrink-0" />
+        <section className="space-y-3">
+            <SettingsHeading
+                title="Signed-in devices"
+                count={sessions.length}
+                action={
+                    sessions.length > 1 && (
+                        <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => revokeAllMutation.mutate()}
+                            disabled={revokeAllMutation.isPending}>
+                            {revokeAllMutation.isPending ? "Signing out…" : "Sign out others"}
+                        </Button>
+                    )
+                }
+            />
+            {isPending && (
+                <SkeletonRepeat count={2}>
+                    <Card className="py-0">
+                        <Item variant="row" className={SESSION_ROW}>
+                            <Skeleton className="size-10 rounded-xl" />
+                            <div>
+                                <SkeletonText className="w-36 leading-5" />
+                                <SkeletonText className="w-24 text-xs leading-5" />
                             </div>
-                        </div>
-                    ))
-                ) : sessionsError ? (
-                    <p className="text-sm text-destructive py-4">Could not load sessions: {sessionsError.message}</p>
-                ) : sessions.length === 0 ? (
-                    <p className="text-sm text-muted-foreground py-4">No active sessions found</p>
-                ) : (
-                    <>
-                        {sortedSessions.map((sessionItem) => {
-                            const isCurrent = sessionItem.token === currentToken;
-                            const parsed = parseUserAgent(sessionItem.userAgent);
-                            const DeviceIcon =
-                                parsed.device === "Phone" ? Smartphone : parsed.device === "Tablet" ? Tablet : Monitor;
-
-                            return (
-                                <div
-                                    key={sessionItem.id}
-                                    className={`rounded-sm border p-3 sm:p-4 transition-colors ${isCurrent ? "border-primary/30 bg-primary/3" : "border-border/50 hover:border-border"}`}>
-                                    <div className="flex items-center gap-3">
-                                        <div
-                                            className={`flex size-9 shrink-0 items-center justify-center rounded-sm ${isCurrent ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}>
-                                            <DeviceIcon className="size-4" strokeWidth={1.5} />
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-2">
-                                                <p className="font-light truncate text-sm">{parsed.summary}</p>
-                                                {isCurrent && (
-                                                    <Badge
-                                                        variant="default"
-                                                        className="text-[10px] tracking-widest uppercase px-1.5 py-0 shrink-0">
-                                                        Current
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                            <p className="text-[11px] text-muted-foreground/50 truncate">
-                                                {sessionItem.userAgent || "Unknown user agent"}
-                                            </p>
-                                        </div>
-                                        {!isCurrent && (
-                                            <Button
-                                                onClick={() => revokeMutation.mutate(sessionItem.token)}
-                                                variant="destructive"
-                                                size="sm"
-                                                disabled={revokeMutation.isPending}
-                                                className="shrink-0">
-                                                Revoke
-                                            </Button>
-                                        )}
-                                    </div>
-                                    <div className="mt-2 ml-12 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                                        {sessionItem.ipAddress && (
-                                            <span className="inline-flex items-center gap-1">
-                                                <MapPin className="size-3 shrink-0" />
-                                                {sessionItem.ipAddress}
-                                            </span>
-                                        )}
-                                        <span className="inline-flex items-center gap-1">
-                                            <Clock className="size-3 shrink-0" />
-                                            {formatDistanceToNow(new Date(sessionItem.createdAt), { addSuffix: true })}
-                                            <span className="text-border">·</span>
-                                            {new Date(sessionItem.createdAt).toLocaleString()}
-                                        </span>
-                                    </div>
+                            <div className={SESSION_DETAILS}>
+                                <SkeletonText />
+                                {/* The facts wrap in a narrow row */}
+                                <div className="space-y-1.5">
+                                    <Skeleton className="h-6 w-2/5 @lg:hidden" />
+                                    <Skeleton className="h-6 w-2/3" />
                                 </div>
-                            );
-                        })}
+                            </div>
+                        </Item>
+                    </Card>
+                </SkeletonRepeat>
+            )}
+            {sessionsError && <EmptyState title="Could not load your devices" description={sessionsError.message} />}
+            {(showAll ? sortedSessions : sortedSessions.slice(0, SHOWN)).map((sessionItem) => {
+                const { os, summary } = parseUserAgent(sessionItem.userAgent);
+                const isCurrent = sessionItem.token === currentToken;
+                const signedIn = new Date(sessionItem.createdAt);
+                const updatedAt = new Date(sessionItem.updatedAt);
+                // Moves at most once every 7 days (session.updateAge in lib/auth.ts), so nothing finer is known
+                const usedThisWeek = differenceInDays(new Date(), updatedAt) < 7;
+                const ip = formatSessionIp(sessionItem.ipAddress);
+                const signedInAt = format(signedIn, "PPpp");
 
-                        {sessions.length > 1 && (
-                            <div className="flex justify-end pt-2">
+                return (
+                    <Card
+                        key={sessionItem.id}
+                        className="py-0 [contain-intrinsic-size:auto_9.25rem] [content-visibility:auto] sm:[contain-intrinsic-size:auto_7.375rem]">
+                        <Item variant="row" className={SESSION_ROW}>
+                            <ItemMedia>
+                                <DeviceLogo os={os} />
+                            </ItemMedia>
+                            <div className="min-w-0">
+                                <div className="leading-5 font-medium">{summary}</div>
+                                <p
+                                    className={cn(
+                                        "text-xs leading-5",
+                                        isCurrent ? "text-emerald-800 dark:text-emerald-400" : "text-muted-foreground"
+                                    )}>
+                                    Active{" "}
+                                    {isCurrent ? "now" : usedThisWeek ? "this week" : formatRelativeTime(updatedAt)}
+                                </p>
+                            </div>
+                            {isCurrent ? (
+                                <Badge variant="outline" className="@lg:row-span-2">
+                                    This device
+                                </Badge>
+                            ) : (
                                 <Button
-                                    onClick={() => revokeAllMutation.mutate()}
-                                    variant="destructive"
                                     size="sm"
-                                    disabled={revokeAllMutation.isPending}>
-                                    {revokeAllMutation.isPending ? "Revoking..." : "Revoke All Other Sessions"}
+                                    variant="secondary"
+                                    // 32px to look at, 44px to tap
+                                    className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 @lg:row-span-2"
+                                    aria-label={`Sign out ${summary}, signed in ${signedInAt}`}
+                                    onClick={() => revokeMutation.mutate(sessionItem.token)}
+                                    disabled={revokeMutation.isPending}>
+                                    Sign out
                                 </Button>
+                            )}
+                            <div className={SESSION_DETAILS}>
+                                {/* One line until opened, so touch can read all of it too */}
+                                <details className="group text-muted-foreground">
+                                    <summary className="focus-ring list-none truncate rounded-sm wrap-anywhere group-open:whitespace-normal [&::-webkit-details-marker]:hidden">
+                                        {sessionItem.userAgent || "Unknown user agent"}
+                                    </summary>
+                                </details>
+                                <ul className="flex flex-wrap gap-1.5 tabular-nums">
+                                    {ip && <Fact label="IP">{ip}</Fact>}
+                                    <Fact label="Expires">{format(new Date(sessionItem.expiresAt), "PP")}</Fact>
+                                    <Fact label="Signed in">{signedInAt}</Fact>
+                                </ul>
                             </div>
-                        )}
-                    </>
-                )}
-            </div>
+                        </Item>
+                    </Card>
+                );
+            })}
+            {sortedSessions.length > SHOWN && (
+                <Button
+                    variant="secondary"
+                    size="lg"
+                    className="w-full"
+                    aria-expanded={showAll}
+                    onClick={() => setShowAll(!showAll)}>
+                    {showAll ? "Show fewer" : `Show all ${sortedSessions.length}`}
+                </Button>
+            )}
+            {sortedSessions.length > 1 && (
+                <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
+                    The IP is from when the device signed in. Activity updates about once a week, and each update moves
+                    the expiry date. A device you sign out may keep access for up to an hour.
+                </p>
+            )}
         </section>
     );
 }

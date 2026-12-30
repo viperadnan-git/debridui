@@ -1,86 +1,67 @@
 import { create } from "zustand";
-import { filterPreviewableFiles } from "@/features/preview/utils/registry";
+import { filterPreviewableFiles } from "@/features/preview/utils/previewable";
 import type { DebridFileNode } from "@/lib/debrid/types";
 import type { FileType } from "@/types";
-
-type PreviewMode = "gallery" | "single";
 
 interface SinglePreviewOptions {
     url: string;
     title: string;
-    fileType?: FileType;
+    fileType: FileType;
 }
 
 interface PreviewState {
-    // State
     isOpen: boolean;
-    mode: PreviewMode;
     currentFile: DebridFileNode | null;
     currentIndex: number;
     previewableFiles: DebridFileNode[];
-    fileId: string | null;
-    // Single mode state (direct URL, no API fetch)
+    /** Set for a single link, which has no file on the debrid to ask for */
     directUrl: string | null;
-    directTitle: string | null;
     fileType: FileType | null;
 
-    // Actions
-    openPreview: (file: DebridFileNode, allFiles: DebridFileNode[], fileId: string) => void;
+    openPreview: (file: DebridFileNode, allFiles: DebridFileNode[]) => void;
     openSinglePreview: (options: SinglePreviewOptions) => void;
     closePreview: () => void;
     navigateNext: () => void;
     navigatePrevious: () => void;
-    setCurrentIndex: (index: number) => void;
 }
 
 const initialState = {
     isOpen: false,
-    mode: "gallery" as PreviewMode,
     currentFile: null,
     currentIndex: 0,
     previewableFiles: [],
-    fileId: null,
     directUrl: null,
-    directTitle: null,
     fileType: null,
 };
 
 export const usePreviewStore = create<PreviewState>()((set, get) => ({
     ...initialState,
 
-    openPreview: (file, allFiles, fileId) => {
-        // Filter files by supported types using registry
+    openPreview: (file, allFiles) => {
         const previewableFiles = filterPreviewableFiles(allFiles);
-        const currentIndex = previewableFiles.findIndex((f) => f.id === file.id || f.name === file.name);
+        const currentIndex = previewableFiles.indexOf(file);
 
         set({
+            ...initialState,
             isOpen: true,
-            mode: "gallery",
             currentFile: file,
             currentIndex: Math.max(currentIndex, 0),
             previewableFiles,
-            fileId,
-            directUrl: null,
-            directTitle: null,
-            fileType: null,
         });
     },
 
     openSinglePreview: ({ url, title, fileType }) => {
         set({
+            ...initialState,
             isOpen: true,
-            mode: "single",
+            currentFile: { id: url, name: title, size: undefined, type: "file", children: [] },
             directUrl: url,
-            directTitle: title,
-            fileType: fileType ?? null,
-            currentFile: null,
-            currentIndex: 0,
-            previewableFiles: [],
-            fileId: null,
+            fileType,
         });
     },
 
-    closePreview: () => set(initialState),
+    // The file stays, as it is still on screen while the dialog closes
+    closePreview: () => set({ isOpen: false }),
 
     navigateNext: () => {
         const { currentIndex, previewableFiles } = get();
@@ -102,15 +83,5 @@ export const usePreviewStore = create<PreviewState>()((set, get) => ({
             currentIndex: prevIndex,
             currentFile: previewableFiles[prevIndex],
         });
-    },
-
-    setCurrentIndex: (index) => {
-        const { previewableFiles } = get();
-        if (index >= 0 && index < previewableFiles.length) {
-            set({
-                currentIndex: index,
-                currentFile: previewableFiles[index],
-            });
-        }
     },
 }));

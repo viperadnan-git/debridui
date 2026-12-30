@@ -11,7 +11,7 @@ Based on:
 
 ## Top level
 
-Application code lives in `src/` ([Next.js `src` folder](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder)). Config files, `public/`, `docs/` and `drizzle/` (migrations) stay at the repo root. The `@/*` alias maps to `src/*`.
+Application code lives in `src/` ([Next.js `src` folder](https://nextjs.org/docs/app/api-reference/file-conventions/src-folder)). Unit tests live next to the code they test (`index.test.ts` beside `index.ts`). Next.js's `instrumentation.ts` sits directly in `src/`. Config files, `proxy.worker.js` (the CORS proxy, deployed separately), `public/`, `docs/` and `drizzle/` (migrations) stay at the repo root. The `@/*` alias maps to `src/*`.
 
 | Folder           | Holds                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------ |
@@ -50,7 +50,7 @@ Name features after what users see (route and UI label), not internal jargon —
 1. Used by one route only → `src/app/<route>/_components/`.
 2. Belongs to one domain → `src/features/<name>/<kind>/`.
 3. Used by several features and has no domain knowledge → `src/components`, `src/hooks`, `src/lib` or `src/stores`.
-4. A shadcn primitive → `src/components/ui/` via the shadcn CLI ([installation](https://ui.shadcn.com/docs/cli)).
+4. A shadcn primitive → `src/components/ui/` via the shadcn CLI ([installation](https://ui.shadcn.com/docs/cli)). The CLI exports variants from the component; ours live beside it, as in `button-variants.ts`, so move them after adding or updating one.
 
 Start specific and move code outward only when a second consumer appears.
 
@@ -72,8 +72,8 @@ Code flows one way: shared (`components`, `hooks`, `lib`, `stores`, `types`) →
 | Server actions  | camelCase verbs         | `addUserAccount`                      |
 | Private folders | `_` prefix              | `_components`                         |
 
-One component per file when it is exported; small private helpers can share the file with their only consumer. Merge thin wrappers that are only used together.
+One component per file when it is exported; small private helpers can share the file with their only consumer. A component file exports only components, hooks and types: put shared constants and functions in a `.ts` file, as in `hero-frame.ts`, or [Fast Refresh](https://nextjs.org/docs/architecture/fast-refresh) reloads the page and loses its state. Merge thin wrappers that are only used together.
 
 ## Config that depends on paths
 
-Update these when moving folders: `tsconfig.json` (`paths`), `components.json` (shadcn aliases and CSS path), `drizzle.config.ts` (schema paths), `biome.json` (ignored files).
+Update these when moving folders: `tsconfig.json` (`paths`), `components.json` (shadcn aliases and CSS path), `drizzle.config.ts` (schema and migration paths), `biome.json` (ignored files, and the `src/components/ui/` lint overrides).

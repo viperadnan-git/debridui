@@ -1,173 +1,248 @@
 "use client";
 
-import { ChevronDown, Play, Star } from "lucide-react";
-import { memo, useState } from "react";
+import { CaretDownIcon, PlayIcon } from "@phosphor-icons/react";
+import { memo, type ReactNode, type Ref, useRef, useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
+import { ExpandableText } from "@/components/expandable-text";
+import { SkeletonText } from "@/components/skeletons";
+import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Item, ItemDescription, ItemMedia } from "@/components/ui/item";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { StreamingRequest } from "@/features/media/stores/streaming";
+import { resolveImageUrl } from "@/lib/media/images";
 import type { TraktEpisode, TraktMedia } from "@/lib/trakt";
-import { cn, formatLocalizedDate } from "@/lib/utils";
+import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
+import { animateHeight } from "@/lib/utils/animate-height";
+import { NothingToPlay } from "./nothing-to-play";
+import { Rating } from "./rating";
 import { Sources } from "./sources";
 import { WatchButton } from "./watch-button";
 
-interface ThumbnailContentProps {
-    screenshotUrl: string;
-    title?: string;
-    episodeLabel: string;
-    interactive?: boolean;
-}
+const EPISODE_ROW =
+    "relative grid items-start grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-4 lg:grid-cols-[2rem_15rem_minmax(0,1fr)] lg:gap-x-5";
+const EPISODE_THUMBNAIL = "relative aspect-video overflow-hidden rounded-lg bg-muted/30 sm:row-span-2";
 
-const ThumbnailContent = memo(function ThumbnailContent({
-    screenshotUrl,
-    title,
-    episodeLabel,
-    interactive,
-}: ThumbnailContentProps) {
-    return (
-        <>
-            <img
-                key={screenshotUrl}
-                src={screenshotUrl}
-                alt={title}
-                className={cn(
-                    "absolute inset-0 w-full h-full object-cover",
-                    interactive && "transition-transform duration-500 ease-out group-hover/thumb:scale-105"
-                )}
-                loading="lazy"
-            />
-            {/* Subtle corner wash — only behind the chapter label, not noticeable elsewhere */}
-            <div className="absolute top-0 left-0 w-24 h-12 sm:w-28 sm:h-14 bg-[radial-gradient(ellipse_at_top_left,rgba(0,0,0,0.55),transparent_70%)] pointer-events-none" />
-            {/* Editorial chapter marker — filmstrip frame ID */}
-            <div className="absolute top-2 left-2 sm:top-2.5 sm:left-2.5 flex items-baseline gap-2 [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
-                <span className="text-[10px] tracking-[0.25em] uppercase text-white/80">Ep</span>
-                <span className="text-sm sm:text-base font-light tabular-nums leading-none text-white">
-                    {episodeLabel}
-                </span>
-            </div>
-            {interactive && (
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/thumb:opacity-100 transition-opacity duration-300 bg-black/30">
-                    <span className="flex items-center gap-1.5 text-[10px] sm:text-xs tracking-[0.25em] uppercase text-white border border-white/40 px-3 py-1.5 rounded-sm backdrop-blur-sm">
-                        <Play className="size-3 fill-current" />
-                        Watch
-                    </span>
-                </div>
-            )}
-        </>
-    );
-});
+const EPISODE_FACTS = "flex items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums sm:text-sm";
 
 interface EpisodeCardProps {
     episode: TraktEpisode;
-    className?: string;
     imdbId?: string;
-    showMedia?: TraktMedia;
+    showMedia: TraktMedia;
+    isLastPlayed?: boolean;
 }
 
-export const EpisodeCard = memo(function EpisodeCard({ episode, className, imdbId, showMedia }: EpisodeCardProps) {
-    const [isOpen, setIsOpen] = useState(false);
+interface EpisodeThumbnailProps {
+    episode: TraktEpisode;
+    title: string;
+    isUpcoming: boolean;
+    /** Without one it cannot be played */
+    request?: StreamingRequest;
+}
 
-    const episodeLabel = String(episode.number).padStart(2, "0");
-    const screenshotUrl = episode.images?.screenshot?.[0]
-        ? `https://${episode.images.screenshot[0]}`
-        : `https://placehold.co/400x225/1a1a1a/3e3e3e?text=${episodeLabel}`;
+function EpisodeThumbnail({ episode, title, isUpcoming, request }: EpisodeThumbnailProps) {
+    const [imgError, setImgError] = useState(false);
+    const screenshot = episode.images?.screenshot?.[0];
 
-    // Specials eps have season number 0, so those episodes wont work
-    const tvParams = episode.season
-        ? { season: episode.season, episode: episode.number, title: episode.title }
-        : undefined;
+    const image =
+        screenshot && !imgError ? (
+            <img
+                onError={() => setImgError(true)}
+                src={resolveImageUrl(screenshot)}
+                alt=""
+                className="size-full object-cover transition-transform duration-500 ease-out group-hover/thumb:scale-105"
+                loading="lazy"
+            />
+        ) : (
+            <ArtPlaceholder text={String(episode.number)} />
+        );
 
-    const thumbnailClass =
-        "relative w-40 sm:w-52 md:w-60 shrink-0 aspect-video bg-muted/30 overflow-hidden sm:rounded-sm";
+    if (!request || isUpcoming) {
+        return <ItemMedia className={cn(EPISODE_THUMBNAIL, isUpcoming && "opacity-50")}>{image}</ItemMedia>;
+    }
 
     return (
-        <Collapsible open={isOpen} onOpenChange={setIsOpen} className={cn("group", className)}>
-            <div className="overflow-hidden transition-colors border-y border-x-0 sm:border sm:border-x sm:rounded-sm border-border/40 group-hover:border-border">
-                <div className="flex flex-row items-stretch">
-                    {/* Thumbnail */}
-                    {imdbId && showMedia ? (
-                        <WatchButton request={{ imdbId, type: "show", media: showMedia, tvParams }}>
-                            <button type="button" className={cn(thumbnailClass, "cursor-pointer group/thumb")}>
-                                <ThumbnailContent
-                                    screenshotUrl={screenshotUrl}
-                                    title={episode.title}
-                                    episodeLabel={episodeLabel}
-                                    interactive
-                                />
-                            </button>
-                        </WatchButton>
-                    ) : (
-                        <div className={thumbnailClass}>
-                            <ThumbnailContent
-                                screenshotUrl={screenshotUrl}
-                                title={episode.title}
-                                episodeLabel={episodeLabel}
-                            />
-                        </div>
+        <WatchButton request={request}>
+            <Button
+                variant="ghost"
+                aria-label={`Play episode ${episode.number}, ${title}`}
+                className={cn(
+                    EPISODE_THUMBNAIL,
+                    "group/thumb z-10 h-auto w-full border-0 p-0 has-[>svg]:p-0 data-loading:animate-pulse"
+                )}>
+                {image}
+                <span className="absolute inset-0 m-auto flex size-9 items-center justify-center rounded-full bg-black/60 text-white transition-opacity duration-300 pointer-fine:opacity-0 group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100">
+                    <PlayIcon className="size-4" aria-hidden />
+                </span>
+            </Button>
+        </WatchButton>
+    );
+}
+
+function EpisodeDate({ firstAired, isUpcoming }: { firstAired?: string; isUpcoming: boolean }) {
+    if (!firstAired) return null;
+    return (
+        <span>
+            {isUpcoming && "Airs "}
+            {formatLocalizedDate(firstAired)}
+        </span>
+    );
+}
+
+interface EpisodeSummaryProps extends Pick<EpisodeCardProps, "episode" | "isLastPlayed"> {
+    title: string;
+    isOpen: boolean;
+    /** The date, where a closed row shows it */
+    children: ReactNode;
+}
+
+function EpisodeSummary({ episode, title, isOpen, isLastPlayed, children }: EpisodeSummaryProps) {
+    return (
+        <>
+            <span className="flex items-start gap-2">
+                <span className="min-w-0 flex-1 text-base font-medium leading-snug sm:text-lg">
+                    <span className="lg:hidden">{episode.number}. </span>
+                    {title}
+                </span>
+                <CaretDownIcon
+                    weight="bold"
+                    className={cn(
+                        "mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform duration-300",
+                        isOpen && "rotate-180"
                     )}
+                    aria-hidden
+                />
+            </span>
+            <span className={cn(EPISODE_FACTS, "flex-wrap")}>
+                {isLastPlayed && <span className="font-medium text-foreground dark:text-brand">Last played</span>}
+                {!!episode.runtime && <span>{formatRuntime(episode.runtime)}</span>}
+                {children}
+            </span>
+        </>
+    );
+}
 
-                    {/* Editorial caption — clickable to expand sources */}
-                    <CollapsibleTrigger asChild>
-                        <button
-                            type="button"
-                            className="flex-1 min-w-0 px-2.5 py-2 sm:px-3.5 sm:py-3 md:px-4 md:py-3.5 text-left cursor-pointer flex flex-col gap-1 sm:gap-1.5">
-                            {/* Title row + chevron */}
-                            <div className="flex items-start justify-between gap-2">
-                                <h4
-                                    className={cn(
-                                        "flex-1 min-w-0 text-sm sm:text-base md:text-lg font-light leading-snug line-clamp-1 sm:line-clamp-2 transition-colors",
-                                        isOpen ? "text-foreground" : "group-hover:text-foreground"
-                                    )}>
-                                    {episode.title || `Episode ${episode.number}`}
-                                </h4>
-                                <ChevronDown
-                                    className={cn(
-                                        "size-3.5 sm:size-4 mt-1 shrink-0 transition-transform duration-300",
-                                        isOpen ? "rotate-180 text-primary" : "text-muted-foreground/70"
-                                    )}
-                                />
-                            </div>
+interface EpisodeDetailsProps {
+    ref: Ref<HTMLDivElement>;
+    episode: TraktEpisode;
+    isOpen: boolean;
+    /** Facts shown once open */
+    children: ReactNode;
+}
 
-                            {/* Meta row — rating · date · runtime */}
-                            {(!!episode.rating || episode.first_aired || episode.runtime) && (
-                                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] sm:text-[11px] text-muted-foreground">
-                                    {!!episode.rating && (
-                                        <span className="inline-flex items-center gap-1 text-foreground/80">
-                                            <Star className="size-3 fill-[#F5C518] text-[#F5C518] -translate-y-px" />
-                                            <span className="tabular-nums">{episode.rating.toFixed(1)}</span>
-                                        </span>
-                                    )}
-                                    {!!episode.rating && (episode.first_aired || episode.runtime) && (
-                                        <span className="text-border">·</span>
-                                    )}
-                                    {episode.first_aired && (
-                                        <span className="uppercase tracking-wider">
-                                            {formatLocalizedDate(episode.first_aired)}
-                                        </span>
-                                    )}
-                                    {episode.first_aired && episode.runtime && <span className="text-border">·</span>}
-                                    {episode.runtime && <span className="tabular-nums">{episode.runtime}m</span>}
-                                </div>
-                            )}
-
-                            {/* Overview */}
-                            {episode.overview && (
-                                <p className="text-[10px] sm:text-sm text-muted-foreground leading-relaxed line-clamp-2">
-                                    {episode.overview}
-                                </p>
-                            )}
-                        </button>
-                    </CollapsibleTrigger>
+function EpisodeDetails({ ref, episode: { overview }, isOpen, children }: EpisodeDetailsProps) {
+    return (
+        <div ref={ref} className="group/overview max-sm:col-span-full">
+            {overview &&
+                (isOpen ? (
+                    // Only More opens the text; taps on it go to the row. More shares a line with the facts
+                    <div className="pointer-events-none *:max-w-none [&_button]:pointer-events-auto [&_button]:after:absolute [&_button]:after:-inset-x-3 [&_button]:after:-inset-y-1.75 [&_button]:right-0 [&_button]:left-auto">
+                        <ExpandableText
+                            text={overview}
+                            clamp="line-clamp-2"
+                            className="text-muted-foreground sm:text-sm"
+                        />
+                    </div>
+                ) : (
+                    <ItemDescription className="leading-relaxed">{overview}</ItemDescription>
+                ))}
+            {isOpen && (
+                <div className={cn(EPISODE_FACTS, "h-8 empty:hidden group-has-[button]/overview:empty:flex")}>
+                    {children}
                 </div>
+            )}
+        </div>
+    );
+}
 
-                <CollapsibleContent>
-                    {isOpen && imdbId && showMedia && (
-                        <div className="bg-muted/20 border-t border-border/40">
-                            <Sources
-                                request={{ imdbId, type: "show", tvParams, media: showMedia }}
-                                className="border-x-0 border-b-0 rounded-none"
+export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedia, isLastPlayed }: EpisodeCardProps) {
+    const [isOpen, setIsOpen] = useState(false);
+    const [now] = useState(Date.now);
+    const overviewRef = useRef<HTMLDivElement>(null);
+    const title = episode.title || `Episode ${episode.number}`;
+    const isUpcoming = !!episode.first_aired && Date.parse(episode.first_aired) > now;
+
+    // A closed row says how long it is, or when it airs. The rest is one tap away
+    const showsDate = isUpcoming || !episode.runtime;
+    const date = <EpisodeDate firstAired={episode.first_aired} isUpcoming={isUpcoming} />;
+
+    // Specials eps have season number 0, so those episodes wont work
+    const request: StreamingRequest | undefined =
+        imdbId && episode.season
+            ? {
+                  imdbId,
+                  type: "show",
+                  media: showMedia,
+                  tvParams: { season: episode.season, episode: episode.number, title: episode.title },
+                  runtime: episode.runtime,
+              }
+            : undefined;
+
+    return (
+        <Collapsible
+            role="listitem"
+            open={isOpen}
+            onOpenChange={(open) => animateHeight(overviewRef.current, () => setIsOpen(open))}
+            className={cn("transition-colors sm:rounded-xl", isOpen ? "bg-card" : "pointer-fine:hover:bg-card")}>
+            <Item className={EPISODE_ROW}>
+                <span
+                    className={cn(
+                        "hidden self-center text-center text-2xl font-semibold tabular-nums lg:row-span-2 lg:block",
+                        isLastPlayed ? "text-foreground dark:text-brand" : "text-muted-foreground"
+                    )}>
+                    {episode.number}
+                </span>
+
+                <EpisodeThumbnail episode={episode} title={title} isUpcoming={isUpcoming} request={request} />
+
+                {/* The trigger covers the whole row; the thumbnail sits above it */}
+                <CollapsibleTrigger className="w-full space-y-1 self-center rounded-lg text-left outline-none after:absolute after:inset-0 focus-ring sm:self-start sm:pt-1">
+                    <EpisodeSummary episode={episode} title={title} isOpen={isOpen} isLastPlayed={isLastPlayed}>
+                        {showsDate && date}
+                    </EpisodeSummary>
+                </CollapsibleTrigger>
+
+                {(episode.overview || isOpen) && (
+                    <EpisodeDetails ref={overviewRef} episode={episode} isOpen={isOpen}>
+                        {!isUpcoming && (
+                            <>
+                                {!showsDate && date}
+                                <Rating fallback={episode.rating} quiet />
+                            </>
+                        )}
+                    </EpisodeDetails>
+                )}
+            </Item>
+
+            {/* Moves one screen at most, as the rest of a long list is out of sight. The curve is that of `animateHeight` */}
+            <CollapsibleContent className="h-[min(var(--collapsible-panel-height),100vh)] overflow-hidden transition-[height] duration-250 ease-[cubic-bezier(0.23,1,0.32,1)] data-ending-style:h-0 data-starting-style:h-0">
+                {request ? (
+                    <Sources request={request} nested className="px-4 pb-4" />
+                ) : (
+                    !episode.season && (
+                        <div className="px-4 pb-4">
+                            <NothingToPlay
+                                title="Can’t play specials"
+                                description="Addons only find regular episodes"
                             />
                         </div>
-                    )}
-                </CollapsibleContent>
-            </div>
+                    )
+                )}
+            </CollapsibleContent>
         </Collapsible>
     );
 });
+
+export function EpisodeSkeleton() {
+    return (
+        <Item className={EPISODE_ROW}>
+            <Skeleton className="hidden h-7 self-center lg:row-span-2 lg:block" />
+            <Skeleton className={EPISODE_THUMBNAIL} />
+            <div className="space-y-1 self-center sm:self-start sm:pt-1">
+                <SkeletonText className="w-3/4 text-base leading-snug sm:text-lg sm:leading-snug" />
+                <SkeletonText className="w-1/4 text-xs sm:text-sm" />
+            </div>
+            <SkeletonText lines={2} className="leading-relaxed max-sm:col-span-full" />
+        </Item>
+    );
+}

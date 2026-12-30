@@ -1,28 +1,28 @@
 "use client";
 
-import { CheckIcon, MinusIcon } from "lucide-react";
-import { Checkbox as CheckboxPrimitive } from "radix-ui";
-import type * as React from "react";
+import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
+import { CheckIcon, MinusIcon } from "@phosphor-icons/react";
+import { cn } from "cn";
 
-import { cn } from "@/lib/utils";
-
-function Checkbox({ className, ...props }: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+function Checkbox({
+    className,
+    variant = "default",
+    ...props
+}: CheckboxPrimitive.Root.Props & { variant?: "default" | "brand" }) {
     return (
         <CheckboxPrimitive.Root
             data-slot="checkbox"
             className={cn(
-                "peer cursor-pointer dark:bg-input/30 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:data-[state=checked]:bg-primary data-[state=checked]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground dark:data-[state=indeterminate]:bg-primary data-[state=indeterminate]:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-sm border border-border/50 transition-all duration-300 outline-none focus-visible:ring-3 disabled:cursor-not-allowed disabled:opacity-50",
+                "peer relative flex size-4 shrink-0 items-center justify-center rounded-[5px] border border-transparent bg-input/90 transition-shadow outline-none group-has-disabled/field:opacity-50 group-has-focus-visible/field-label:ring-0 group-has-focus-visible/field-label:not-data-checked:border-transparent after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground group-has-focus-visible/field-label:data-checked:border-primary dark:data-checked:bg-primary",
+                variant === "brand" &&
+                    "data-checked:border-brand data-checked:bg-brand data-checked:text-brand-foreground dark:data-checked:bg-brand data-indeterminate:border-brand data-indeterminate:bg-brand data-indeterminate:text-brand-foreground",
                 className
             )}
             {...props}>
             <CheckboxPrimitive.Indicator
                 data-slot="checkbox-indicator"
-                className="flex items-center justify-center text-current transition-none">
-                {props.checked === "indeterminate" ? (
-                    <MinusIcon className="size-3.5" />
-                ) : (
-                    <CheckIcon className="size-3.5" />
-                )}
+                className="grid place-content-center text-current transition-none [&>svg]:size-3.5">
+                {props.indeterminate ? <MinusIcon weight="bold" /> : <CheckIcon weight="bold" />}
             </CheckboxPrimitive.Indicator>
         </CheckboxPrimitive.Root>
     );

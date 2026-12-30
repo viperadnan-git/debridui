@@ -2,7 +2,6 @@
 
 import { and, desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { cache } from "react";
 import { v7 as uuidv7 } from "uuid";
 import type { z } from "zod";
@@ -11,34 +10,22 @@ import { db } from "@/lib/db/drizzle";
 import { playbackHistory } from "@/lib/db/schema";
 import { getPosterUrl } from "@/lib/media/images";
 import { recordPlaybackSchema, removePlaybackSchema } from "@/lib/schemas";
+import { requireUser } from "@/lib/session";
 
-/**
- * Record a playback in user's history
- * Creates new entry or updates existing one (upsert based on user_id + imdb_id)
- */
 export async function recordPlayback(input: z.infer<typeof recordPlaybackSchema>) {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
+    const user = await requireUser();
 
-    if (!session) {
-        redirect("/login");
-    }
-
-    // Validate input with Zod
     const validated = recordPlaybackSchema.parse(input);
     const { imdbId, type, media, tvParams } = validated;
 
-    // Extract and resolve poster URL from images (handles relative Trakt URLs)
     const posterUrl = getPosterUrl(media.images);
 
     try {
-        // Upsert: insert or update if exists
         await db
             .insert(playbackHistory)
             .values({
                 id: uuidv7(),
-                userId: session.user.id,
+                userId: user.id,
                 imdbId,
                 type,
                 title: media.title,
@@ -64,10 +51,7 @@ export async function recordPlayback(input: z.infer<typeof recordPlaybackSchema>
     }
 }
 
-/**
- * Get user's playback history (most recent 20 entries)
- * Cached per-request to deduplicate DB queries in RSC render tree
- */
+/** Newest first. A database trigger limits how many are kept */
 export const getPlaybackHistory = cache(async () => {
     const session = await auth.api.getSession({
         headers: await headers(),
@@ -82,8 +66,7 @@ export const getPlaybackHistory = cache(async () => {
             .select()
             .from(playbackHistory)
             .where(eq(playbackHistory.userId, session.user.id))
-            .orderBy(desc(playbackHistory.updatedAt))
-            .limit(20);
+            .orderBy(desc(playbackHistory.updatedAt));
 
         return entries;
     } catch (error) {
@@ -92,25 +75,15 @@ export const getPlaybackHistory = cache(async () => {
     }
 });
 
-/**
- * Remove a specific entry from playback history
- */
 export async function removeFromPlaybackHistory(input: z.infer<typeof removePlaybackSchema>) {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
+    const user = await requireUser();
 
-    if (!session) {
-        redirect("/login");
-    }
-
-    // Validate input
     const { imdbId } = removePlaybackSchema.parse(input);
 
     try {
         await db
             .delete(playbackHistory)
-            .where(and(eq(playbackHistory.userId, session.user.id), eq(playbackHistory.imdbId, imdbId)));
+            .where(and(eq(playbackHistory.userId, user.id), eq(playbackHistory.imdbId, imdbId)));
 
         return { success: true };
     } catch (error) {
@@ -119,20 +92,11 @@ export async function removeFromPlaybackHistory(input: z.infer<typeof removePlay
     }
 }
 
-/**
- * Clear all playback history for current user
- */
 export async function clearPlaybackHistory() {
-    const session = await auth.api.getSession({
-        headers: await headers(),
-    });
-
-    if (!session) {
-        redirect("/login");
-    }
+    const user = await requireUser();
 
     try {
-        await db.delete(playbackHistory).where(eq(playbackHistory.userId, session.user.id));
+        await db.delete(playbackHistory).where(eq(playbackHistory.userId, user.id));
 
         return { success: true };
     } catch (error) {

@@ -1,35 +1,38 @@
 "use client";
 
-import { ClipboardPaste, Info, Paperclip, Plus, SearchCheck, X } from "lucide-react";
+import {
+    CheckCircleIcon,
+    CloudCheckIcon,
+    CopyIcon,
+    FileArrowUpIcon,
+    MinusCircleIcon,
+    QuestionIcon,
+    XIcon,
+} from "@phosphor-icons/react";
 import { memo, useCallback, useMemo, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { EmptyState } from "@/components/empty-state";
+import { LinkBox } from "@/components/link-box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Drawer, DrawerClose, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { InputGroupButton } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
 import { useCacheCheck } from "@/features/files/hooks/use-cache-check";
 import { invalidateTorrentQueries } from "@/features/files/hooks/use-file-actions";
+import { TORRENT_ACCEPT } from "@/features/files/utils/file";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CacheCheckResult, OperationResult } from "@/lib/debrid/types";
-import { cn, formatSize, getTextFromClipboard } from "@/lib/utils";
+import { cn, copyToClipboard, formatAccountType, formatSize, getTextFromClipboard, plural } from "@/lib/utils";
+import { toastFailures } from "@/lib/utils/error-handling";
 import { toInfoHash, torrentFileInfoHash } from "@/lib/utils/infohash";
 import { buildAddPayload } from "@/lib/utils/torrent-payload";
 
-const TORRENT_ACCEPT = { "application/x-bittorrent": [".torrent"] };
-
-const PROBE_EXPLAINER =
-    "This service has no cache lookup. Checking adds a tracker-less magnet, reads whether it landed complete, then removes it again.";
-
 /** `source` is the original input, forwarded only for items not known to be cached. */
-type Row = { key: string; label: string; hash: string; source: File | string };
+type Row = { label: string; hash: string; source: File | string };
 
 /** Magnets carry their name in `dn`, which reads better than the raw URI. */
 const magnetLabel = (uri: string) => {
@@ -45,7 +48,16 @@ const magnetLabel = (uri: string) => {
  * Opt-in cache lookup: paste magnets or pick .torrent files, see what the service holds, add only
  * the wanted ones. Checking sends infohashes alone; .torrent files are read locally.
  */
-export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function CacheCheckPanel({
+    open,
+    onOpenChange,
+    onClosed,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    /** The closing animation has ended */
+    onClosed: () => void;
+}) {
     const isMobile = useIsMobile();
     const { client, currentAccount } = useAuthGuaranteed();
 
@@ -55,35 +67,32 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
     const [isAdding, setIsAdding] = useState(false);
     const [confirming, setConfirming] = useState(false);
 
-    const { results, isNative, isChecking, pendingCount, failed, retry, run } = useCacheCheck(
-        useMemo(() => (open ? rows.map((row) => row.hash) : []), [open, rows])
-    );
+    const check = useCacheCheck(useMemo(() => rows.map((row) => row.hash), [rows]));
+    const { results, isNative } = check;
     const isCached = (row: Row) => !!results.get(row.hash)?.cached;
-    const cachedCount = rows.filter(isCached).length;
 
     /** Cached rows start selected; an explicit tick or untick outranks that from then on. */
-    const isSelected = (row: Row) => manual.get(row.key) ?? isCached(row);
+    const isSelected = (row: Row) => manual.get(row.hash) ?? isCached(row);
 
     const picked = rows.filter(isSelected);
     const uncachedPicked = picked.filter((row) => !isCached(row));
 
-    const toggle = useCallback((key: string, next: boolean) => {
-        setManual((prev) => new Map(prev).set(key, next));
+    const toggle = useCallback((hash: string, next: boolean) => {
+        setManual((prev) => new Map(prev).set(hash, next));
     }, []);
 
-    const remove = useCallback((key: string) => {
-        setRows((prev) => prev.filter((row) => row.key !== key));
+    const remove = useCallback((hash: string) => {
+        setRows((prev) => prev.filter((row) => row.hash !== hash));
         setManual((prev) => {
-            if (!prev.has(key)) return prev;
+            if (!prev.has(hash)) return prev;
             const next = new Map(prev);
-            next.delete(key);
+            next.delete(hash);
             return next;
         });
     }, []);
 
     const addRows = (incoming: Row[]) =>
         setRows((prev) => {
-            // `key` is the React key, checkbox id and selection member, so duplicates must not pass
             const seen = new Set(prev.map((row) => row.hash));
             const fresh = incoming.filter((row) => !seen.has(row.hash) && seen.add(row.hash));
             return fresh.length ? [...prev, ...fresh] : prev;
@@ -98,7 +107,7 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
             .filter(Boolean);
         const accepted = candidates.flatMap((uri) => {
             const hash = toInfoHash(uri);
-            return hash ? [{ key: hash, label: magnetLabel(uri), hash, source: uri }] : [];
+            return hash ? [{ label: magnetLabel(uri), hash, source: uri }] : [];
         });
 
         const rejected = candidates.length - accepted.length;
@@ -108,10 +117,18 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
         if (accepted.length) setDraft("");
     };
 
-    const { getInputProps, open: openFilePicker } = useDropzone({
+    const {
+        getRootProps,
+        getInputProps,
+        isDragActive,
+        open: openFilePicker,
+    } = useDropzone({
         accept: TORRENT_ACCEPT,
         maxFiles: 100,
-        noDrag: true, // a picker, not a drop target — the add panel owns dropping, where it commits
+        noClick: true,
+        noKeyboard: true,
+        // The page behind adds what is dropped on it; here it is only checked
+        noDragEventsBubbling: true,
         onDrop: async (files) => {
             let hashed: { file: File; hash: string | null }[];
             try {
@@ -124,14 +141,10 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
                 return;
             }
 
-            addRows(
-                hashed.flatMap(({ file, hash }) =>
-                    hash ? [{ key: file.name, label: file.name, hash, source: file }] : []
-                )
-            );
+            addRows(hashed.flatMap(({ file, hash }) => (hash ? [{ label: file.name, hash, source: file }] : [])));
 
             const unreadable = hashed.filter(({ hash }) => !hash).length;
-            if (unreadable) toast.error(`${unreadable} file${unreadable === 1 ? "" : "s"} isn't a readable torrent`);
+            if (unreadable) toast.error(`${plural(unreadable, "file")} isn't a readable torrent`);
         },
     });
 
@@ -139,7 +152,7 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
         if (!picked.length) return;
 
         setIsAdding(true);
-        const toastId = toast.loading(`Adding ${picked.length} item${picked.length === 1 ? "" : "s"}`);
+        const toastId = toast.loading(`Adding ${plural(picked.length, "item")}`);
         try {
             const { uris, files } = buildAddPayload(
                 picked.map((row) => ({ hash: row.hash, cached: isCached(row), source: row.source }))
@@ -150,180 +163,215 @@ export function CacheCheckPanel({ open, onOpenChange }: { open: boolean; onOpenC
             if (files.length) Object.assign(outcomes, await client.uploadTorrentFiles(files));
 
             const failed = Object.entries(outcomes).filter(([, status]) => !status.success);
-            for (const [name, status] of failed) toast.error(`${name}: ${status.message}`);
-
             const added = Object.keys(outcomes).length - failed.length;
-            if (!added) {
-                toast.error("Nothing was added", { id: toastId });
-                return;
+            toastFailures(
+                "Couldn’t add",
+                "item",
+                failed.map(([, status]) => status.message),
+                added ? undefined : toastId
+            );
+            if (added) {
+                toast.success(`Added ${plural(added, "item")}`, { id: toastId });
+                invalidateTorrentQueries(currentAccount.id);
+                onOpenChange(false);
             }
-
-            toast.success(`Added ${added} item${added === 1 ? "" : "s"}`, { id: toastId });
-            invalidateTorrentQueries(currentAccount.id);
-            onOpenChange(false);
         } catch (error) {
             toast.error("Failed to add", { id: toastId });
             console.error(error);
-        } finally {
-            setIsAdding(false);
         }
+        setIsAdding(false);
     };
 
-    const title = "Check cache";
-    const description = "Checking only ever sends the infohash — your tracker is never contacted.";
-
-    const summary = isChecking
-        ? "Checking…"
-        : failed
-          ? "The check didn't finish, so nothing here is confirmed cached."
-          : uncachedPicked.length
-            ? `${uncachedPicked.length} selected ${uncachedPicked.length === 1 ? "item isn't" : "items aren't"} cached`
-            : pendingCount
-              ? `${rows.length} to check`
-              : `${cachedCount} of ${rows.length} cached`;
-
-    const body = (
-        <>
-            <form
-                className="px-4 pb-4"
-                onSubmit={(e) => {
-                    e.preventDefault();
-                    submitDraft(draft);
-                }}>
-                <InputGroup>
-                    <InputGroupInput
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        placeholder="Paste a magnet link or hash"
-                        className="font-mono placeholder:text-xs sm:placeholder:text-sm"
-                        aria-label="Magnet link or hash"
-                    />
-                    <InputGroupAddon align="inline-end">
-                        <input {...getInputProps()} />
-                        <InputGroupButton onClick={openFilePicker} size="icon-xs" aria-label="Pick .torrent files">
-                            <Paperclip />
-                        </InputGroupButton>
-                        <InputGroupButton
-                            onClick={async () => {
-                                const text = await getTextFromClipboard();
-                                if (text) submitDraft(text);
-                            }}
-                            size="icon-xs"
-                            aria-label="Paste from clipboard">
-                            <ClipboardPaste />
-                        </InputGroupButton>
-                        <InputGroupButton
-                            type="submit"
-                            size="icon-xs"
-                            disabled={!draft.trim()}
-                            aria-label="Add to list">
-                            <Plus />
-                        </InputGroupButton>
-                    </InputGroupAddon>
-                </InputGroup>
-            </form>
-
-            <div className="flex-1 overflow-y-auto border-t border-border/50">
-                {!isNative && !rows.length && (
-                    <Alert className="rounded-none border-0 px-4 py-3 text-xs sm:text-sm">
-                        <Info className="size-3.5 sm:size-4" />
-                        <AlertDescription className="text-xs sm:text-sm">{PROBE_EXPLAINER}</AlertDescription>
-                    </Alert>
-                )}
-
-                {rows.length ? (
-                    <ItemGroup>
-                        {rows.map((row) => (
-                            <CacheRow
-                                key={row.key}
-                                row={row}
-                                result={results.get(row.hash)}
-                                selected={isSelected(row)}
-                                onToggle={toggle}
-                                onRemove={remove}
-                            />
-                        ))}
-                    </ItemGroup>
-                ) : (
-                    <Empty className="gap-4 border-0 p-4 sm:gap-6 sm:p-6">
-                        <EmptyHeader>
-                            <EmptyMedia variant="icon" className="mb-0 size-8 sm:mb-2 sm:size-10">
-                                <SearchCheck className="size-4 sm:size-6" strokeWidth={1.5} />
-                            </EmptyMedia>
-                            <EmptyTitle className="text-base font-light sm:text-lg">Nothing to check yet</EmptyTitle>
-                            <EmptyDescription className="text-xs sm:text-sm/relaxed">
-                                Add a magnet link above, or pick a .torrent file.
-                            </EmptyDescription>
-                        </EmptyHeader>
-                    </Empty>
-                )}
-            </div>
-
-            {rows.length > 0 && (
-                <div className="flex items-center gap-3 border-t border-border/50 px-4 py-3">
-                    <span className="flex min-w-0 items-center gap-1.5 text-xs font-light text-muted-foreground">
-                        {isChecking && <Spinner className="size-3.5" />}
-                        <span className="truncate">{summary}</span>
-                    </span>
-
-                    <span className="ml-auto flex shrink-0 items-center gap-2">
-                        {(failed || (!isNative && pendingCount > 0)) && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                disabled={isChecking || !pendingCount}
-                                onClick={failed ? retry : run}>
-                                {failed ? "Retry" : `Check ${pendingCount}`}
-                            </Button>
-                        )}
-                        {(isNative || results.size > 0) && (
-                            <Button
-                                size="sm"
-                                disabled={isAdding || !picked.length}
-                                onClick={() => (uncachedPicked.length ? setConfirming(true) : commit(picked))}>
-                                {isAdding && <Spinner />}
-                                Add {picked.length || ""}
-                            </Button>
-                        )}
-                    </span>
-                </div>
-            )}
-        </>
-    );
+    const service = formatAccountType(currentAccount.type);
 
     return (
-        <>
+        // React passes drops on the panel up to here, though it is drawn elsewhere on the page
+        <div {...getRootProps()} className="contents">
             <ConfirmDialog
                 open={confirming}
                 onOpenChange={setConfirming}
-                title={`Add ${uncachedPicked.length} uncached torrent${uncachedPicked.length === 1 ? "" : "s"}?`}
+                title={`Add ${plural(uncachedPicked.length, "uncached torrent")}?`}
                 description="Anything not confirmed cached is sent as you supplied it, trackers included, so the service can find peers — that announce is what a private tracker counts as a snatch. Only confirmed-cached items are stripped to a bare hash."
                 confirmText={`Add ${picked.length} anyway`}
                 onConfirm={() => commit(picked)}
             />
 
-            {isMobile ? (
-                <Drawer open={open} onOpenChange={onOpenChange}>
-                    <DrawerContent>
-                        <DrawerHeader className="text-left">
-                            <DrawerTitle>{title}</DrawerTitle>
-                            <DrawerDescription>{description}</DrawerDescription>
-                        </DrawerHeader>
-                        {body}
-                    </DrawerContent>
-                </Drawer>
-            ) : (
-                <Sheet open={open} onOpenChange={onOpenChange}>
-                    <SheetContent side="right" className="w-full sm:max-w-md">
-                        <SheetHeader>
-                            <SheetTitle>{title}</SheetTitle>
-                            <SheetDescription>{description}</SheetDescription>
-                        </SheetHeader>
-                        {body}
-                    </SheetContent>
-                </Sheet>
+            <Drawer
+                open={open}
+                onOpenChange={onOpenChange}
+                onOpenChangeComplete={(isOpen) => !isOpen && onClosed()}
+                swipeDirection={isMobile ? "down" : "right"}
+                showSwipeHandle={isMobile}>
+                <DrawerContent className="data-[swipe-axis=x]:sm:[--drawer-content-width:28rem]">
+                    <DrawerHeader className="px-5 pt-5 pr-14 text-left group-data-[swipe-axis=y]/drawer-popup:text-left">
+                        <DrawerTitle>Check cache</DrawerTitle>
+                    </DrawerHeader>
+                    <DrawerClose
+                        render={
+                            <Button
+                                variant="secondary"
+                                size="icon-sm"
+                                className="absolute top-4 right-4 max-md:not-focus-visible:sr-only"
+                            />
+                        }>
+                        <XIcon weight="bold" />
+                        <span className="sr-only">Close</span>
+                    </DrawerClose>
+
+                    <div className="shrink-0 p-4">
+                        <input {...getInputProps()} />
+                        <LinkBox
+                            aria-label="Magnet links or hashes to check"
+                            placeholder="Paste magnet links or hashes, one per line"
+                            value={draft}
+                            onChange={setDraft}
+                            onPasteClick={async () => {
+                                const text = await getTextFromClipboard();
+                                if (text) submitDraft(text);
+                            }}
+                            onSubmit={() => submitDraft(draft)}
+                            submitLabel={isNative ? "Check" : "Add to list"}
+                            canSubmit={!!draft.trim()}
+                            isSubmitting={false}>
+                            <InputGroupButton
+                                size="sm"
+                                variant="outline"
+                                onClick={openFilePicker}
+                                aria-label="Choose torrent files">
+                                <FileArrowUpIcon />
+                                Torrent
+                            </InputGroupButton>
+                        </LinkBox>
+                    </div>
+
+                    {rows.length ? (
+                        <>
+                            <CheckStatus check={check} total={rows.length} cachedCount={rows.filter(isCached).length} />
+                            <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                                {rows.map((row) => (
+                                    <CacheRow
+                                        key={row.hash}
+                                        row={row}
+                                        result={results.get(row.hash)}
+                                        selected={isSelected(row)}
+                                        onToggle={toggle}
+                                        onRemove={remove}
+                                    />
+                                ))}
+                            </ul>
+                            <CheckActions
+                                check={check}
+                                pickedCount={picked.length}
+                                service={service}
+                                isAdding={isAdding}
+                                onAdd={() => (uncachedPicked.length ? setConfirming(true) : commit(picked))}
+                            />
+                        </>
+                    ) : (
+                        <EmptyState
+                            className="px-8 pt-4 pb-10"
+                            icon={<CloudCheckIcon />}
+                            title={`See what ${service} already has`}
+                            description={
+                                isNative
+                                    ? "Paste links or choose .torrent files above. Only the hash is sent, and your trackers are never contacted. Cached torrents are ready as soon as you add them."
+                                    : `${service} has no cache lookup. Checking adds each torrent by its hash, sees whether it is complete, then removes it. Your trackers are never contacted.`
+                            }
+                        />
+                    )}
+
+                    {isDragActive && (
+                        <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-brand bg-popover/95 text-sm font-medium">
+                            <FileArrowUpIcon className="size-5 text-brand-text" />
+                            Drop .torrent files to check
+                        </div>
+                    )}
+                </DrawerContent>
+            </Drawer>
+        </div>
+    );
+}
+
+type CacheCheck = ReturnType<typeof useCacheCheck>;
+
+function CheckStatus({ check, total, cachedCount }: { check: CacheCheck; total: number; cachedCount: number }) {
+    const { results, isChecking, failed, pendingCount, retry } = check;
+    const summary = isChecking
+        ? "Checking…"
+        : failed
+          ? "The check didn't finish"
+          : results.size
+            ? `${cachedCount} of ${total} cached`
+            : `${total} to check`;
+
+    return (
+        <div className="flex h-10 shrink-0 items-center gap-2 border-y border-hairline bg-muted/20 px-5 text-sm text-muted-foreground tabular-nums">
+            {isChecking && <Spinner />}
+            <span role="status" className={cn(failed && !isChecking && "text-destructive")}>
+                {summary}
+            </span>
+            {failed && (
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    disabled={isChecking || !pendingCount}
+                    onClick={retry}
+                    className="-mr-2 ml-auto">
+                    Retry
+                </Button>
             )}
-        </>
+        </div>
+    );
+}
+
+interface CheckActionsProps {
+    check: CacheCheck;
+    pickedCount: number;
+    service: string;
+    isAdding: boolean;
+    onAdd: () => void;
+}
+
+function CheckActions({ check, pickedCount, service, isAdding, onAdd }: CheckActionsProps) {
+    const { results, isNative, isChecking, failed, pendingCount, run } = check;
+
+    return (
+        <DrawerFooter className="flex-row border-t border-hairline p-4 *:flex-1">
+            {!isNative && !failed && pendingCount > 0 && (
+                <Button variant={pickedCount ? "secondary" : "default"} size="lg" disabled={isChecking} onClick={run}>
+                    Check {pendingCount}
+                </Button>
+            )}
+            {(isNative || results.size > 0) && (
+                <Button size="lg" disabled={isAdding || !pickedCount} onClick={onAdd}>
+                    {isAdding && <Spinner />}
+                    {pickedCount ? `Add ${pickedCount} to ${service}` : "Select torrents to add"}
+                </Button>
+            )}
+        </DrawerFooter>
+    );
+}
+
+function CacheStatus({ result }: { result: CacheCheckResult }) {
+    if (result.cached)
+        return (
+            <span className="flex items-center gap-1 font-medium text-green-800 dark:text-green-400">
+                <CheckCircleIcon className="size-3.5" />
+                Cached
+            </span>
+        );
+    if (result.unknown)
+        return (
+            <span className="flex items-center gap-1 text-amber-800 dark:text-amber-400">
+                <QuestionIcon className="size-3.5" />
+                No answer
+            </span>
+        );
+    return (
+        <span className="flex items-center gap-1">
+            <MinusCircleIcon className="size-3.5" />
+            Not cached
+        </span>
     );
 }
 
@@ -337,65 +385,52 @@ const CacheRow = memo(function CacheRow({
     row: Row;
     result?: CacheCheckResult;
     selected: boolean;
-    onToggle: (key: string, next: boolean) => void;
-    onRemove: (key: string) => void;
+    onToggle: (hash: string, next: boolean) => void;
+    onRemove: (hash: string) => void;
 }) {
     const size = Number(result?.filesize ?? 0);
+    const name = result?.filename || row.label;
 
     return (
-        <Item
-            size="sm"
-            asChild
-            className={cn("group rounded-none border-b-border/50", selected ? "bg-muted/30" : "hover:bg-muted/20")}>
-            <label htmlFor={row.key} className="cursor-pointer border-b">
-                <ItemMedia>
-                    <Checkbox id={row.key} checked={selected} onCheckedChange={() => onToggle(row.key, !selected)} />
-                </ItemMedia>
-                <ItemContent>
-                    <ItemTitle>{result?.filename || row.label}</ItemTitle>
-                    <ItemDescription>
-                        {size > 0 && (
-                            <>
-                                {formatSize(size)} <span className="text-border">·</span>{" "}
-                            </>
-                        )}
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                // Inside the row label; keep the click off the checkbox
-                                e.preventDefault();
-                                navigator.clipboard.writeText(row.hash);
-                                toast.success("Infohash copied");
-                            }}
-                            title={row.hash}
-                            className="cursor-pointer font-mono transition-colors hover:text-foreground">
-                            {row.hash.slice(0, 8)}
-                        </button>
-                        {result && (
-                            <>
-                                {" "}
-                                <span className="text-border">·</span>{" "}
-                                <span className={cn(result.cached && "text-primary")}>
-                                    {result.cached ? "Cached" : result.unknown ? "No answer" : "Not cached"}
-                                </span>
-                            </>
-                        )}
-                    </ItemDescription>
-                </ItemContent>
-                <ItemActions>
+        <li className="relative flex items-start gap-3 border-b border-hairline py-3 pr-3 pl-5 transition-colors last:border-b-0 hover:bg-fill">
+            <Checkbox
+                id={row.hash}
+                checked={selected}
+                onCheckedChange={(next) => onToggle(row.hash, next)}
+                variant="brand"
+                className="mt-0.5"
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+                {/* Stretched over the row, so all of it but the buttons toggles */}
+                <label
+                    htmlFor={row.hash}
+                    title={name}
+                    className="line-clamp-2 cursor-pointer text-sm leading-5 wrap-anywhere after:absolute after:inset-0">
+                    {name}
+                </label>
+                <div className="flex h-5 items-center gap-3 text-xs text-muted-foreground tabular-nums">
+                    {result && <CacheStatus result={result} />}
+                    {size > 0 && <span>{formatSize(size)}</span>}
                     <Button
                         variant="ghost"
-                        size="icon-xs"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            onRemove(row.key);
-                        }}
-                        aria-label={`Remove ${row.label}`}
-                        className="text-muted-foreground transition-opacity hover:text-foreground sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100">
-                        <X className="size-3.5" />
+                        size="xs"
+                        title={row.hash}
+                        aria-label={`Copy the hash of ${name}`}
+                        onClick={() => copyToClipboard(row.hash, { success: "Hash copied" })}
+                        className="z-1 -ml-2 font-normal text-muted-foreground">
+                        <CopyIcon />
+                        {row.hash.slice(0, 8)}
                     </Button>
-                </ItemActions>
-            </label>
-        </Item>
+                </div>
+            </div>
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => onRemove(row.hash)}
+                aria-label={`Remove ${name}`}
+                className="z-1 text-muted-foreground max-md:size-11">
+                <XIcon weight="bold" />
+            </Button>
+        </li>
     );
 });

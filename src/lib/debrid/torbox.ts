@@ -23,29 +23,6 @@ import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
 import { buildTree } from "./tree";
 
-export interface TorBoxSearchResult {
-    hash: string;
-    raw_title: string;
-    title: string;
-    magnet: string;
-    last_known_seeders: number;
-    last_known_peers: number;
-    size: number;
-    files: number;
-    type: string;
-    age: string;
-    cached: boolean;
-}
-
-interface TorBoxSearchResponse {
-    success: boolean;
-    message: string;
-    data: {
-        metadata: null;
-        torrents: TorBoxSearchResult[];
-    };
-}
-
 interface TorBoxCachedTorrent {
     name: string;
     size: number;
@@ -133,6 +110,7 @@ interface TorBoxWebDownload {
     download_url: string;
     original_url: string;
     auth_id: string;
+    files?: TorBoxFile[];
     error?: string;
     airlocked?: boolean;
 }
@@ -150,15 +128,10 @@ export default class TorBoxClient extends BaseClient {
         super({ account });
     }
 
-    private buildDownloadUrl(
-        type: "torrent" | "webdl",
-        id: string | number,
-        fileId: string | number,
-        redirect: boolean = true
-    ): string {
+    private buildDownloadUrl(type: "torrent" | "webdl", id: string | number, fileId: string | number): string {
         const endpoint = type === "torrent" ? "torrents/requestdl" : "webdl/requestdl";
         const idParam = type === "torrent" ? "torrent_id" : "web_id";
-        return `${this.apiBaseUrl}/${endpoint}?token=${this.account.apiKey}&${idParam}=${id}&file_id=${fileId}&redirect=${redirect}`;
+        return `${this.apiBaseUrl}/${endpoint}?token=${this.account.apiKey}&${idParam}=${id}&file_id=${fileId}&redirect=true`;
     }
 
     private async makeRequest<T>(
@@ -204,39 +177,11 @@ export default class TorBoxClient extends BaseClient {
             type: AccountType.TORBOX,
             name: user.email,
             email: user.email,
-            language: "en", // Default language
+            language: "en",
             // is_subscribed is auto-renew only
             premiumExpiresAt: user.plan > 0 && user.premium_expires_at ? new Date(user.premium_expires_at) : null,
             planName: TORBOX_PLANS[user.plan],
         };
-    }
-
-    static async getAuthPin(): Promise<{
-        pin: string;
-        check: string;
-        redirect_url: string;
-    }> {
-        // TorBox has no PIN flow; the key is entered directly
-        return {
-            pin: "TORBOX_API_KEY",
-            check: "direct_api_key",
-            redirect_url: "https://torbox.app/settings?section=account",
-        };
-    }
-
-    static async validateAuthPin(pin: string, check: string): Promise<{ success: boolean; apiKey?: string }> {
-        if (check === "direct_api_key") {
-            try {
-                await TorBoxClient.getUser(pin);
-                return {
-                    success: true,
-                    apiKey: pin,
-                };
-            } catch {
-                return { success: false };
-            }
-        }
-        return { success: false };
     }
 
     async getTorrentList({
@@ -246,20 +191,18 @@ export default class TorBoxClient extends BaseClient {
         offset?: number;
         limit?: number;
     } = {}): Promise<DebridFileList> {
+        // No total is sent, so one extra item tells if there is a next page. It may send one more than asked.
         // bypass_cache is required: without it an edit (airlock, rename) reads back its old value
         const data = await this.makeRequest<TorBoxTorrent[]>(
-            `/torrents/mylist?bypass_cache=true&offset=${offset}&limit=${limit}`
+            `/torrents/mylist?bypass_cache=true&offset=${offset}&limit=${limit + 1}`
         );
 
-        const paginatedTorrents = Array.isArray(data) ? data : [];
-
-        const files: DebridFile[] = paginatedTorrents.map((torrent) => this.mapToDebridFile(torrent));
+        const torrents = Array.isArray(data) ? data : [];
+        const files = torrents.slice(0, limit).map((torrent) => this.mapToDebridFile(torrent));
 
         return {
             files,
-            offset,
-            limit,
-            hasMore: limit === paginatedTorrents.length,
+            hasMore: torrents.length > limit,
         };
     }
 
@@ -268,24 +211,11 @@ export default class TorBoxClient extends BaseClient {
             return (await this.getTorrentList({ limit: 100 })).files;
         }
 
-        const results: DebridFile[] = [];
-        let offset = 0;
-        const limit = 100;
-        const maxResults = 100;
-        const maxPages = 10;
-
-        for (let page = 0; page < maxPages && results.length < maxResults; page++) {
-            const { files, hasMore } = await this.getTorrentList({ offset, limit });
-            const matches = files.filter((file) => file.name.toLowerCase().includes(searchQuery.toLowerCase()));
-            results.push(...matches);
-
-            if (!hasMore || results.length >= maxResults) {
-                break;
-            }
-            offset += limit;
-        }
-
-        return results.slice(0, maxResults);
+        // The API rejects queries over 200 characters or 10 different words
+        const query = [...new Set(searchQuery.trim().slice(0, 200).split(/\s+/))].slice(0, 10).join(" ");
+        const params = new URLSearchParams({ query, type: "torrent", files: "true", limit: "100" });
+        const torrents = await this.makeRequest<TorBoxTorrent[]>(`/downloads/search?${params}`);
+        return torrents.map((torrent) => this.mapToDebridFile(torrent));
     }
 
     async findTorrentById(torrentId: string): Promise<DebridFile | null> {
@@ -326,7 +256,7 @@ export default class TorBoxClient extends BaseClient {
 
     private async getResolvedDownloadLink(torrentId: string, targetFileId: string): Promise<string> {
         return this.makeRequest<string>(
-            `/torrents/requestdl?torrent_id=${torrentId}&file_id=${targetFileId}&redirect=false`,
+            `/torrents/requestdl?token=${this.account.apiKey}&torrent_id=${torrentId}&file_id=${targetFileId}&redirect=false`,
             { method: "GET" }
         );
     }
@@ -355,7 +285,7 @@ export default class TorBoxClient extends BaseClient {
     }
 
     async restartTorrents(torrentIds: string[]): Promise<Record<string, OperationResult>> {
-        const promises = torrentIds.map(async (torrentId) => {
+        const entries = torrentIds.map(async (torrentId): Promise<[string, OperationResult]> => {
             try {
                 const payload = {
                     torrent_id: torrentId,
@@ -370,35 +300,26 @@ export default class TorBoxClient extends BaseClient {
                     },
                 });
 
-                return { torrentId, success: true, message: "Torrent restarted successfully" };
+                return [torrentId, { success: true, message: "Torrent restarted successfully" }];
             } catch (error) {
-                return {
+                return [
                     torrentId,
-                    success: false,
-                    message: error instanceof Error ? error.message : "Failed to restart torrent",
-                };
+                    {
+                        success: false,
+                        message: error instanceof Error ? error.message : "Failed to restart torrent",
+                    },
+                ];
             }
         });
 
-        const results = await Promise.allSettled(promises);
-
-        return torrentIds.reduce(
-            (acc, torrentId, index) => {
-                const result = results[index];
-                if (result.status === "fulfilled") {
-                    acc[torrentId] = { success: result.value.success, message: result.value.message };
-                } else {
-                    acc[torrentId] = { success: false, message: result.reason?.message || "Failed to restart torrent" };
-                }
-                return acc;
-            },
-            {} as Record<string, OperationResult>
-        );
+        return Object.fromEntries(await Promise.all(entries));
     }
 
     async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
-        const promises = magnetUris.map(async (magnet) => {
-            try {
+        return this.addEach(
+            magnetUris,
+            (magnet) => magnet,
+            async (magnet) => {
                 const formData = new FormData();
                 formData.append("magnet", magnet);
                 formData.append("seed", "0");
@@ -407,56 +328,24 @@ export default class TorBoxClient extends BaseClient {
                 const response = await this.makeRequest<{
                     data: { torrent_id?: number; hash?: string; auth_id?: string };
                     detail: string;
-                }>("/torrents/createtorrent", {
-                    method: "POST",
-                    body: formData,
-                    returnRaw: true,
-                });
+                }>("/torrents/createtorrent", { method: "POST", body: formData, returnRaw: true });
 
                 return {
-                    magnet,
-                    status: {
-                        success: true,
-                        id: response.data.torrent_id,
-                        message: "Torrent added successfully",
-                        is_cached: response.detail.toLowerCase().includes("cached"),
-                    } as DebridFileAddStatus,
+                    success: true,
+                    id: response.data.torrent_id,
+                    message: "Torrent added successfully",
+                    is_cached: response.detail.toLowerCase().includes("cached"),
                 };
-            } catch (error) {
-                return {
-                    magnet,
-                    status: {
-                        success: false,
-                        message: error instanceof Error ? error.message : "Failed to add torrent",
-                        is_cached: false,
-                    } as DebridFileAddStatus,
-                };
-            }
-        });
-
-        const results = await Promise.allSettled(promises);
-
-        return magnetUris.reduce(
-            (acc, magnet, index) => {
-                const result = results[index];
-                if (result.status === "fulfilled") {
-                    acc[magnet] = result.value.status;
-                } else {
-                    acc[magnet] = {
-                        success: false,
-                        message: result.reason?.message || "Failed to add torrent",
-                        is_cached: false,
-                    };
-                }
-                return acc;
             },
-            {} as Record<string, DebridFileAddStatus>
+            "Failed to add torrent"
         );
     }
 
     async uploadTorrentFiles(files: File[]): Promise<Record<string, DebridFileAddStatus>> {
-        const promises = files.map(async (file) => {
-            try {
+        return this.addEach(
+            files,
+            (file) => file.name,
+            async (file) => {
                 const formData = new FormData();
                 formData.append("file", file);
                 formData.append("seed", "0");
@@ -464,50 +353,17 @@ export default class TorBoxClient extends BaseClient {
 
                 const response = await this.makeRequest<{ torrent_id?: number; id?: number; cached?: boolean }>(
                     "/torrents/createtorrent",
-                    {
-                        method: "POST",
-                        body: formData,
-                    }
+                    { method: "POST", body: formData }
                 );
 
                 return {
-                    fileName: file.name,
-                    status: {
-                        success: true,
-                        id: response.torrent_id || response.id,
-                        message: "Torrent file uploaded successfully",
-                        is_cached: response.cached || false,
-                    } as DebridFileAddStatus,
+                    success: true,
+                    id: response.torrent_id || response.id,
+                    message: "Torrent file uploaded successfully",
+                    is_cached: response.cached || false,
                 };
-            } catch (error) {
-                return {
-                    fileName: file.name,
-                    status: {
-                        success: false,
-                        message: error instanceof Error ? error.message : "Failed to upload torrent file",
-                        is_cached: false,
-                    } as DebridFileAddStatus,
-                };
-            }
-        });
-
-        const results = await Promise.allSettled(promises);
-
-        return files.reduce(
-            (acc, file, index) => {
-                const result = results[index];
-                if (result.status === "fulfilled") {
-                    acc[file.name] = result.value.status;
-                } else {
-                    acc[file.name] = {
-                        success: false,
-                        message: result.reason?.message || "Failed to upload torrent file",
-                        is_cached: false,
-                    };
-                }
-                return acc;
             },
-            {} as Record<string, DebridFileAddStatus>
+            "Failed to upload torrent file"
         );
     }
 
@@ -541,26 +397,6 @@ export default class TorBoxClient extends BaseClient {
             filename: found[hash]?.name ?? "",
             filesize: String(found[hash]?.size ?? 0),
         }));
-    }
-
-    async searchTorrents(query: string): Promise<TorBoxSearchResult[]> {
-        const searchApiUrl = getProxyUrl(`https://search-api.torbox.app/torrents/search/${encodeURIComponent(query)}`);
-
-        const params = new URLSearchParams({
-            check_cache: "true",
-            check_owned: "true",
-            search_user_engines: "true",
-        });
-
-        const response = await fetch(`${searchApiUrl}?${params}`, {
-            headers: {
-                Authorization: `Bearer ${this.account.apiKey}`,
-                "User-Agent": USER_AGENT,
-            },
-        });
-
-        const data = await TorBoxClient.validateResponse<TorBoxSearchResponse["data"]>(response);
-        return data.data?.torrents || [];
     }
 
     async addWebDownloads(links: string[]): Promise<WebDownloadAddResult[]> {
@@ -601,15 +437,13 @@ export default class TorBoxClient extends BaseClient {
 
     async getWebDownloadList({ offset, limit }: { offset: number; limit: number }): Promise<WebDownloadList> {
         const data = await this.makeRequest<TorBoxWebDownload[]>(
-            `/webdl/mylist?bypass_cache=true&offset=${offset}&limit=${limit}`
+            `/webdl/mylist?bypass_cache=true&offset=${offset}&limit=${limit + 1}`
         );
         const downloads = Array.isArray(data) ? data : [];
 
         return {
-            downloads: downloads.map((dl) => this.mapToWebDownload(dl)),
-            offset,
-            limit,
-            hasMore: downloads.length === limit,
+            downloads: downloads.slice(0, limit).map((dl) => this.mapToWebDownload(dl)),
+            hasMore: downloads.length > limit,
         };
     }
 
@@ -644,15 +478,14 @@ export default class TorBoxClient extends BaseClient {
     }
 
     private mapToWebDownload(dl: TorBoxWebDownload): WebDownload {
-        const isReady = dl.download_finished && dl.download_present;
-        const downloadLink = isReady ? this.buildDownloadUrl("webdl", dl.id, 0) : undefined;
-        const status = this.mapWebDownloadStatus(dl.download_state, dl.download_finished);
+        const status = this.mapWebDownloadStatus(dl);
 
         return {
             id: dl.id.toString(),
-            name: dl.name,
+            // The download's own name can lack the extension, which decides if it can be played
+            name: (dl.files?.length === 1 && dl.files[0].short_name) || dl.name,
             originalLink: dl.original_url,
-            downloadLink,
+            downloadLink: status === "completed" ? this.buildDownloadUrl("webdl", dl.id, 0) : undefined,
             size: dl.size || undefined,
             status,
             progress: dl.progress * 100,
@@ -670,27 +503,35 @@ export default class TorBoxClient extends BaseClient {
         };
     }
 
-    private mapWebDownloadStatus(state: string, finished: boolean): WebDownloadStatus {
-        if (finished) return "completed";
-        const stateLower = state.toLowerCase();
-        if (stateLower === "downloading" || stateLower === "metadl") return "processing";
-        if (stateLower === "cached" || stateLower === "completed") return "completed";
-        if (stateLower.startsWith("error") || stateLower.startsWith("failed")) return "failed";
-        if (stateLower === "pending" || stateLower === "queued") return "pending";
+    private mapWebDownloadStatus({
+        download_state,
+        download_finished,
+        download_present,
+    }: TorBoxWebDownload): WebDownloadStatus {
+        // Finished items stay in the list after TorBox removes the file, and only a present file has a link
+        if (download_finished && download_present) return "completed";
+        const state = download_state.toLowerCase();
+        if (state === "expired") return "expired";
+        if (/^(error|failed|reported missing)/.test(state)) return "failed";
+        if (state === "pending" || state === "queued") return "pending";
         return "processing";
     }
 
     private mapToDebridFile(torrent: TorBoxTorrent): DebridFile {
         const status: DebridFileStatus = this.mapTorrentStatus(torrent);
 
-        // `name` is the full path; short_name is only the basename
+        // `name` is the full path, always inside a folder for the torrent itself, so drop that folder.
+        // It can differ from the torrent name. short_name is only the basename.
         const files: DebridNode[] | undefined = torrent.files
             ? buildTree(
-                  torrent.files.map((file) => ({
-                      path: file.name || file.short_name || "",
-                      id: `${torrent.id}:${file.id}`,
-                      size: file.size,
-                  }))
+                  torrent.files.map((file) => {
+                      const path = file.name || file.short_name || "";
+                      return {
+                          path: path.slice(path.indexOf("/") + 1),
+                          id: `${torrent.id}:${file.id}`,
+                          size: file.size,
+                      };
+                  })
               )
             : undefined;
 
@@ -757,19 +598,13 @@ export default class TorBoxClient extends BaseClient {
                     throw new DebridAuthError("Invalid or expired API key", AccountType.TORBOX);
                 }
                 if (response.status === 429) {
-                    const retryAfter = response.headers.get("Retry-After");
-                    throw new DebridRateLimitError(
-                        "Rate limit exceeded",
-                        AccountType.TORBOX,
-                        retryAfter ? parseInt(retryAfter, 10) : undefined
-                    );
+                    throw DebridRateLimitError.fromResponse(response, AccountType.TORBOX);
                 }
                 throw new DebridError(`API request failed: ${response.statusText}`, AccountType.TORBOX);
             }
             throw new DebridError("Invalid JSON response", AccountType.TORBOX);
         }
 
-        // API response errors (works for both ok and non-ok responses)
         if (!data.success) {
             const errorCode = data.error || "";
             const errorMessage = data.detail || "Unknown error";
@@ -783,12 +618,7 @@ export default class TorBoxClient extends BaseClient {
                 errorMessage.toLowerCase().includes("rate limit") ||
                 response.status === 429
             ) {
-                const retryAfter = response.headers.get("Retry-After");
-                throw new DebridRateLimitError(
-                    errorMessage,
-                    AccountType.TORBOX,
-                    retryAfter ? parseInt(retryAfter, 10) : undefined
-                );
+                throw DebridRateLimitError.fromResponse(response, AccountType.TORBOX, errorMessage);
             }
 
             throw new DebridError(errorMessage, AccountType.TORBOX);

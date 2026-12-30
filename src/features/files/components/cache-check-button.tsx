@@ -1,34 +1,30 @@
 "use client";
 
-import { SearchCheck } from "lucide-react";
-import dynamic from "next/dynamic";
+import { CloudCheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-
-// The sheet pulls in a drawer, a dropzone and a bencode parser for a feature most sessions
-// never open, so it stays out of the explorer's bundle until it is wanted.
-const CacheCheckPanel = dynamic(() => import("./cache-check-panel").then((m) => m.CacheCheckPanel), { ssr: false });
+import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { CacheCheckPanel } from "./cache-check-panel";
 
 export function CacheCheckButton() {
+    const { currentAccount } = useAuthGuaranteed();
     const [open, setOpen] = useState(false);
-    // Bumped per open so the panel remounts with clean state instead of resetting itself
+    // Remounts the panel once closed, so the next opening starts empty. It must be mounted before it opens to animate
     const [session, setSession] = useState(0);
 
     return (
         <>
-            <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                    setSession((n) => n + 1);
-                    setOpen(true);
-                }}
-                aria-label="Check cache"
-                className="size-8 sm:size-9 text-muted-foreground hover:text-foreground">
-                <SearchCheck className="size-5 sm:size-[22px]" strokeWidth={1.5} />
+            <Button variant="secondary" size="icon-lg" onClick={() => setOpen(true)} aria-label="Check cache">
+                <CloudCheckIcon className="size-5" />
             </Button>
 
-            {session > 0 ? <CacheCheckPanel key={session} open={open} onOpenChange={setOpen} /> : null}
+            <CacheCheckPanel
+                // Answers belong to one account
+                key={`${currentAccount.id}:${session}`}
+                open={open}
+                onOpenChange={setOpen}
+                onClosed={() => setSession((n) => n + 1)}
+            />
         </>
     );
 }

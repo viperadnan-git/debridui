@@ -1,37 +1,45 @@
 "use client";
 
-import { Copy, Download, Lock, LockOpen, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { SelectionBar, SelectionBarAction } from "@/components/selection-bar";
+import { SelectionBar } from "@/components/selection-bar";
+import { confirmRemove } from "@/features/links/hooks/use-link-actions";
+import { canRetry, isReady } from "@/features/links/utils/link";
 import type { WebDownload } from "@/lib/debrid/types";
-import { copyLinksToClipboard, downloadLinks } from "@/lib/utils";
+import { copyLinksToClipboard, downloadLinks, plural } from "@/lib/utils";
+import { handleError, runEach, toastFailures } from "@/lib/utils/error-handling";
 import { useLinks } from "./links-provider";
 
 interface LinkSelectionBarProps {
     selectedDownloads: WebDownload[];
     onClearSelection: () => void;
+    onDeselect: (ids: string[]) => void;
+    isAllSelected: boolean;
+    onToggleAll: () => void;
 }
 
-export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSelectionBarProps) {
-    const { deleteDownload, getDownloadLink, retryDownload, setAirlocked } = useLinks();
+export function LinkSelectionBar({
+    selectedDownloads,
+    onClearSelection,
+    onDeselect,
+    isAllSelected,
+    onToggleAll,
+}: LinkSelectionBarProps) {
+    const { deleteDownload, getDownloadLink, retryDownload, setAirlocked, refreshList } = useLinks();
     const [loading, setLoading] = useState<"copy" | "download" | "retry" | "airlock" | "delete" | null>(null);
 
-    const readyDownloads = selectedDownloads.filter((d) => d.status === "completed" || d.status === "cached");
-    const failedDownloads = selectedDownloads.filter((d) => d.status === "failed" && d.originalLink);
+    const readyDownloads = selectedDownloads.filter(isReady);
+    const retryDownloads = selectedDownloads.filter(canRetry);
     // Airlock needs a cached item; direction follows the selection, unlocking only when all are airlocked
     const airlockTargets = setAirlocked ? readyDownloads : [];
     const isUnairlocking = airlockTargets.length > 0 && airlockTargets.every((d) => d.airlocked);
-    const plural = (n: number, unit: string) => `${n} ${unit}${n !== 1 ? "s" : ""}`;
 
     // Failed lookups are skipped so one bad item doesn't block the rest
     const resolveLinks = async () => {
         const links: { link: string; name: string; size: number }[] = [];
-        for (const d of readyDownloads) {
-            try {
-                links.push({ link: await getDownloadLink(d), name: d.name, size: d.size ?? 0 });
-            } catch {}
-        }
+        await runEach(readyDownloads, async (d) => {
+            links.push({ link: await getDownloadLink(d), name: d.name, size: d.size ?? 0 });
+        });
         if (links.length === 0) toast.error("Failed to get any links");
         return links;
     };
@@ -41,122 +49,78 @@ export function LinkSelectionBar({ selectedDownloads, onClearSelection }: LinkSe
         try {
             await fn();
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Action failed");
-        } finally {
-            setLoading(null);
+            handleError(error);
         }
+        setLoading(null);
     };
 
     const handleCopy = withLoading("copy", async () => {
         const links = await resolveLinks();
         if (links.length === 0) return;
-        copyLinksToClipboard(links);
-        toast.success(`Copied ${links.length} link${links.length !== 1 ? "s" : ""} to clipboard`);
+        await copyLinksToClipboard(links);
     });
 
     const handleDownload = withLoading("download", async () => {
         const links = await resolveLinks();
         if (links.length === 0) return;
         downloadLinks(links);
-        toast.success(`Started ${links.length} download${links.length !== 1 ? "s" : ""}`);
+        toast.success(`Started ${plural(links.length, "download")}`);
     });
 
-    // Sequential: each retry re-adds the link, which providers may rate-limit
     const handleRetry = withLoading("retry", async () => {
-        let retried = 0;
-        for (const d of failedDownloads) {
-            try {
-                await retryDownload(d);
-                retried++;
-            } catch (error) {
-                toast.error(error instanceof Error ? error.message : `Failed to retry ${d.name}`);
-            }
-        }
-        if (retried > 0) toast.success(`Retrying ${plural(retried, "download")}`);
+        const { done, failures } = await runEach(retryDownloads, retryDownload);
+        await refreshList();
+        toastFailures("Couldn’t retry", "download", failures);
+        onDeselect(done.map((d) => d.id));
+        if (done.length > 0) toast.success(`Retrying ${plural(done.length, "download")}`);
     });
 
     const handleAirlock = withLoading("airlock", async () => {
-        let updated = 0;
-        for (const d of airlockTargets) {
-            try {
-                await setAirlocked?.({ id: d.id, airlocked: !isUnairlocking });
-                updated++;
-            } catch {}
-        }
-        if (updated === 0) throw new Error("Failed to update Airlock");
+        const { done, failures } = await runEach(airlockTargets, async (d) =>
+            setAirlocked?.({ id: d.id, airlocked: !isUnairlocking })
+        );
+        await refreshList();
+        toastFailures("Couldn’t update Airlock for", "download", failures);
+        if (done.length === 0) return;
         toast.success(
-            `${isUnairlocking ? "Removed" : "Added"} ${plural(updated, "download")} ${isUnairlocking ? "from" : "to"} Airlock`
+            `${isUnairlocking ? "Removed" : "Added"} ${plural(done.length, "download")} ${isUnairlocking ? "from" : "to"} Airlock`
         );
     });
 
     const handleDelete = withLoading("delete", async () => {
-        let deleted = 0;
-        for (const d of selectedDownloads) {
-            try {
-                await deleteDownload(d.id);
-                deleted++;
-            } catch {}
-        }
-        if (deleted === 0) {
-            toast.error("Failed to remove downloads");
-            return;
-        }
-        toast.success(`Removed ${deleted} download${deleted !== 1 ? "s" : ""}`);
-        onClearSelection();
+        const { done, failures } = await runEach(selectedDownloads, (d) => deleteDownload(d.id));
+        await refreshList();
+        toastFailures("Couldn’t remove", "download", failures);
+        onDeselect(done.map((d) => d.id));
+        if (done.length > 0) toast.success(`Removed ${plural(done.length, "download")}`);
+    });
+
+    // One action at a time
+    const action = (name: NonNullable<typeof loading>, onClick: () => void) => ({
+        onClick,
+        isPending: loading === name,
+        disabled: loading !== null,
     });
 
     return (
         <SelectionBar
             summary={[{ count: selectedDownloads.length, unit: "download" }]}
             onClear={onClearSelection}
-            end={
-                <>
-                    {failedDownloads.length > 0 && (
-                        <SelectionBarAction
-                            label="Retry failed"
-                            icon={RotateCcw}
-                            isPending={loading === "retry"}
-                            disabled={loading !== null}
-                            onClick={handleRetry}
-                        />
-                    )}
-                    {airlockTargets.length > 0 && (
-                        <SelectionBarAction
-                            label={isUnairlocking ? "Remove from Airlock" : "Add to Airlock"}
-                            icon={isUnairlocking ? LockOpen : Lock}
-                            isPending={loading === "airlock"}
-                            disabled={loading !== null}
-                            onClick={handleAirlock}
-                        />
-                    )}
-                    <SelectionBarAction
-                        label="Remove"
-                        icon={Trash2}
-                        destructive
-                        isPending={loading === "delete"}
-                        disabled={loading !== null}
-                        onClick={handleDelete}
-                    />
-                </>
-            }>
-            {readyDownloads.length > 0 && (
-                <>
-                    <SelectionBarAction
-                        label="Copy links"
-                        icon={Copy}
-                        isPending={loading === "copy"}
-                        disabled={loading !== null}
-                        onClick={handleCopy}
-                    />
-                    <SelectionBarAction
-                        label="Download"
-                        icon={Download}
-                        isPending={loading === "download"}
-                        disabled={loading !== null}
-                        onClick={handleDownload}
-                    />
-                </>
-            )}
-        </SelectionBar>
+            isAllSelected={isAllSelected}
+            onToggleAll={onToggleAll}
+            actions={{
+                copy: readyDownloads.length > 0 ? action("copy", handleCopy) : undefined,
+                download: readyDownloads.length > 0 ? action("download", handleDownload) : undefined,
+                retry: retryDownloads.length > 0 ? action("retry", handleRetry) : undefined,
+                airlock:
+                    airlockTargets.length > 0
+                        ? { ...action("airlock", handleAirlock), unlock: isUnairlocking }
+                        : undefined,
+                delete: {
+                    ...action("delete", async () => (await confirmRemove(selectedDownloads)) && handleDelete()),
+                    text: "Remove",
+                },
+            }}
+        />
     );
 }

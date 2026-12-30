@@ -1,309 +1,107 @@
-"use client";
-
-import { Calendar, ChevronDown, ChevronUp, MapPin, Skull, User } from "lucide-react";
-import Link from "next/link";
-import { memo, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ExpandableText } from "@/components/expandable-text";
+import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { HERO_FRAME } from "@/features/media/components/hero-frame";
+import { resolveImageUrl } from "@/lib/media/images";
 import type { TraktPersonFull } from "@/lib/trakt";
-import { calculateAge, formatLocalizedDate } from "@/lib/utils";
+import { calculateAge, cn, formatLocalizedDate } from "@/lib/utils";
+import { DEPARTMENTS } from "./credits";
+import { PersonLinks } from "./person-links";
 
-// Person Header Component
-export const PersonHeader = memo(function PersonHeader({
-    person,
-    isLoading,
-}: {
-    person?: TraktPersonFull;
-    isLoading: boolean;
-}) {
-    const [bioExpanded, setBioExpanded] = useState(false);
+// Upright phones have the photo across the screen, above the name. Everything wider has it whole on the
+// right: faces fill these photos and backgrounds go from white to black, so a fade there hides the person
+const HEADER_CONTENT =
+    "relative mx-auto flex max-w-328 flex-row-reverse justify-between gap-8 px-4 pb-8 lg:gap-16 lg:px-10";
+const WITH_PHOTO = "pt-24 max-md:portrait:pt-[108vw]";
+// On phones a height in whole pixels, or the faded edge shows as a thin line
+const PORTRAIT =
+    "aspect-2/3 w-44 shrink-0 self-start rounded-2xl md:w-60 lg:w-80 max-md:portrait:absolute max-md:portrait:inset-x-0 max-md:portrait:top-0 max-md:portrait:aspect-auto max-md:portrait:h-[round(down,140vw,1px)] max-md:portrait:w-full max-md:portrait:rounded-none max-md:portrait:mask-b-from-60% max-md:portrait:mask-b-to-90%";
+const TEXT_COLUMN = "relative flex min-w-0 flex-1 flex-col justify-end gap-5";
+const PERSON_FACTS = "grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:flex sm:flex-wrap sm:gap-x-10";
 
-    if (isLoading) {
-        return (
-            <div className="relative">
-                {/* Backdrop skeleton */}
-                <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-6">
-                    <Skeleton className="w-full h-full rounded-none" />
-                </div>
-                {/* Content */}
-                <div className="relative pt-[12vh] sm:pt-[20vh] md:pt-[30vh] pb-8">
-                    <div className="grid md:grid-cols-[180px_1fr] lg:grid-cols-[240px_1fr] gap-6 md:gap-8">
-                        {/* Headshot skeleton */}
-                        <div className="space-y-4">
-                            <Skeleton className="max-md:max-w-[45vw] aspect-2/3 rounded-sm" />
-                        </div>
-                        {/* Info skeleton */}
-                        <div className="space-y-6">
-                            {/* Department label */}
-                            <div className="space-y-3">
-                                <Skeleton className="h-3 w-16" />
-                                <Skeleton className="h-10 sm:h-12 w-3/4" />
-                            </div>
-                            {/* Metadata line */}
-                            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                                <Skeleton className="h-4 w-32" />
-                                <Skeleton className="h-4 w-40" />
-                            </div>
-                            {/* Biography */}
-                            <div className="space-y-2 max-w-2xl">
-                                <Skeleton className="h-4 w-full" />
-                                <Skeleton className="h-4 w-full" />
-                                <Skeleton className="h-4 w-3/4" />
-                            </div>
-                            {/* External links */}
-                            <div className="flex flex-wrap items-center gap-5 pt-2">
-                                <Skeleton className="h-5 w-16" />
-                                <Skeleton className="h-5 w-16" />
-                                <Skeleton className="h-5 w-16" />
-                            </div>
-                        </div>
+export function PersonHeader({ person }: { person: TraktPersonFull }) {
+    // Trakt also has `fanart`, but it is mostly the poster of one film, title and all
+    // The API links the 400px size, which is soft at this width
+    const headshot = person.images?.headshot?.[0]?.replace("/medium/", "/full/");
+    const age = calculateAge(person.birthday, person.death);
+    const born = formatLocalizedDate(person.birthday);
+    const died = formatLocalizedDate(person.death);
+
+    const facts = [
+        ["Known for", DEPARTMENTS[person.known_for_department ?? ""]],
+        ["Born", born && (age !== null && !died ? `${born} (age ${age})` : born)],
+        ["Died", died && (age !== null ? `${died} (age ${age})` : died)],
+        ["From", person.birthplace],
+    ].filter(([, value]) => value);
+
+    return (
+        <header className={HERO_FRAME}>
+            <div
+                className={cn(
+                    HEADER_CONTENT,
+                    headshot
+                        ? WITH_PHOTO
+                        : "pt-[calc(var(--page-top)+var(--header-h)+3rem)] md:pt-[calc(var(--page-top)+var(--header-h)+1rem)]"
+                )}>
+                {headshot && (
+                    <img
+                        src={resolveImageUrl(headshot)}
+                        alt=""
+                        fetchPriority="high"
+                        decoding="async"
+                        className={cn(PORTRAIT, "animate-in object-cover object-top fade-in-0 duration-700")}
+                    />
+                )}
+                <div className={TEXT_COLUMN}>
+                    <h1 className="font-heading text-5xl leading-none font-semibold tracking-tight text-balance wrap-break-word sm:text-6xl lg:text-7xl">
+                        {person.name}
+                    </h1>
+                    {facts.length > 0 && (
+                        <dl className={PERSON_FACTS}>
+                            {facts.map(([label, value]) => (
+                                <div key={label}>
+                                    <dt className="text-muted-foreground">{label}</dt>
+                                    <dd className="font-medium text-pretty">{value}</dd>
+                                </div>
+                            ))}
+                        </dl>
+                    )}
+                    {person.biography && (
+                        <ExpandableText text={person.biography} clamp="line-clamp-4" className="whitespace-pre-line" />
+                    )}
+                    {/* Further down after a biography, whose More button sits in the gap */}
+                    <div className={cn(person.biography && "pt-4")}>
+                        <PersonLinks person={person} />
                     </div>
                 </div>
             </div>
-        );
-    }
+        </header>
+    );
+}
 
-    if (!person) return null;
-
-    const headshotUrl = person.images?.headshot?.[0] ? `https://${person.images.headshot[0]}` : null;
-
-    const fanartUrl = person.images?.fanart?.[0] ? `https://${person.images.fanart[0]}` : null;
-
-    const age = calculateAge(person.birthday, person.death);
-    const biographyLines = person.biography?.split("\n").filter(Boolean) || [];
-    const shouldTruncate = biographyLines.length > 3 || (person.biography?.length || 0) > 400;
-    const displayBio = bioExpanded ? person.biography : person.biography?.slice(0, 400);
-
+export function PersonHeaderSkeleton() {
     return (
-        <div className="relative">
-            {/* Backdrop - Image or Gradient Fallback */}
-            {fanartUrl ? (
-                <>
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-6">
-                        <img
-                            src={fanartUrl}
-                            alt=""
-                            className="w-full h-full object-cover opacity-30"
-                            loading="eager"
-                            decoding="async"
-                        />
-                    </div>
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-t from-background via-background/60 to-transparent -mt-6" />
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-r from-background/80 via-transparent to-background/80 -mt-6" />
-                </>
-            ) : headshotUrl ? (
-                <>
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen overflow-hidden -mt-6">
-                        <img
-                            src={headshotUrl}
-                            alt=""
-                            className="w-full h-full object-cover opacity-30 blur-2xl scale-110"
-                            loading="eager"
-                            decoding="async"
-                        />
-                    </div>
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-t from-background via-background/70 to-background/40 -mt-6" />
-                    <div className="absolute inset-0 left-1/2 -translate-x-1/2 w-screen bg-linear-to-r from-background/70 via-transparent to-background/70 -mt-6" />
-                </>
-            ) : null}
-
-            {/* Content */}
-            <div className={fanartUrl || headshotUrl ? "relative pt-[12vh] sm:pt-[20vh] md:pt-[30vh] pb-8" : "pb-8"}>
-                <div className="grid md:grid-cols-[180px_1fr] lg:grid-cols-[240px_1fr] gap-6 md:gap-8">
-                    {/* Headshot Column */}
-                    <div className="space-y-4">
-                        <div className="max-md:max-w-[45vw] aspect-2/3 overflow-hidden rounded-sm bg-muted/50">
-                            {headshotUrl ? (
-                                <img
-                                    src={headshotUrl}
-                                    alt={person.name}
-                                    className="w-full h-full object-cover"
-                                    loading="eager"
-                                    decoding="async"
-                                />
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center bg-muted/30">
-                                    <User className="size-16 text-muted-foreground/50" />
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Info Column */}
-                    <div className="space-y-6">
-                        {/* Name & Department */}
-                        <div className="space-y-3">
-                            <div className="text-xs tracking-widest uppercase text-muted-foreground">
-                                {person.known_for_department || "Person"}
+        <div className={HERO_FRAME}>
+            <div className={cn(HEADER_CONTENT, WITH_PHOTO)}>
+                <Skeleton className={PORTRAIT} />
+                <div className={TEXT_COLUMN}>
+                    <Skeleton className="h-12 w-72 max-w-full sm:h-15 sm:w-96 lg:h-18" />
+                    <div className={PERSON_FACTS}>
+                        {["w-16", "w-36", "w-44"].map((width) => (
+                            <div key={width}>
+                                <SkeletonText className="w-12" />
+                                <SkeletonText className={width} />
                             </div>
-                            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-light leading-tight">{person.name}</h1>
-                        </div>
-
-                        {/* Metadata Line */}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-                            {person.birthday && (
-                                <span className="flex items-center gap-1.5">
-                                    <Calendar className="size-4 text-primary/70" />
-                                    <span>{formatLocalizedDate(person.birthday)}</span>
-                                    {age && !person.death && (
-                                        <span className="text-foreground/60">({age} years old)</span>
-                                    )}
-                                </span>
-                            )}
-                            {person.birthplace && (
-                                <>
-                                    <span className="text-border">·</span>
-                                    <span className="flex items-center gap-1.5">
-                                        <MapPin className="size-4 text-primary/70" />
-                                        <span>{person.birthplace}</span>
-                                    </span>
-                                </>
-                            )}
-                            {person.death && (
-                                <>
-                                    <span className="text-border">·</span>
-                                    <span className="flex items-center gap-1.5">
-                                        <Skull className="size-4 text-muted-foreground/70" />
-                                        <span>{formatLocalizedDate(person.death)}</span>
-                                        {age && <span className="text-foreground/60">(aged {age})</span>}
-                                    </span>
-                                </>
-                            )}
-                        </div>
-
-                        {/* Biography */}
-                        {person.biography && (
-                            <div className="space-y-2">
-                                <p className="text-sm sm:text-base text-foreground/80 leading-relaxed max-w-2xl whitespace-pre-line">
-                                    {displayBio}
-                                    {shouldTruncate && !bioExpanded && "..."}
-                                </p>
-                                {shouldTruncate && (
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setBioExpanded(!bioExpanded)}
-                                        className="text-muted-foreground hover:text-foreground -ml-2">
-                                        {bioExpanded ? (
-                                            <>
-                                                Show less <ChevronUp className="size-4 ml-1" />
-                                            </>
-                                        ) : (
-                                            <>
-                                                Read more <ChevronDown className="size-4 ml-1" />
-                                            </>
-                                        )}
-                                    </Button>
-                                )}
-                            </div>
-                        )}
-
-                        {/* External Links */}
-                        <div className="flex flex-wrap items-center gap-5 pt-2">
-                            {person.ids?.imdb && (
-                                <Link
-                                    href={`https://www.imdb.com/name/${person.ids.imdb}`}
-                                    target="_blank"
-                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                                    <img
-                                        src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/imdb.svg"
-                                        alt=""
-                                        className="size-4 opacity-60 dark:invert"
-                                    />
-                                    IMDb
-                                </Link>
-                            )}
-                            {person.ids?.tmdb && (
-                                <Link
-                                    href={`https://www.themoviedb.org/person/${person.ids.tmdb}`}
-                                    target="_blank"
-                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                                    <img
-                                        src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/themoviedatabase.svg"
-                                        alt=""
-                                        className="size-4 opacity-60 dark:invert"
-                                    />
-                                    TMDB
-                                </Link>
-                            )}
-                            {person.ids?.trakt && (
-                                <Link
-                                    href={`https://trakt.tv/people/${person.ids.slug || person.ids.trakt}`}
-                                    target="_blank"
-                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                                    <img
-                                        src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/trakt.svg"
-                                        alt=""
-                                        className="size-4 opacity-60 dark:invert"
-                                    />
-                                    Trakt
-                                </Link>
-                            )}
-                            {person.social_ids?.twitter && (
-                                <Link
-                                    href={`https://twitter.com/${person.social_ids.twitter}`}
-                                    target="_blank"
-                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                                    <img
-                                        src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/x.svg"
-                                        alt=""
-                                        className="size-4 opacity-60 dark:invert"
-                                    />
-                                    Twitter
-                                </Link>
-                            )}
-                            {person.social_ids?.instagram && (
-                                <Link
-                                    href={`https://instagram.com/${person.social_ids.instagram}`}
-                                    target="_blank"
-                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                                    <img
-                                        src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/instagram.svg"
-                                        alt=""
-                                        className="size-4 opacity-60 dark:invert"
-                                    />
-                                    Instagram
-                                </Link>
-                            )}
-                            {person.social_ids?.facebook && (
-                                <Link
-                                    href={`https://facebook.com/${person.social_ids.facebook}`}
-                                    target="_blank"
-                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                                    <img
-                                        src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/facebook.svg"
-                                        alt=""
-                                        className="size-4 opacity-60 dark:invert"
-                                    />
-                                    Facebook
-                                </Link>
-                            )}
-                            {person.social_ids?.wikipedia && (
-                                <Link
-                                    href={`https://en.wikipedia.org/wiki/${person.social_ids.wikipedia}`}
-                                    target="_blank"
-                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                                    <img
-                                        src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/wikipedia.svg"
-                                        alt=""
-                                        className="size-4 opacity-60 dark:invert"
-                                    />
-                                    Wikipedia
-                                </Link>
-                            )}
-                            {person.homepage && (
-                                <Link
-                                    href={person.homepage}
-                                    target="_blank"
-                                    className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-                                    <span className="size-4 flex items-center justify-center text-xs">🌐</span>
-                                    Website
-                                </Link>
-                            )}
-                        </div>
+                        ))}
+                    </div>
+                    <SkeletonText lines={4} className="max-w-2xl text-sm leading-relaxed sm:text-base" />
+                    <div className="flex gap-2 pt-4">
+                        <SkeletonRepeat count={4}>
+                            <Skeleton className="size-11 rounded-full md:size-10" />
+                        </SkeletonRepeat>
                     </div>
                 </div>
             </div>
         </div>
     );
-});
+}

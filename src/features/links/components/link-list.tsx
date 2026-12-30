@@ -1,148 +1,100 @@
 "use client";
 
-import { Link2Off } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { ExplorerList } from "@/components/explorer-list";
 import { ListPagination } from "@/components/list-pagination";
-import { Checkbox } from "@/components/ui/checkbox";
-import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
+import { SkeletonRepeat } from "@/components/skeletons";
+import { DebridLoadError } from "@/features/accounts/components/debrid-load-error";
+import { TouchSelectingContext } from "@/hooks/use-touch-select";
 import { LinkContextMenu } from "./link-context-menu";
 import { LinkRow, LinkRowSkeleton } from "./link-row";
 import { LinkSelectionBar } from "./link-selection-bar";
 import { useLinks } from "./links-provider";
 
 export function LinkList() {
-    const { currentAccount } = useAuthGuaranteed();
-    const { downloads, isLoading, currentPage, totalPages, setPage } = useLinks();
+    const { downloads, isLoading, isError, isRefetching, refetch, currentPage, totalPages, hasMore, setPage } =
+        useLinks();
 
-    // Selection state with account tracking to reset on account change
-    const [selection, setSelection] = useState<{ accountId: string; ids: Set<string> }>({
-        accountId: currentAccount.id,
-        ids: new Set(),
-    });
+    const [selectedIds, setSelectedIds] = useState(new Set<string>());
 
-    // Reset selection if account changed (React-recommended pattern for derived state)
-    if (selection.accountId !== currentAccount.id) {
-        setSelection({ accountId: currentAccount.id, ids: new Set() });
-    }
-
-    const selectedIds = useMemo(
-        () => (selection.accountId === currentAccount.id ? selection.ids : new Set<string>()),
-        [selection, currentAccount.id]
-    );
-
-    const toggle = useCallback((id: string) => {
-        setSelection((prev) => {
-            const next = new Set(prev.ids);
-            if (next.has(id)) {
-                next.delete(id);
-            } else {
-                next.add(id);
-            }
-            return { ...prev, ids: next };
+    const toggle = (id: string) =>
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            if (!next.delete(id)) next.add(id);
+            return next;
         });
-    }, []);
 
-    const clearAll = useCallback(() => setSelection((prev) => ({ ...prev, ids: new Set() })), []);
+    const select = (ids: string[], checked: boolean) =>
+        setSelectedIds((prev) => {
+            const next = new Set(prev);
+            for (const id of ids) {
+                if (checked) next.add(id);
+                else next.delete(id);
+            }
+            return next;
+        });
 
-    // Selection state for current page
-    const pageIds = useMemo(() => downloads.map((d) => d.id), [downloads]);
-
-    const headerCheckboxState = useMemo(() => {
-        if (pageIds.length === 0) return false;
-        const selectedOnPage = pageIds.filter((id) => selectedIds.has(id));
-        if (selectedOnPage.length === pageIds.length) return true;
-        if (selectedOnPage.length > 0) return "indeterminate";
-        return false;
-    }, [pageIds, selectedIds]);
-
-    const handleSelectAll = useCallback(
-        (checked: boolean | "indeterminate") => {
-            setSelection((prev) => {
-                const next = new Set(prev.ids);
-                if (checked) {
-                    for (const id of pageIds) next.add(id);
-                } else {
-                    for (const id of pageIds) next.delete(id);
-                }
-                return { ...prev, ids: next };
-            });
-        },
-        [pageIds]
-    );
-
-    // Get selected downloads for bulk actions
-    const selectedDownloads = useMemo(() => downloads.filter((d) => selectedIds.has(d.id)), [downloads, selectedIds]);
-
-    if (isLoading) {
-        return (
-            <div className="-mx-4 md:mx-0 rounded-none md:rounded-sm border-y md:border border-border/50 overflow-hidden">
-                {[1, 2, 3].map((i) => (
-                    <LinkRowSkeleton key={i} />
-                ))}
-            </div>
+    const selectedDownloads = downloads.filter((d) => selectedIds.has(d.id));
+    const isAllSelected = downloads.length > 0 && selectedDownloads.length === downloads.length;
+    const handleSelectAll = (checked: boolean) =>
+        select(
+            downloads.map((d) => d.id),
+            checked
         );
-    }
-
-    if (downloads.length === 0 && currentPage === 1) {
-        return (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-                <Link2Off className="size-10 text-muted-foreground/50 mb-3" />
-                <p className="text-sm font-light text-foreground">No downloads yet</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                    Add links above to unlock and download files from supported hosters
-                </p>
-            </div>
-        );
-    }
 
     return (
         <>
-            <div className="-mx-4 md:mx-0 rounded-none md:rounded-sm border-y md:border border-border/50 overflow-hidden">
-                {/* Header with select all */}
-                <div className="flex items-center gap-3 px-3 py-2.5 border-b border-border/50 bg-muted/20">
-                    <Checkbox
-                        checked={headerCheckboxState}
-                        onCheckedChange={handleSelectAll}
-                        aria-label="Select all downloads on this page"
-                    />
-                    <span className="text-xs tracking-widest uppercase text-muted-foreground">
-                        {selectedIds.size > 0
-                            ? `${selectedIds.size} selected`
-                            : `${downloads.length} download${downloads.length !== 1 ? "s" : ""}`}
-                    </span>
-                    {totalPages > 1 && (
-                        <span className="text-xs text-muted-foreground ml-auto">
-                            Page {currentPage} of {totalPages}
-                        </span>
-                    )}
-                </div>
-
-                <LinkContextMenu downloads={downloads}>
-                    <div>
-                        {downloads.map((download) => (
-                            <LinkRow
-                                key={download.id}
-                                download={download}
-                                isSelected={selectedIds.has(download.id)}
-                                onToggleSelect={toggle}
-                            />
-                        ))}
+            <ExplorerList
+                title="Downloads"
+                currentPage={currentPage}
+                isAllSelected={isAllSelected || (selectedDownloads.length > 0 && "indeterminate")}
+                onSelectAll={handleSelectAll}
+                selectedCount={selectedDownloads.length}
+                onRefresh={refetch}
+                isRefreshing={isRefetching}>
+                {isLoading ? (
+                    <div className="bg-card">
+                        <SkeletonRepeat count={10}>
+                            <LinkRowSkeleton />
+                        </SkeletonRepeat>
                     </div>
-                </LinkContextMenu>
-            </div>
+                ) : downloads.length > 0 ? (
+                    <LinkContextMenu downloads={downloads}>
+                        <div className="bg-card">
+                            <TouchSelectingContext value={selectedDownloads.length > 0}>
+                                {downloads.map((download) => (
+                                    <LinkRow
+                                        key={download.id}
+                                        download={download}
+                                        isSelected={selectedIds.has(download.id)}
+                                        onToggleSelect={toggle}
+                                    />
+                                ))}
+                            </TouchSelectingContext>
+                        </div>
+                    </LinkContextMenu>
+                ) : isError ? (
+                    <DebridLoadError title="Couldn’t load your downloads" onRetry={refetch} />
+                ) : (
+                    <EmptyState title="No downloads yet. Paste a link above to unlock one." />
+                )}
+            </ExplorerList>
 
-            {/* Pagination */}
-            {totalPages > 1 && (
-                <ListPagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={setPage}
-                    className="mt-4"
-                />
-            )}
+            <ListPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                hasMore={hasMore}
+                onPageChange={setPage}
+            />
 
-            {/* Bulk actions drawer */}
-            <LinkSelectionBar selectedDownloads={selectedDownloads} onClearSelection={clearAll} />
+            <LinkSelectionBar
+                selectedDownloads={selectedDownloads}
+                onClearSelection={() => setSelectedIds(new Set())}
+                onDeselect={(ids) => select(ids, false)}
+                isAllSelected={isAllSelected}
+                onToggleAll={() => handleSelectAll(!isAllSelected)}
+            />
         </>
     );
 }

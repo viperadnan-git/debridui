@@ -1,151 +1,267 @@
 "use client";
 
-import { Loader2, type LucideIcon, X } from "lucide-react";
+import {
+    ArrowCounterClockwiseIcon,
+    CopyIcon,
+    DownloadSimpleIcon,
+    LockIcon,
+    LockOpenIcon,
+    PlaylistIcon,
+    TrashIcon,
+    XIcon,
+} from "@phosphor-icons/react";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import type { ReactNode } from "react";
+import { ShortcutKeys } from "@/components/shortcut-keys";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
+import { cn, plural } from "@/lib/utils";
 
-interface SelectionBarProps {
-    /** First part is emphasized; e.g. [{ count: 3, unit: "link" }, { count: 1, unit: "file" }] */
-    summary: { count: number; unit: string }[];
-    onClear: () => void;
-    /** Leading actions, after the summary */
-    children?: ReactNode;
-    /** Trailing actions, pushed to the end before Clear */
-    end?: ReactNode;
+// The ghost hover is close to the bar's own colour
+const ON_BAR =
+    "hover:bg-fill-strong focus-visible:border-foreground/60 focus-visible:ring-foreground/30 dark:hover:bg-fill-strong";
+
+interface SelectionAction {
+    onClick: () => void;
+    isPending: boolean;
+    disabled?: boolean;
 }
 
-/** Floating multi-select action bar, shown while `summary` has a non-zero count. */
-export function SelectionBar({ summary, onClear, children, end }: SelectionBarProps) {
+interface SelectionBarProps {
+    /** Last part is emphasized; e.g. [{ count: 3, unit: "link" }, { count: 1, unit: "file" }] */
+    summary: { count: number; unit: string }[];
+    onClear: () => void;
+    /** Mobile only; md+ selects all from the list header */
+    onToggleAll: () => void;
+    isAllSelected: boolean;
+    /** Leave out what the selection cannot do */
+    actions: {
+        copy?: SelectionAction;
+        download?: SelectionAction;
+        playlist?: SelectionAction;
+        retry?: SelectionAction;
+        /** `unlock` when everything selected is in the Airlock already */
+        airlock?: SelectionAction & { unlock: boolean };
+        /** `text` is "Delete" unless the page uses another word */
+        delete?: SelectionAction & { text?: string };
+    };
+}
+
+/**
+ * Multi-select actions, shown while `summary` has a non-zero count. Phones dock it over the tab bar;
+ * md+ floats it above the content.
+ */
+export function SelectionBar({ summary, onClear, onToggleAll, isAllSelected, actions }: SelectionBarProps) {
     const parts = summary.filter((p) => p.count > 0);
     const visible = parts.length > 0;
-    const summaryAria = `${parts.map((p) => `${p.count} ${p.unit}${p.count === 1 ? "" : "s"}`).join(" and ")} selected`;
+
+    const bind = (hotkey: "C" | "D" | "P" | "R" | "A" | "Delete" | "Backspace", action?: SelectionAction) => ({
+        hotkey,
+        callback: () => action?.onClick(),
+        options: { enabled: visible && !!action && !action.isPending && !action.disabled },
+    });
+    useHotkeys(
+        [
+            bind("C", actions.copy),
+            bind("D", actions.download),
+            bind("P", actions.playlist),
+            bind("R", actions.retry),
+            bind("A", actions.airlock),
+            bind("Delete", actions.delete),
+            // The Mac key named delete
+            bind("Backspace", actions.delete),
+            // In a field, Escape is for the field
+            { hotkey: "Escape", callback: onClear, options: { enabled: visible, ignoreInputs: true } },
+        ],
+        { requireReset: true }
+    );
+
+    const summaryText = parts.map((p) => plural(p.count, p.unit));
 
     return (
         <>
-            {/* Spacer keeps page content from sitting under the floating bar */}
+            {/* Spacer keeps page content from sitting under the bar */}
             <div aria-hidden className={cn("transition-[height] duration-300 ease-in-out", visible ? "h-20" : "h-0")} />
 
-            <TooltipProvider delayDuration={250}>
-                {/* biome-ignore lint/a11y/useSemanticElements: needs to remain a div for transform/positioning composition */}
-                <div
-                    role="region"
+            <TooltipProvider delay={250}>
+                <section
                     aria-label="Selection actions"
                     inert={!visible}
                     className={cn(
-                        "fixed left-1/2 z-40",
-                        // Float above the mobile tab bar; small inset on desktop
-                        "bottom-[calc(56px+env(safe-area-inset-bottom)+0.75rem)] md:bottom-6",
-                        // Width: full-bleed minus padding on mobile, hug content with a min width on desktop
-                        "w-[calc(100vw-1.5rem)] md:w-auto md:min-w-[24rem]",
-                        "transition-[opacity,transform] duration-300 ease-out",
-                        // Center against the SidebarInset on desktop by offsetting by half the sidebar width
-                        "-translate-x-1/2",
-                        "md:translate-x-[calc(-50%+var(--sidebar-width)/2)]",
-                        "md:group-has-data-[state=collapsed]/sidebar-wrapper:translate-x-[calc(-50%+var(--sidebar-width-icon)/2)]",
-                        visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0 pointer-events-none"
+                        "fixed z-45 dark bg-card text-foreground transition-[opacity,translate] duration-300 ease-out",
+                        "dark:bg-secondary dark:inset-shadow-[0_1px_rgb(255_255_255/0.14)]",
+                        "max-md:inset-x-0 max-md:bottom-0 max-md:rounded-t-4xl max-md:pb-[env(safe-area-inset-bottom)]",
+                        "md:bottom-6 md:left-1/2 md:flex md:h-11 md:items-center md:gap-0.5 md:rounded-full md:pr-1 md:pl-5",
+                        // Centered in the page, which starts after the sidebar
+                        "md:translate-x-[calc(-50%+var(--spacing-sidebar)/2)]",
+                        visible
+                            ? "translate-y-0 opacity-100"
+                            : "pointer-events-none translate-y-full opacity-0 md:translate-y-3"
                     )}>
-                    <div
-                        className={cn(
-                            "flex items-center h-12 gap-1 px-1.5",
-                            "bg-background/95 backdrop-blur-md backdrop-saturate-150",
-                            "border border-border/60 rounded-sm shadow-lg",
-                            "supports-backdrop-filter:bg-background/80"
-                        )}>
-                        <p className="sr-only" aria-live="polite">
-                            {summaryAria}
+                    <p className="sr-only" aria-live="polite">
+                        {visible && `${summaryText.join(" and ")} selected`}
+                    </p>
+
+                    {/* Touch areas reach 44px on phones */}
+                    <div className="flex h-12 items-center pr-14 pl-4 md:contents">
+                        <p className="flex items-baseline gap-2 whitespace-nowrap tabular-nums">
+                            <span className="text-base font-semibold md:text-sm">{summaryText.at(-1)}</span>
+                            {summaryText.length > 1 && (
+                                <span className="text-xs text-foreground/70">{summaryText[0]}</span>
+                            )}
                         </p>
-                        <div
-                            title={summaryAria}
-                            className="flex items-center gap-1.5 pl-2.5 pr-2 sm:gap-2 sm:pr-3 min-w-0 whitespace-nowrap">
-                            {parts.map((part, i) => (
-                                <span key={part.unit} className="flex items-center gap-1.5">
-                                    {i > 0 && (
-                                        <span className="text-border" aria-hidden>
-                                            ·
-                                        </span>
-                                    )}
-                                    <span
-                                        className={cn(
-                                            "tabular-nums text-sm font-medium",
-                                            i === 0 ? "text-foreground" : "text-muted-foreground sm:text-foreground"
-                                        )}>
-                                        {part.count}
-                                    </span>
-                                    <span className="hidden sm:inline text-[11px] tracking-widest uppercase text-muted-foreground font-light">
-                                        {part.unit}
-                                        {part.count === 1 ? "" : "s"}
-                                    </span>
-                                </span>
-                            ))}
-                        </div>
-
-                        <div className="h-5 w-px bg-border/60 shrink-0" />
-
-                        {children && (
-                            <div className="flex items-center gap-0.5 min-w-0 overflow-x-auto scrollbar-none">
-                                {children}
-                            </div>
-                        )}
-
-                        <div className="flex items-center gap-0.5 ml-auto shrink-0">
-                            {children && end && <div className="h-5 w-px bg-border/40 mx-1 shrink-0" />}
-                            {end}
-                            <div className="pl-1 border-l border-border/60">
-                                <SelectionBarAction
-                                    label="Clear selection"
-                                    icon={X}
-                                    onClick={onClear}
-                                    className="text-muted-foreground hover:text-foreground"
-                                />
-                            </div>
-                        </div>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={onToggleAll}
+                            className={cn(
+                                "relative ml-auto bg-fill-strong after:absolute after:-inset-y-1.5 after:inset-x-0 md:hidden",
+                                ON_BAR
+                            )}>
+                            {isAllSelected ? "Deselect all" : "Select all"}
+                        </Button>
                     </div>
-                </div>
+
+                    <Separator
+                        orientation="vertical"
+                        className="max-md:hidden data-vertical:h-5 data-vertical:self-center bg-foreground/20 mr-1.5 ml-4"
+                    />
+
+                    <div className="mx-3 mb-2 flex md:contents">
+                        <SelectionBarActions {...actions} />
+                    </div>
+
+                    <Separator
+                        orientation="vertical"
+                        className="max-md:hidden data-vertical:h-5 data-vertical:self-center bg-foreground/20 mx-1.5"
+                    />
+
+                    {/* Last for the keyboard too; phones show it at the end of the top row */}
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        title="Clear selection"
+                        aria-label="Clear selection"
+                        onClick={onClear}
+                        className={cn(
+                            "text-foreground/70 max-md:absolute max-md:top-1.5 max-md:right-3 max-md:bg-fill-strong max-md:after:absolute max-md:after:-inset-1",
+                            ON_BAR
+                        )}>
+                        <XIcon weight="bold" />
+                    </Button>
+                </section>
             </TooltipProvider>
         </>
     );
 }
 
-interface SelectionBarActionProps {
-    label: string;
-    icon: LucideIcon;
-    isPending?: boolean;
-    disabled?: boolean;
-    onClick: () => void;
-    destructive?: boolean;
-    className?: string;
+function SelectionBarActions({
+    copy,
+    download,
+    playlist,
+    retry,
+    airlock,
+    delete: remove,
+}: SelectionBarProps["actions"]) {
+    return (
+        <>
+            {copy && <SelectionBarAction text="Copy" label="Copy links" shortcut="C" icon={<CopyIcon />} {...copy} />}
+            {download && (
+                <SelectionBarAction
+                    text="Download"
+                    label="Download"
+                    shortcut="D"
+                    icon={<DownloadSimpleIcon weight="bold" />}
+                    {...download}
+                />
+            )}
+            {playlist && (
+                <SelectionBarAction
+                    text="Playlist"
+                    label="Download M3U playlist"
+                    shortcut="P"
+                    icon={<PlaylistIcon />}
+                    {...playlist}
+                />
+            )}
+            {retry && (
+                <SelectionBarAction
+                    text="Retry"
+                    label="Retry"
+                    shortcut="R"
+                    icon={<ArrowCounterClockwiseIcon weight="bold" />}
+                    {...retry}
+                />
+            )}
+            {airlock && (
+                <SelectionBarAction
+                    text={airlock.unlock ? "Unlock" : "Airlock"}
+                    label={airlock.unlock ? "Remove from Airlock" : "Add to Airlock"}
+                    shortcut="A"
+                    icon={airlock.unlock ? <LockOpenIcon /> : <LockIcon />}
+                    onClick={airlock.onClick}
+                    isPending={airlock.isPending}
+                    disabled={airlock.disabled}
+                />
+            )}
+            {remove && (
+                <SelectionBarAction
+                    text={remove.text ?? "Delete"}
+                    label={remove.text ?? "Delete"}
+                    shortcut="Del"
+                    icon={<TrashIcon />}
+                    destructive
+                    onClick={remove.onClick}
+                    isPending={remove.isPending}
+                    disabled={remove.disabled}
+                />
+            )}
+        </>
+    );
 }
 
-export function SelectionBarAction({
+interface SelectionBarActionProps extends SelectionAction {
+    label: string;
+    text: string;
+    shortcut: string;
+    icon: ReactNode;
+    destructive?: boolean;
+}
+
+function SelectionBarAction({
     label,
-    icon: Icon,
+    text,
+    shortcut,
+    icon,
     isPending,
     disabled,
     onClick,
     destructive,
-    className,
 }: SelectionBarActionProps) {
     return (
         <Tooltip>
-            <TooltipTrigger asChild>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={label}
-                    disabled={isPending || disabled}
-                    onClick={onClick}
-                    className={cn(
-                        "size-9 shrink-0",
-                        destructive && "text-destructive hover:bg-destructive/10 hover:text-destructive",
-                        className
-                    )}>
-                    {isPending ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-4" />}
-                </Button>
-            </TooltipTrigger>
+            <TooltipTrigger
+                render={
+                    <Button
+                        variant="ghost"
+                        aria-label={label}
+                        disabled={isPending || disabled}
+                        onClick={onClick}
+                        className={cn(
+                            ON_BAR,
+                            "max-md:h-12 max-md:rounded-2xl max-md:min-w-0 max-md:flex-1 max-md:flex-col max-md:gap-1 max-md:px-0 max-md:text-xs max-md:has-[>svg]:px-0 max-md:[&_svg]:size-5",
+                            destructive && "[&_svg]:text-destructive"
+                        )}>
+                        {isPending ? <Spinner /> : icon}
+                        {text}
+                    </Button>
+                }
+            />
             <TooltipContent side="top" className="text-xs">
                 {label}
+                <ShortcutKeys keys={[shortcut]} />
             </TooltipContent>
         </Tooltip>
     );

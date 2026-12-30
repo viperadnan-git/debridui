@@ -1,21 +1,20 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 import { GOOGLE_CLIENT_ID } from "@/lib/constants";
 
 interface GoogleSignInButtonProps {
-    callbackURL?: string;
+    callbackURL: string;
     disabled?: boolean;
 }
 
-export function GoogleSignInButton({ callbackURL = "/dashboard", disabled }: GoogleSignInButtonProps) {
+export function GoogleSignInButton({ callbackURL, disabled }: GoogleSignInButtonProps) {
     const [isLoading, setIsLoading] = useState(false);
 
-    // Runtime comparison for Docker env injection support
     // Placeholder strings are replaced at container startup, so comparison must happen here
     if (!GOOGLE_CLIENT_ID) {
         return null;
@@ -23,27 +22,37 @@ export function GoogleSignInButton({ callbackURL = "/dashboard", disabled }: Goo
 
     async function handleGoogleSignIn() {
         setIsLoading(true);
+        const fail = (error: unknown) => {
+            setIsLoading(false);
+            toast.error("Failed to sign in with Google");
+            console.error("Google sign-in error:", error);
+        };
         try {
-            await authClient.signIn.social({
+            const { error } = await authClient.signIn.social({
                 provider: "google",
                 callbackURL,
             });
+            // Without an error, stay disabled while the browser moves to Google
+            if (error) fail(error);
         } catch (error) {
-            toast.error("Failed to sign in with Google");
-            console.error("Google sign-in error:", error);
-            setIsLoading(false);
+            fail(error);
         }
     }
 
     const isDisabled = disabled || isLoading;
 
     return (
-        <Button type="button" variant="outline" onClick={handleGoogleSignIn} disabled={isDisabled} className="w-full">
+        <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            onClick={handleGoogleSignIn}
+            disabled={isDisabled}
+            className="w-full">
             {isLoading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Spinner />
             ) : (
-                // biome-ignore lint/a11y/noSvgWithoutTitle: decorative brand glyph; parent button supplies the accessible name
-                <svg className="mr-2 h-4 w-4" viewBox="0 0 24 24">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
                     <path
                         d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                         fill="#4285F4"
@@ -62,7 +71,7 @@ export function GoogleSignInButton({ callbackURL = "/dashboard", disabled }: Goo
                     />
                 </svg>
             )}
-            {isLoading ? "Connecting..." : "Continue with Google"}
+            {isLoading ? "Connecting…" : "Continue with Google"}
         </Button>
     );
 }

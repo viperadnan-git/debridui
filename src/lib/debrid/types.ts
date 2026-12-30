@@ -1,6 +1,5 @@
 import type { AccountType } from "@/lib/schemas";
 
-// Base type for common properties
 type BaseDebridNode = {
     name: string;
     children: DebridNode[];
@@ -20,7 +19,6 @@ export type DebridFolderNode = BaseDebridNode & {
     type: "folder";
 };
 
-// Discriminated union for type safety
 export type DebridNode = DebridFileNode | DebridFolderNode;
 
 export type DebridFile = {
@@ -48,10 +46,9 @@ export type DebridFile = {
 
 export type DebridFileList = {
     files: DebridFile[];
-    offset: number;
-    limit: number;
     hasMore: boolean;
-    total?: number;
+    /** Missing when the service does not say how many there are */
+    totalPages?: number;
 };
 
 export type DebridFileStatus =
@@ -124,9 +121,13 @@ export class DebridRateLimitError extends DebridError {
         this.name = "DebridRateLimitError";
         this.retryAfter = retryAfter;
     }
+
+    static fromResponse(response: Response, type: AccountType, message = "Rate limit exceeded") {
+        const retryAfter = response.headers.get("Retry-After");
+        return new DebridRateLimitError(message, type, retryAfter ? parseInt(retryAfter, 10) : undefined);
+    }
 }
 
-// Web download types (unified across clients)
 export type WebDownload = {
     id: string;
     name: string;
@@ -141,7 +142,7 @@ export type WebDownload = {
     airlocked?: boolean;
 };
 
-export type WebDownloadStatus = "pending" | "processing" | "completed" | "failed" | "cached";
+export type WebDownloadStatus = "pending" | "processing" | "completed" | "failed" | "cached" | "expired";
 
 export type WebDownloadAddResult = {
     link: string;
@@ -155,8 +156,7 @@ export type WebDownloadAddResult = {
 
 export type WebDownloadList = {
     downloads: WebDownload[];
-    offset: number;
-    limit: number;
     hasMore: boolean;
-    total?: number;
+    /** Missing when the service does not say how many there are */
+    totalPages?: number;
 };

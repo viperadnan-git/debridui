@@ -19,6 +19,7 @@ import { AccountType } from "@/lib/schemas";
 import { getProxyUrl } from "@/lib/utils";
 import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
+import { searchFiles } from "./search";
 import { buildTree } from "./tree";
 
 type TorrentStatus =
@@ -121,19 +122,36 @@ export default class RealDebridClient extends BaseClient {
         };
     }
 
-    private async makeRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+    private async send(path: string, options: RequestInit = {}): Promise<Response> {
         await this.rateLimiter.acquire();
         const url = getProxyUrl(`${this.baseUrl}${path}`);
 
-        const response = await fetch(url, {
+        return fetch(url, {
             ...options,
             headers: {
                 ...this.authHeaders,
                 ...options.headers,
             },
         });
+    }
 
-        return RealDebridClient.validateResponse<T>(response);
+    private async makeRequest<T>(path: string, options?: RequestInit): Promise<T> {
+        return RealDebridClient.validateResponse<T>(await this.send(path, options));
+    }
+
+    private async listPage<T>(path: string, offset: number, limit: number) {
+        // `offset=0` gets an empty 204, so the first page leaves it out
+        const response = await this.send(`${path}?limit=${limit}${offset ? `&offset=${offset}` : ""}`);
+        // An empty list, or a page past the end, is a 204 without a body or a total
+        const items = (await RealDebridClient.validateResponse<T[] | undefined>(response)) ?? [];
+        // Readable only if the CORS proxy exposes it, as proxy.worker.js does
+        const total = Number(response.headers.get("X-Total-Count"));
+
+        return {
+            items,
+            hasMore: total ? offset + items.length < total : items.length === limit,
+            totalPages: total ? Math.ceil(total / limit) : undefined,
+        };
     }
 
     private static async validateResponse<T>(response: Response): Promise<T> {
@@ -142,7 +160,7 @@ export default class RealDebridClient extends BaseClient {
         }
 
         if (response.status === 429) {
-            throw new DebridRateLimitError("Rate limit exceeded", AccountType.REALDEBRID);
+            throw DebridRateLimitError.fromResponse(response, AccountType.REALDEBRID);
         }
 
         let data: T | RDApiError;
@@ -205,30 +223,6 @@ export default class RealDebridClient extends BaseClient {
         };
     }
 
-    static async getAuthPin(): Promise<{
-        pin: string;
-        check: string;
-        redirect_url: string;
-    }> {
-        return {
-            pin: "REALDEBRID_API_KEY",
-            check: "direct_api_key",
-            redirect_url: "https://real-debrid.com/apitoken",
-        };
-    }
-
-    static async validateAuthPin(pin: string, check: string): Promise<{ success: boolean; apiKey?: string }> {
-        if (check === "direct_api_key") {
-            try {
-                await RealDebridClient.getUser(pin);
-                return { success: true, apiKey: pin };
-            } catch {
-                return { success: false };
-            }
-        }
-        return { success: false };
-    }
-
     async getTorrentList({
         offset = 0,
         limit = 20,
@@ -236,18 +230,9 @@ export default class RealDebridClient extends BaseClient {
         offset?: number;
         limit?: number;
     } = {}): Promise<DebridFileList> {
-        // Real-Debrid returns 204 when offset param is present — use page-based pagination instead
-        const page = Math.floor(offset / limit) + 1;
-        const torrents = await this.makeRequest<RDTorrentListItem[]>(`/torrents?page=${page}&limit=${limit}`);
-        const files = torrents.map((t) => this.mapToDebridFile(t));
+        const { items, ...pages } = await this.listPage<RDTorrentListItem>("/torrents", offset, limit);
 
-        return {
-            files,
-            offset,
-            limit,
-            // X-Total-Count header exists but is not exposed via CORS
-            hasMore: torrents.length === limit,
-        };
+        return { files: items.map((t) => this.mapToDebridFile(t)), ...pages };
     }
 
     async findTorrents(searchQuery: string): Promise<DebridFile[]> {
@@ -255,23 +240,16 @@ export default class RealDebridClient extends BaseClient {
             return (await this.getTorrentList({ limit: 100 })).files;
         }
 
-        const results: DebridFile[] = [];
-        let offset = 0;
-        const limit = 100;
-        const maxResults = 100;
-        const query = searchQuery.toLowerCase();
-        const maxPages = 10;
-
-        for (let page = 0; page < maxPages && results.length < maxResults; page++) {
-            const { files, hasMore } = await this.getTorrentList({ offset, limit });
-            const matches = files.filter((f) => f.name.toLowerCase().includes(query));
-            results.push(...matches);
-
-            if (!hasMore || results.length >= maxResults) break;
-            offset += limit;
+        const all: DebridFile[] = [];
+        const limit = 5000; // The most the API sends at once
+        let hasMore = true;
+        while (hasMore) {
+            const page = await this.getTorrentList({ offset: all.length, limit });
+            all.push(...page.files);
+            hasMore = page.hasMore && page.files.length > 0;
         }
 
-        return results.slice(0, maxResults);
+        return (await searchFiles(all, searchQuery)).slice(0, 100);
     }
 
     async findTorrentById(torrentId: string): Promise<DebridFile | null> {
@@ -451,10 +429,11 @@ export default class RealDebridClient extends BaseClient {
         }
 
         try {
-            const patterns = await queryClient.fetchQuery({
+            const patterns = await queryClient.query({
                 queryKey: RealDebridClient.FOLDER_PATTERNS_KEY,
                 queryFn: async () => {
                     const response = await fetch(getProxyUrl("https://api.real-debrid.com/rest/1.0/hosts/regexFolder"));
+                    if (!response.ok) throw new Error(`Folder patterns: ${response.status}`);
                     const rawPatterns: string[] = await response.json();
 
                     // Convert PHP-style regex "/pattern/" to pattern string for storage
@@ -463,7 +442,7 @@ export default class RealDebridClient extends BaseClient {
                         .map((p) => p.match(/^\/(.+)\/$/)?.[1] ?? null)
                         .filter((p): p is string => p !== null);
                 },
-                staleTime: 24 * 60 * 60 * 1000, // 24 hours
+                staleTime: 24 * 60 * 60 * 1000,
             });
 
             RealDebridClient.compiledPatterns = patterns
@@ -476,8 +455,8 @@ export default class RealDebridClient extends BaseClient {
                 })
                 .filter((r): r is RegExp => r !== null);
         } catch {
-            // Fetch failed - return empty (all links treated as single files)
-            RealDebridClient.compiledPatterns = [];
+            // Treats all links as single files for now; the next one asks again
+            return [];
         }
 
         return RealDebridClient.compiledPatterns;
@@ -520,11 +499,10 @@ export default class RealDebridClient extends BaseClient {
     }
 
     async getWebDownloadList({ offset, limit }: { offset: number; limit: number }): Promise<WebDownloadList> {
-        const page = Math.floor(offset / limit) + 1;
-        const downloads = await this.makeRequest<RDDownload[]>(`/downloads?page=${page}&limit=${limit}`);
+        const { items, ...pages } = await this.listPage<RDDownload>("/downloads", offset, limit);
 
         return {
-            downloads: downloads.map((dl) => ({
+            downloads: items.map((dl) => ({
                 id: dl.id,
                 name: dl.filename,
                 originalLink: dl.link,
@@ -534,9 +512,7 @@ export default class RealDebridClient extends BaseClient {
                 createdAt: new Date(dl.generated),
                 host: dl.host,
             })),
-            offset,
-            limit,
-            hasMore: downloads.length === limit,
+            ...pages,
         };
     }
 

@@ -8,21 +8,27 @@ import {
     removeFromSearchHistory,
 } from "@/features/search/actions/search-history";
 import type { SearchHistory } from "@/lib/db/schema";
-import type { clearSearchHistorySchema, recordSearchPickSchema, removeSearchPickSchema } from "@/lib/schemas";
+import type { recordSearchPickSchema, removeSearchPickSchema } from "@/lib/schemas";
+import type { ConfirmOptions } from "@/stores/confirm";
 
 const SEARCH_HISTORY_KEY = ["search-history"];
 
-/** Fetch the user's search history (newest first). */
-export function useSearchHistory(provider?: string) {
+export const CLEAR_SEARCH_HISTORY: ConfirmOptions = {
+    title: "Clear search history?",
+    description: "This removes all your recent searches. It can’t be undone.",
+    confirmText: "Clear",
+    variant: "destructive",
+};
+
+export function useSearchHistory() {
     return useQuery({
-        queryKey: provider ? [...SEARCH_HISTORY_KEY, provider] : SEARCH_HISTORY_KEY,
-        queryFn: () => getSearchHistory(provider),
-        staleTime: 1000 * 60, // 1 minute
+        queryKey: SEARCH_HISTORY_KEY,
+        queryFn: () => getSearchHistory(),
+        staleTime: 1000 * 60,
         refetchOnWindowFocus: true,
     });
 }
 
-/** Record a search pick — fire-and-forget from the click handler. */
 export function useRecordSearchPick() {
     const queryClient = useQueryClient();
 
@@ -34,7 +40,6 @@ export function useRecordSearchPick() {
     });
 }
 
-/** Remove a single entry. */
 export function useRemoveFromSearchHistory() {
     const queryClient = useQueryClient();
 
@@ -65,12 +70,11 @@ export function useRemoveFromSearchHistory() {
     });
 }
 
-/** Clear all search history (optionally scoped to one provider). */
 export function useClearSearchHistory() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (input?: z.infer<typeof clearSearchHistorySchema>) => clearSearchHistory(input),
+        mutationFn: () => clearSearchHistory(),
         onMutate: async () => {
             await queryClient.cancelQueries({ queryKey: SEARCH_HISTORY_KEY });
             const previousHistory = queryClient.getQueryData(SEARCH_HISTORY_KEY);

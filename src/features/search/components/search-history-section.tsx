@@ -1,229 +1,84 @@
 "use client";
 
 import { useRouter } from "@bprogress/next/app";
-import { Clock, Film, Star, Tv, X } from "lucide-react";
-import { memo, useState } from "react";
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { EmptyState } from "@/components/empty-state";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { CommandList } from "@/components/ui/command";
+import { getTitleHref } from "@/features/media/utils/title-href";
 import {
-    useClearSearchHistory,
     useRecordSearchPick,
     useRemoveFromSearchHistory,
     useSearchHistory,
 } from "@/features/search/hooks/use-search-history";
+import { toHistoryMedia } from "@/features/search/lib/search-pick";
 import type { SearchHistory } from "@/lib/db/schema";
 import { cn } from "@/lib/utils";
-import { SearchItemWrapper } from "./search-item-wrapper";
+import { ClearHistoryButton } from "./clear-history-button";
+import { SEARCH_LIST, TitlesSkeleton } from "./search-results";
+import { SearchTitleItem } from "./search-title-item";
 
-interface SearchHistorySectionProps {
-    variant?: "modal" | "page";
-    onItemClick?: () => void;
-    /** Maximum entries to render. Defaults: 20 on page, 8 in modal. */
-    limit?: number;
-}
+const MAX_ENTRIES = 8;
 
-/** Derive the route URL for a history entry. URL structure lives here so it can change without a backfill. */
-function deriveHref(entry: SearchHistory): string {
-    switch (entry.metadata.kind) {
-        case "trakt": {
-            const m = entry.metadata;
-            return `/${m.type}s/${m.slug ?? m.imdbId ?? entry.providerId}`;
-        }
-        default:
-            return "/";
-    }
-}
-
-function deriveKicker(entry: SearchHistory): string {
-    switch (entry.metadata.kind) {
-        case "trakt":
-            return entry.metadata.type === "movie" ? "Film" : "Series";
-        default:
-            return entry.provider;
-    }
-}
-
-function derivePoster(entry: SearchHistory): string | undefined {
-    if (entry.metadata.kind === "trakt") return entry.metadata.posterUrl;
-    return undefined;
-}
-
-function deriveSubtitle(entry: SearchHistory): string | undefined {
-    if (entry.metadata.kind === "trakt") return entry.metadata.subtitle;
-    return undefined;
-}
-
-function deriveYear(entry: SearchHistory): number | undefined {
-    if (entry.metadata.kind === "trakt") return entry.metadata.year;
-    return undefined;
-}
-
-function deriveRating(entry: SearchHistory): number | undefined {
-    if (entry.metadata.kind === "trakt") return entry.metadata.rating;
-    return undefined;
-}
-
-const HistoryRow = memo(function HistoryRow({
-    entry,
-    variant,
-    onSelect,
-    onRemove,
-}: {
-    entry: SearchHistory;
-    variant: "modal" | "page";
-    onSelect: (entry: SearchHistory) => void;
-    onRemove: () => void;
-}) {
-    const [imgError, setImgError] = useState(false);
-    const poster = derivePoster(entry);
-    const kicker = deriveKicker(entry);
-    const subtitle = deriveSubtitle(entry);
-    const year = deriveYear(entry);
-    const rating = deriveRating(entry);
-    const isMovie = entry.metadata.kind === "trakt" && entry.metadata.type === "movie";
-    const Icon = isMovie ? Film : Tv;
-
-    return (
-        <SearchItemWrapper
-            data={entry}
-            variant={variant}
-            onSelect={onSelect}
-            commandValue={`history-${entry.provider}-${entry.providerId}`}
-            commandKeywords={[entry.title, kicker, subtitle ?? ""]}>
-            <div className="shrink-0 w-12 h-[72px] sm:w-14 sm:h-[84px] overflow-hidden rounded-sm bg-muted/50 ring-1 ring-border/30">
-                {poster && !imgError ? (
-                    <img
-                        src={poster}
-                        onError={() => setImgError(true)}
-                        alt={entry.title}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                        decoding="async"
-                    />
-                ) : (
-                    <div className="w-full h-full flex items-center justify-center">
-                        <Icon className="size-4 text-muted-foreground" />
-                    </div>
-                )}
-            </div>
-            <div className="flex-1 min-w-0">
-                <h4 className="font-light truncate text-sm sm:text-base">{entry.title}</h4>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
-                    <span
-                        className={cn("tracking-[0.2em] uppercase", isMovie ? "text-amber-400/90" : "text-sky-400/90")}>
-                        {kicker}
-                    </span>
-                    {year && (
-                        <>
-                            <span className="text-border">·</span>
-                            <span className="tabular-nums">{year}</span>
-                        </>
-                    )}
-                    {!!rating && (
-                        <>
-                            <span className="text-border">·</span>
-                            <span className="inline-flex items-center gap-1">
-                                <Star className="size-3 fill-[#F5C518] text-[#F5C518] -translate-y-px" />
-                                <span className="tabular-nums">{rating.toFixed(1)}</span>
-                            </span>
-                        </>
-                    )}
-                </div>
-                {subtitle && (
-                    <p className="text-xs text-muted-foreground/80 leading-relaxed line-clamp-2 mt-1.5 max-w-2xl">
-                        {subtitle}
-                    </p>
-                )}
-            </div>
-            <button
-                type="button"
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onRemove();
-                }}
-                onPointerDown={(e) => e.stopPropagation()}
-                aria-label="Remove from history"
-                className="shrink-0 inline-flex items-center justify-center size-7 rounded-sm text-muted-foreground/50 hover:text-destructive hover:bg-destructive/10 transition-colors opacity-100 sm:opacity-0 sm:group-hover/row:opacity-100 focus-visible:opacity-100 cursor-pointer">
-                <X className="size-3.5" />
-            </button>
-        </SearchItemWrapper>
-    );
-});
-
-export const SearchHistorySection = memo(function SearchHistorySection({
-    variant = "page",
-    onItemClick,
-    limit,
-}: SearchHistorySectionProps) {
-    const isModal = variant === "modal";
+export function SearchHistorySection({ onClose }: { onClose: () => void }) {
     const router = useRouter();
-    const { data: history = [] } = useSearchHistory();
+    const { data: history = [], isLoading } = useSearchHistory();
     const { mutate: removeEntry } = useRemoveFromSearchHistory();
-    const { mutate: clearAll } = useClearSearchHistory();
     const { mutate: recordPick } = useRecordSearchPick();
-    const [confirmOpen, setConfirmOpen] = useState(false);
-
-    if (history.length === 0) return null;
-
-    const cap = limit ?? (isModal ? 8 : 20);
-    const entries = history.slice(0, cap);
 
     const handleSelect = (entry: SearchHistory) => {
-        router.push(deriveHref(entry));
-        if (entry.metadata.kind === "trakt") {
-            recordPick({
-                provider: "trakt",
-                providerId: entry.providerId,
-                title: entry.title,
-                metadata: entry.metadata,
-            });
-        }
-        onItemClick?.();
+        router.push(getTitleHref({ [entry.metadata.type]: toHistoryMedia(entry) }));
+        recordPick({ provider: "trakt", providerId: entry.providerId, title: entry.title, metadata: entry.metadata });
+        onClose();
     };
 
-    const listClass = isModal
-        ? "divide-y divide-border/30"
-        : "-mx-4 lg:mx-0 divide-y divide-border/30 lg:border lg:border-border/40 lg:rounded-sm lg:overflow-hidden";
-    const headerPadding = isModal ? "px-4 lg:px-5" : undefined;
+    if (!isLoading && history.length === 0) {
+        return (
+            <>
+                {/* The field points at a list, even an empty one */}
+                <CommandList label="Recent searches" />
+                <EmptyState
+                    icon={<MagnifyingGlassIcon weight="bold" />}
+                    title="Find something to watch"
+                    description="Search films, series and your files, or paste a link from IMDb or Trakt."
+                />
+            </>
+        );
+    }
 
     return (
-        <section className="space-y-4 sm:space-y-5">
-            <div className={cn("flex items-center justify-between gap-2", headerPadding)}>
-                <div className="flex items-center gap-2">
-                    <Clock className="size-3.5 text-muted-foreground/70 shrink-0" />
-                    <h3 className="text-[10px] sm:text-xs tracking-[0.25em] uppercase text-muted-foreground">Recent</h3>
-                    <span className="text-[10px] sm:text-xs text-muted-foreground/60 tabular-nums">
-                        · {String(entries.length).padStart(2, "0")}
-                    </span>
-                </div>
-                <button
-                    type="button"
-                    onClick={() => setConfirmOpen(true)}
-                    className="text-[10px] tracking-[0.25em] uppercase text-muted-foreground/60 hover:text-destructive transition-colors cursor-pointer">
-                    Clear
-                </button>
+        <section className="flex min-h-0 flex-col">
+            <div className="flex h-10 shrink-0 items-center justify-between gap-4 px-5 pt-2">
+                <h2 className="text-base font-semibold">Recent</h2>
+                <ClearHistoryButton disabled={isLoading} />
             </div>
 
-            <div className={listClass}>
-                {entries.map((entry) => (
-                    <HistoryRow
+            <CommandList label="Recent searches" className={SEARCH_LIST}>
+                {isLoading && <TitlesSkeleton />}
+                {history.slice(0, MAX_ENTRIES).map((entry, i) => (
+                    <SearchTitleItem
                         key={`${entry.provider}-${entry.providerId}`}
-                        entry={entry}
-                        variant={variant}
-                        onSelect={handleSelect}
-                        onRemove={() => removeEntry({ provider: entry.provider, providerId: entry.providerId })}
-                    />
+                        media={toHistoryMedia(entry)}
+                        type={entry.metadata.type}
+                        value={`row-${i}`}
+                        onSelect={() => handleSelect(entry)}>
+                        {/* A list option cannot hold a button, so this is for the pointer; the keyboard has Shift+Delete */}
+                        <span
+                            aria-hidden
+                            data-remove
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                removeEntry({ provider: entry.provider, providerId: entry.providerId });
+                            }}
+                            className={cn(
+                                buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                                "text-muted-foreground opacity-0 group-hover/command-item:opacity-100 group-data-[selected=true]/command-item:opacity-100 hover:bg-fill-strong pointer-coarse:size-11 pointer-coarse:opacity-100"
+                            )}>
+                            <XIcon weight="bold" />
+                        </span>
+                    </SearchTitleItem>
                 ))}
-            </div>
-
-            <ConfirmDialog
-                open={confirmOpen}
-                onOpenChange={setConfirmOpen}
-                title="Clear search history?"
-                description="This will remove every entry from your recent searches. This action cannot be undone."
-                confirmText="Clear all"
-                variant="destructive"
-                onConfirm={() => clearAll({})}
-            />
+            </CommandList>
         </section>
     );
-});
+}

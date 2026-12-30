@@ -1,76 +1,62 @@
 "use client";
 
-import { AlertCircle, Loader2 } from "lucide-react";
+import { WarningCircleIcon } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { Spinner } from "@/components/ui/spinner";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import type { DebridFileNode } from "@/lib/debrid/types";
-import { AccountType } from "@/lib/schemas";
 import { getProxyUrl } from "@/lib/utils";
 
 interface TextPreviewProps {
-    file: DebridFileNode;
     downloadUrl: string;
-    onLoad?: () => void;
-    onError?: (error: Error) => void;
 }
 
-export function TextPreview({ downloadUrl, onLoad, onError }: TextPreviewProps) {
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-    const [content, setContent] = useState<string>("");
-    const { currentAccount } = useAuthGuaranteed();
+async function fetchText(url: string, signal: AbortSignal) {
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error(`Failed to fetch: ${response.status}`);
+    return response.text();
+}
+
+export function TextPreview({ downloadUrl }: TextPreviewProps) {
+    const { client } = useAuthGuaranteed();
+    const url = client.proxiesFileReads ? getProxyUrl(downloadUrl) : downloadUrl;
+    // Without content the file could not be loaded
+    const [result, setResult] = useState<{ url: string; content?: string }>();
 
     useEffect(() => {
-        const fetchContent = async () => {
-            try {
-                setLoading(true);
-                setError(null);
-
-                const useProxy = currentAccount.type === AccountType.ALLDEBRID;
-                const fetchUrl = useProxy ? getProxyUrl(downloadUrl) : downloadUrl;
-
-                const response = await fetch(fetchUrl);
-                if (!response.ok) {
-                    throw new Error(`Failed to fetch: ${response.statusText}`);
-                }
-
-                const text = await response.text();
-                setContent(text);
-                setLoading(false);
-                onLoad?.();
-            } catch (err) {
-                const errorMessage = err instanceof Error ? err.message : "Failed to load file";
-                setError(errorMessage);
-                setLoading(false);
-                onError?.(err instanceof Error ? err : new Error(errorMessage));
-            }
+        const controller = new AbortController();
+        const show = (content?: string) => {
+            if (!controller.signal.aborted) setResult({ url, content });
         };
+        fetchText(url, controller.signal)
+            .then(show)
+            .catch(() => show());
+        return () => controller.abort();
+    }, [url]);
 
-        fetchContent();
-    }, [downloadUrl, currentAccount.type, onLoad, onError]);
-
-    if (loading) {
+    if (result?.url !== url) {
         return (
             <div className="w-full h-full flex items-center justify-center bg-background">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                <Spinner className="h-8 w-8 text-muted-foreground" />
             </div>
         );
     }
 
-    if (error) {
+    if (result.content === undefined) {
         return (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-background text-foreground">
-                <AlertCircle className="h-12 w-12 mb-2 text-destructive" />
-                <p className="text-sm">Failed to load file</p>
-                <p className="text-xs text-muted-foreground mt-1">{error}</p>
-            </div>
+            <EmptyState
+                icon={<WarningCircleIcon />}
+                title="Couldn’t load this file"
+                description="Download it to open it on your device."
+                className="h-full bg-background px-16"
+            />
         );
     }
 
     return (
         <div className="w-full h-full overflow-auto bg-background">
-            <pre className="whitespace-pre-wrap font-mono text-sm text-foreground bg-foreground/10 min-h-full wrap-break-word p-6 max-w-4xl mx-auto">
-                {content}
+            <pre className="whitespace-pre-wrap font-mono text-sm text-foreground bg-fill-strong min-h-full wrap-break-word p-6 max-w-4xl mx-auto">
+                {result.content}
             </pre>
         </div>
     );

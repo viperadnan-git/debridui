@@ -1,65 +1,87 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { Children, type ComponentProps, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
-const SCROLL_AMOUNT = 300;
+const SCROLL_ARROW =
+    "absolute inset-y-0 z-10 my-auto rounded-full border-foreground/15 opacity-0 transition-opacity duration-300 group-hover/scroll:opacity-100 disabled:hidden max-lg:hidden pointer-coarse:hidden";
 
-export function ScrollCarousel({ className, children, ...props }: React.ComponentProps<typeof ScrollArea>) {
-    const containerRef = useRef<HTMLDivElement>(null);
-    const scrollContainerRef = useRef<HTMLDivElement>(null);
+/** Addon catalogs list 100 titles; building them all at once stalls scrolling */
+const BATCH = 20;
 
-    useEffect(() => {
-        const container = containerRef.current;
-        const viewport = scrollContainerRef.current?.querySelector("[data-radix-scroll-area-viewport]");
-        if (!container || !viewport) return;
+/**
+ * Free-scrolling row, edge to edge below `lg`; from `lg` up it bleeds by the parent's `--row-bleed`.
+ * The browser does the scrolling, so it stays smooth while the page is busy.
+ * It clips what sticks out, so it keeps 4px above and below for the items' focus rings.
+ * Long rows add items as their end comes near.
+ * Children must be `ScrollCarouselItem`s.
+ */
+export function ScrollCarousel({ className, children, ...props }: ComponentProps<"section">) {
+    const ref = useRef<HTMLElement>(null);
+    const [canScroll, setCanScroll] = useState({ left: false, right: false });
 
-        const checkScrollable = () => {
-            const isScrollable = viewport.scrollWidth > viewport.clientWidth;
-            container.dataset.scrollable = String(isScrollable);
-        };
+    const [shown, setShown] = useState(BATCH);
+    const items = Children.toArray(children);
 
-        checkScrollable();
+    const update = () => {
+        if (!ref.current) return;
+        const { scrollLeft, clientWidth, scrollWidth } = ref.current;
+        const left = scrollLeft > 1;
+        const right = scrollLeft + clientWidth < scrollWidth - 1;
+        if (shown < items.length && scrollWidth - scrollLeft < clientWidth * 3) setShown(shown + BATCH);
+        setCanScroll((old) => (old.left === left && old.right === right ? old : { left, right }));
+    };
 
-        const resizeObserver = new ResizeObserver(checkScrollable);
-        resizeObserver.observe(viewport);
-
-        return () => resizeObserver.disconnect();
-    }, []);
-
-    const scroll = useCallback((direction: "left" | "right") => {
-        const viewport = scrollContainerRef.current?.querySelector("[data-radix-scroll-area-viewport]");
-        if (!viewport) return;
-
-        viewport.scrollBy({
-            left: direction === "left" ? -SCROLL_AMOUNT : SCROLL_AMOUNT,
-            behavior: "smooth",
-        });
-    }, []);
+    const scroll = (direction: 1 | -1) =>
+        ref.current?.scrollBy({ left: ref.current.clientWidth * 0.8 * direction, behavior: "smooth" });
 
     return (
-        <div ref={containerRef} className="relative group/scroll">
+        <div
+            className={cn("group/scroll relative -mx-4 lg:mx-[calc(var(--row-bleed,0px)*-1)]", className)}
+            onPointerEnter={update}>
+            <section
+                ref={ref}
+                data-arrow-nav
+                onScroll={update}
+                className="flex overflow-x-auto py-1 overflow-y-hidden overscroll-x-contain scrollbar-none"
+                {...props}>
+                {items.slice(0, shown)}
+            </section>
             <Button
-                variant="outline"
+                variant="secondary"
                 size="icon"
-                className="scroll-carousel-btn scroll-carousel-btn-left max-lg:hidden! absolute -left-4 top-1/2 -translate-y-1/2 z-10 size-8 rounded-sm bg-card/90 backdrop-blur-sm border-border/50 opacity-0 group-hover/scroll:opacity-100 transition-all duration-300 hover:bg-card hover:border-primary/30 hover:text-primary"
-                onClick={() => scroll("left")}>
-                <ChevronLeft className="size-4" />
+                // Focus scrolls the row by itself
+                tabIndex={-1}
+                aria-label="Scroll back"
+                disabled={!canScroll.left}
+                onClick={() => scroll(-1)}
+                className={cn(SCROLL_ARROW, "left-2")}>
+                <CaretLeftIcon weight="bold" />
             </Button>
             <Button
-                variant="outline"
+                variant="secondary"
                 size="icon"
-                className="scroll-carousel-btn scroll-carousel-btn-right max-lg:hidden! absolute -right-4 top-1/2 -translate-y-1/2 z-10 size-8 rounded-sm bg-card/90 backdrop-blur-sm border-border/50 opacity-0 group-hover/scroll:opacity-100 transition-all duration-300 hover:bg-card hover:border-primary/30 hover:text-primary"
-                onClick={() => scroll("right")}>
-                <ChevronRight className="size-4" />
+                tabIndex={-1}
+                aria-label="Scroll forward"
+                disabled={!canScroll.right}
+                onClick={() => scroll(1)}
+                className={cn(SCROLL_ARROW, "right-2")}>
+                <CaretRightIcon weight="bold" />
             </Button>
-            <ScrollArea ref={scrollContainerRef} className={cn(className)} {...props}>
-                {children}
-                <ScrollBar orientation="horizontal" className="hidden" />
-            </ScrollArea>
         </div>
+    );
+}
+
+export function ScrollCarouselItem({ className, ...props }: ComponentProps<"div">) {
+    return (
+        <div
+            className={cn(
+                "shrink-0 pl-3 first:pl-4 last:pr-4 lg:first:pl-[var(--row-bleed,0px)] lg:last:pr-[var(--row-bleed,0px)]",
+                className
+            )}
+            {...props}
+        />
     );
 }

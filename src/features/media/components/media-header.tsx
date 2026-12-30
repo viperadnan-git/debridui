@@ -1,14 +1,26 @@
-import { ArrowUpRightIcon, Play, Star } from "lucide-react";
-import Link from "next/link";
-import { memo } from "react";
+"use client";
+
+import { FilmSlateIcon } from "@phosphor-icons/react";
+import { type ReactNode, useEffect, useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
+import { ExpandableText } from "@/components/expandable-text";
+import { SkeletonText } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTraktNextEpisode, useTraktPeople, useTraktRatings } from "@/features/media/hooks/use-trakt";
+import { getMakers, getPersonHref } from "@/features/media/utils/people";
+import { getYouTubeId } from "@/features/media/utils/youtube";
 import { getBackdropUrl, getPosterUrl } from "@/lib/media/images";
-import type { TraktMedia } from "@/lib/trakt";
-import { MediaOverview } from "./media-overview";
-import { MediaStats } from "./media-stats";
-import { WatchButton } from "./watch-button";
+import type { TraktMedia, TraktPerson } from "@/lib/trakt";
+import { cn, formatLocalizedDate, formatRuntime, plural } from "@/lib/utils";
+import { CreditRoll } from "./credit-roll";
+import { HERO_FRAME } from "./hero-frame";
+import { HeroTextSkeleton } from "./hero-text-skeleton";
+import { MediaTitle } from "./media-title";
+import { MoviePlayButton, ShowPlayButton } from "./play-button";
+import { Rating } from "./rating";
+import { VideoDialog } from "./video-dialog";
 
 interface MediaHeaderProps {
     media: TraktMedia;
@@ -16,339 +28,212 @@ interface MediaHeaderProps {
     type: "movie" | "show";
 }
 
-export const MediaHeader = memo(function MediaHeader({ media, type }: MediaHeaderProps) {
-    const posterUrl =
-        getPosterUrl(media.images) ||
-        `https://placehold.co/300x450/1a1a1a/3e3e3e?text=${encodeURIComponent(media.title)}`;
-    const backdropUrl = getBackdropUrl(media.images);
-    const kicker = type === "movie" ? "Film" : "Series";
+// Phones and tablets get these from the cast row and About instead
+const HEADER_CREDITS = "max-lg:hidden [--credit-axis:5rem]";
+
+function HeroFrame({ art, children }: { art: ReactNode; children: ReactNode }) {
+    return (
+        <div className={HERO_FRAME}>
+            {art}
+            <div className="relative mx-auto flex max-w-328 flex-col justify-end px-4 pb-8 portrait:pt-[78vw] md:portrait:pt-[64vw] landscape:min-h-[80svh] landscape:pt-24 lg:px-10">
+                {children}
+            </div>
+        </div>
+    );
+}
+
+/** When the film would finish if it started now */
+function EndsAt({ minutes }: { minutes: number }) {
+    const [now, setNow] = useState(Date.now);
+
+    useEffect(() => {
+        const timer = setInterval(() => setNow(Date.now()), 30_000);
+        return () => clearInterval(timer);
+    }, []);
+
+    const end = new Date(now + minutes * 60_000);
+    return (
+        <span className="font-normal text-muted-foreground">
+            ends {end.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
+        </span>
+    );
+}
+
+/** When the next episode airs, or the status without one */
+function ShowStatus({ mediaId, status }: { mediaId: string; status?: string }) {
+    const { data: next, isPending } = useTraktNextEpisode(mediaId);
+
+    // Always one line, so the date arriving late moves nothing
+    return (
+        <p
+            className={cn(
+                "min-h-[1lh] text-sm font-medium first-letter:uppercase",
+                next?.first_aired ? "text-brand" : "text-muted-foreground"
+            )}>
+            {next?.first_aired
+                ? `Season ${next.season}, episode ${next.number} airs ${formatLocalizedDate(next.first_aired)}`
+                : !isPending && status}
+        </p>
+    );
+}
+
+function HeaderArt({ media }: { media: TraktMedia }) {
+    const poster = getPosterUrl(media.images);
+    const image = getBackdropUrl(media.images) ?? poster;
+    if (!image) {
+        return (
+            <ArtPlaceholder className="bg-background portrait:bottom-auto portrait:aspect-2/3 portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:aspect-4/5" />
+        );
+    }
 
     return (
-        <div className="relative">
-            {/* Backdrop — shorter on mobile, taller from md up */}
-            <div className="absolute inset-x-0 top-0 -mt-6 h-[42vh] sm:h-[50vh] md:h-[60vh] lg:h-[85vh] overflow-hidden left-1/2 -translate-x-1/2 w-screen">
-                {backdropUrl ? (
-                    <img
-                        src={backdropUrl}
-                        alt=""
-                        className="w-full h-full object-cover opacity-50"
-                        loading="eager"
-                        decoding="async"
-                    />
+        <div className="absolute inset-0 animate-in overflow-hidden fade-in-0 duration-700">
+            <picture>
+                {poster && <source media="(orientation: portrait)" srcSet={poster} />}
+                {/* Portrait fades out the lower poster, where many print the title. Its height is in
+                                whole pixels, or the faded edge shows as a thin line */}
+                <img
+                    src={image}
+                    alt=""
+                    className="w-full object-cover portrait:h-[round(down,150vw,1px)] portrait:object-top portrait:mask-b-from-25% portrait:mask-b-to-62% md:portrait:h-[round(down,(100vw-var(--spacing-sidebar))*1.25,1px)] landscape:h-full landscape:object-[50%_20%]"
+                    decoding="async"
+                />
+            </picture>
+            <div className="absolute inset-0 portrait:hidden bg-linear-to-t from-background via-background/50 via-30% to-transparent to-70%" />
+            <div className="absolute inset-0 portrait:hidden bg-linear-to-r from-background/85 via-background/40 via-40% to-transparent to-70%" />
+        </div>
+    );
+}
+
+interface HeaderFactsProps extends Pick<MediaHeaderProps, "media" | "type"> {
+    ratings: ReturnType<typeof useTraktRatings>["data"];
+    isLoading: boolean;
+}
+
+function HeaderFacts({ media, type, ratings, isLoading }: HeaderFactsProps) {
+    return (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm font-medium tabular-nums sm:gap-x-3">
+            {media.year && <span>{media.year}</span>}
+            {/* Without an address it is plain text */}
+            <a
+                href={(ratings?.imdb?.rating && ratings.imdb.link) || undefined}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative flex rounded-sm transition-opacity focus-ring after:absolute after:-inset-x-1 after:-inset-y-3 [&:any-link:active]:opacity-70 pointer-fine:[&:any-link:hover]:opacity-80">
+                {/* Held back until the IMDb answer is in, so the score never changes on screen */}
+                <Rating
+                    imdb={ratings?.imdb?.rating}
+                    fallback={media.rating}
+                    className={cn("min-w-14 transition-opacity", isLoading && "opacity-0")}
+                />
+            </a>
+            {!!media.runtime && (
+                <span className="flex gap-1.5">
+                    {formatRuntime(media.runtime)}
+                    {type === "movie" && <EndsAt minutes={media.runtime} />}
+                </span>
+            )}
+            {type === "show" && !!media.aired_episodes && <span>{plural(media.aired_episodes, "episode")}</span>}
+            {media.certification && <Badge variant="outline">{media.certification}</Badge>}
+        </div>
+    );
+}
+
+function HeaderActions({ media, mediaId, type }: MediaHeaderProps) {
+    const imdbId = media.ids?.imdb;
+    const trailerId = getYouTubeId(media.trailer);
+
+    return (
+        <div className="flex gap-3">
+            {imdbId &&
+                (type === "movie" ? (
+                    <MoviePlayButton media={media} imdbId={imdbId} />
                 ) : (
-                    <img
-                        src={posterUrl}
-                        alt=""
-                        className="w-full h-full object-cover opacity-40 blur-2xl scale-110"
-                        loading="eager"
-                        decoding="async"
-                    />
-                )}
-                <div className="absolute inset-0 bg-linear-to-t from-background via-background/60 to-transparent" />
-                <div className="absolute inset-0 bg-linear-to-r from-background/70 via-transparent to-background/70" />
-            </div>
-
-            {/* Content */}
-            <div className="relative pt-[16vh] sm:pt-[20vh] md:pt-[26vh] lg:pt-[30vh] pb-4 md:pb-6 lg:pb-8">
-                <div className="grid md:grid-cols-[200px_1fr] lg:grid-cols-[240px_1fr] gap-5 md:gap-8">
-                    {/* Mobile/Tablet: poster + title side-by-side. Desktop: poster column only. */}
-                    <div className="flex gap-4 md:block md:space-y-4">
-                        <div className="w-24 sm:w-32 md:w-full shrink-0 aspect-2/3 overflow-hidden rounded-sm bg-muted/30 ring-1 ring-border/40 shadow-2xl shadow-black/40">
-                            <img
-                                src={posterUrl}
-                                alt={media.title}
-                                className="w-full h-full object-cover"
-                                loading="eager"
-                                decoding="async"
-                            />
-                        </div>
-
-                        {/* Mobile title block — sits next to poster */}
-                        <div className="flex-1 min-w-0 flex flex-col justify-end gap-2 md:hidden">
-                            <div className="text-[10px] tracking-[0.25em] uppercase text-muted-foreground">
-                                {kicker}
-                            </div>
-                            <h1 className="text-2xl sm:text-3xl font-light leading-[1.1] line-clamp-3">
-                                {media.title}
-                            </h1>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                                {media.year && <span>{media.year}</span>}
-                                {!!media.rating && (
-                                    <>
-                                        <span className="text-border">·</span>
-                                        <span className="inline-flex items-center gap-1">
-                                            <Star className="size-3 fill-[#F5C518] text-[#F5C518] -translate-y-px" />
-                                            <span className="text-foreground font-medium">
-                                                {media.rating.toFixed(1)}
-                                            </span>
-                                        </span>
-                                    </>
-                                )}
-                                {media.runtime && (
-                                    <>
-                                        <span className="text-border">·</span>
-                                        <span>{media.runtime}m</span>
-                                    </>
-                                )}
-                                {media.certification && (
-                                    <>
-                                        <span className="text-border">·</span>
-                                        <Badge className="text-[10px] px-1.5 py-0">{media.certification}</Badge>
-                                    </>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* Desktop action buttons under poster */}
-                        <div className="hidden md:flex flex-col gap-2">
-                            {type === "movie" && media.ids?.imdb && (
-                                <WatchButton request={{ imdbId: media.ids.imdb, type: "movie", media }}>
-                                    <Button size="lg" className="w-full gap-2">
-                                        <Play className="size-4 fill-current" />
-                                        Watch Now
-                                    </Button>
-                                </WatchButton>
-                            )}
-                            {media.trailer && (
-                                <Button asChild variant="outline" size="lg" className="w-full">
-                                    <Link href={media.trailer} target="_blank" rel="noopener">
-                                        Watch Trailer
-                                        <ArrowUpRightIcon className="size-4 ml-1.5 opacity-50" />
-                                    </Link>
-                                </Button>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Info Column */}
-                    <div className="space-y-4 md:space-y-5 lg:space-y-6">
-                        {/* Desktop-only title block (mobile shows it next to poster) */}
-                        <div className="hidden md:block space-y-3">
-                            <div className="text-xs tracking-[0.25em] uppercase text-muted-foreground">{kicker}</div>
-                            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-light leading-tight">{media.title}</h1>
-                        </div>
-
-                        {/* Mobile primary action — placed right after title for thumb reach */}
-                        {type === "movie" && media.ids?.imdb && (
-                            <div className="md:hidden flex gap-2">
-                                <WatchButton request={{ imdbId: media.ids.imdb, type: "movie", media }}>
-                                    <Button className="flex-1 gap-2">
-                                        <Play className="size-4 fill-current" />
-                                        Watch Now
-                                    </Button>
-                                </WatchButton>
-                                {media.trailer && (
-                                    <Button asChild variant="outline" size="icon" aria-label="Trailer">
-                                        <Link href={media.trailer} target="_blank" rel="noopener">
-                                            <ArrowUpRightIcon className="size-4" />
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
-                        )}
-
-                        {/* Desktop metadata line */}
-                        <div className="hidden md:flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                            {media.year && <span>{media.year}</span>}
-                            {!!media.rating && (
-                                <>
-                                    <span className="text-border">·</span>
-                                    <span className="flex items-center gap-1.5">
-                                        <Star className="size-4 fill-[#F5C518] text-[#F5C518] -translate-y-px" />
-                                        <span className="text-foreground font-medium">{media.rating.toFixed(1)}</span>
-                                        <span className="text-muted-foreground/60">/10</span>
-                                    </span>
-                                </>
-                            )}
-                            {media.runtime && (
-                                <>
-                                    <span className="text-border">·</span>
-                                    <span>{media.runtime}m</span>
-                                </>
-                            )}
-                            {media.certification && (
-                                <>
-                                    <span className="text-border">·</span>
-                                    <Badge>{media.certification}</Badge>
-                                </>
-                            )}
-                        </div>
-
-                        {/* Genres */}
-                        {media.genres && media.genres.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 md:gap-2">
-                                {media.genres.map((genre) => (
-                                    <span
-                                        key={genre}
-                                        className="text-[11px] md:text-xs text-foreground/80 px-2 md:px-2.5 py-0.5 md:py-1 bg-muted/50 rounded-sm">
-                                        {genre}
-                                    </span>
-                                ))}
-                            </div>
-                        )}
-
-                        {/* Overview */}
-                        {media.overview && <MediaOverview text={media.overview} />}
-
-                        {/* Stats */}
-                        <MediaStats media={media} type={type} />
-
-                        {/* External Links — compact, text always visible */}
-                        {media.ids && (
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:gap-x-4 sm:text-sm lg:gap-x-5 lg:gap-y-2 lg:pt-1">
-                                {media.homepage && (
-                                    <Link
-                                        href={media.homepage}
-                                        target="_blank"
-                                        className="inline-flex items-center gap-1.5 lg:gap-2 text-muted-foreground hover:text-foreground transition-colors">
-                                        <ArrowUpRightIcon className="size-3.5 lg:size-4 opacity-60" />
-                                        Website
-                                    </Link>
-                                )}
-                                {media.ids?.imdb && (
-                                    <Link
-                                        href={`https://www.imdb.com/title/${media.ids?.imdb}`}
-                                        target="_blank"
-                                        className="inline-flex items-center gap-1.5 lg:gap-2 text-muted-foreground hover:text-foreground transition-colors">
-                                        <img
-                                            src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/imdb.svg"
-                                            alt=""
-                                            className="size-3.5 lg:size-4 opacity-60 dark:invert"
-                                        />
-                                        IMDb
-                                    </Link>
-                                )}
-                                {media.ids.tmdb && (
-                                    <Link
-                                        href={`https://www.themoviedb.org/${type}/${media.ids.tmdb}`}
-                                        target="_blank"
-                                        className="inline-flex items-center gap-1.5 lg:gap-2 text-muted-foreground hover:text-foreground transition-colors">
-                                        <img
-                                            src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/themoviedatabase.svg"
-                                            alt=""
-                                            className="size-3.5 lg:size-4 opacity-60 dark:invert"
-                                        />
-                                        TMDB
-                                    </Link>
-                                )}
-                                {media.ids.trakt && (
-                                    <Link
-                                        href={`https://trakt.tv/${type === "movie" ? "movies" : "shows"}/${media.ids.trakt}`}
-                                        target="_blank"
-                                        className="inline-flex items-center gap-1.5 lg:gap-2 text-muted-foreground hover:text-foreground transition-colors">
-                                        <img
-                                            src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/trakt.svg"
-                                            alt=""
-                                            className="size-3.5 lg:size-4 opacity-60 dark:invert"
-                                        />
-                                        Trakt
-                                    </Link>
-                                )}
-                                {type === "show" && media.ids?.imdb && (
-                                    <Link
-                                        href={`https://tvcharts.co/show/${media.ids?.imdb}`}
-                                        target="_blank"
-                                        className="inline-flex items-center gap-1.5 lg:gap-2 text-muted-foreground hover:text-foreground transition-colors">
-                                        <ArrowUpRightIcon className="size-3.5 lg:size-4 opacity-60" />
-                                        TV Charts
-                                    </Link>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
+                    !!media.aired_episodes && <ShowPlayButton media={media} mediaId={mediaId} imdbId={imdbId} />
+                ))}
+            {trailerId && (
+                <VideoDialog videoId={trailerId} title={`${media.title} trailer`}>
+                    <Button
+                        size="lg"
+                        variant="secondary"
+                        className="h-16 gap-2.5 px-6 backdrop-blur-sm max-sm:w-16 max-sm:px-0">
+                        <FilmSlateIcon className="size-7 sm:size-6" />
+                        <span className="max-sm:sr-only">Trailer</span>
+                    </Button>
+                </VideoDialog>
+            )}
         </div>
     );
-});
+}
 
-// Mirrors MediaHeader's exact layout/heights so the loaded header swaps in with no shift.
-export const MediaHeaderSkeleton = memo(function MediaHeaderSkeleton() {
+export function MediaHeader({ media, mediaId, type }: MediaHeaderProps) {
+    const { data: people, isPending: peoplePending } = useTraktPeople(mediaId, type);
+    const { data: ratings, isLoading: ratingsLoading } = useTraktRatings(mediaId, type);
+
+    const names = (list?: { person: TraktPerson }[]) =>
+        list?.slice(0, 3).map(({ person }) => ({
+            name: person.name,
+            href: getPersonHref(person),
+        })) ?? [];
+    const credits = [
+        { role: "Starring", names: names(people?.cast), pendingLines: peoplePending ? 3 : 0 },
+        {
+            role: type === "movie" ? "Director" : "Created by",
+            names: names(getMakers(people, type)),
+            pendingLines: peoplePending ? 1 : 0,
+        },
+        {
+            role: "Genres",
+            names: media.genres?.slice(0, 2).map((genre) => ({ name: genre.replaceAll("-", " ") })) ?? [],
+        },
+    ].filter((credit) => credit.names.length || credit.pendingLines);
+
     return (
-        <div className="relative">
-            <div className="absolute inset-x-0 top-0 -mt-6 h-[42vh] sm:h-[50vh] md:h-[60vh] lg:h-[85vh] overflow-hidden left-1/2 -translate-x-1/2 w-screen">
-                <Skeleton className="w-full h-full rounded-none opacity-60" />
-                <div className="absolute inset-0 bg-linear-to-t from-background via-background/60 to-transparent" />
-                <div className="absolute inset-0 bg-linear-to-r from-background/70 via-transparent to-background/70" />
-            </div>
-
-            <div className="relative pt-[16vh] sm:pt-[20vh] md:pt-[26vh] lg:pt-[30vh] pb-4 md:pb-6 lg:pb-8">
-                <div className="grid md:grid-cols-[200px_1fr] lg:grid-cols-[240px_1fr] gap-5 md:gap-8">
-                    <div className="flex gap-4 md:block md:space-y-4">
-                        <Skeleton className="w-24 sm:w-32 md:w-full shrink-0 aspect-2/3 rounded-sm" />
-
-                        <div className="flex-1 min-w-0 flex flex-col justify-end gap-2 md:hidden">
-                            <Skeleton className="h-3 w-14" />
-                            <Skeleton className="h-7 sm:h-9 w-5/6" />
-                            <Skeleton className="h-7 sm:h-9 w-3/5" />
-                            <div className="flex flex-wrap items-center gap-2 pt-1">
-                                <Skeleton className="h-3 w-10" />
-                                <Skeleton className="h-3 w-12" />
-                                <Skeleton className="h-3 w-10" />
-                            </div>
-                        </div>
-
-                        <div className="hidden md:flex flex-col gap-2">
-                            <Skeleton className="h-10 w-full" />
-                            <Skeleton className="h-10 w-full" />
-                        </div>
+        <HeroFrame art={<HeaderArt media={media} />}>
+            <div className="grid animate-in fade-in-0 slide-in-from-bottom-2 duration-500 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
+                <div className="min-w-0 space-y-4">
+                    {/* A title without a logo is shorter; hold the logo's height */}
+                    <div className="flex min-h-16 items-end sm:min-h-24 lg:min-h-32">
+                        <MediaTitle media={media} as="h1" />
                     </div>
 
-                    <div className="space-y-4 md:space-y-5 lg:space-y-6">
-                        <div className="hidden md:block space-y-3">
-                            <Skeleton className="h-3 w-16" />
-                            <Skeleton className="h-9 lg:h-12 w-3/4" />
-                            <Skeleton className="h-9 lg:h-12 w-1/2" />
-                        </div>
+                    <HeaderFacts media={media} type={type} ratings={ratings} isLoading={ratingsLoading} />
 
-                        <div className="md:hidden flex gap-2">
-                            <Skeleton className="h-9 flex-1" />
-                            <Skeleton className="h-9 w-9" />
-                        </div>
+                    {type === "show" && <ShowStatus mediaId={mediaId} status={media.status} />}
 
-                        <div className="hidden md:flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <Skeleton className="h-4 w-12" />
-                            <Skeleton className="h-4 w-16" />
-                            <Skeleton className="h-4 w-12" />
-                            <Skeleton className="h-5 w-10" />
-                        </div>
+                    <HeaderActions media={media} mediaId={mediaId} type={type} />
 
-                        <div className="flex flex-wrap gap-1.5 md:gap-2">
-                            <Skeleton className="h-5 w-14 rounded-sm" />
-                            <Skeleton className="h-5 w-20 rounded-sm" />
-                            <Skeleton className="h-5 w-16 rounded-sm" />
-                        </div>
-
-                        <div className="space-y-1.5 max-w-2xl">
-                            <Skeleton className="h-3.5 w-full" />
-                            <Skeleton className="h-3.5 w-full" />
-                            <Skeleton className="h-3.5 w-2/3" />
-                        </div>
-
-                        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 pt-1">
-                            <div className="flex items-baseline gap-2">
-                                <Skeleton className="h-2.5 w-12" />
-                                <Skeleton className="h-3 w-8" />
-                            </div>
-                            <div className="flex items-baseline gap-2">
-                                <Skeleton className="h-2.5 w-12" />
-                                <Skeleton className="h-3 w-8" />
-                            </div>
-                            <div className="flex items-baseline gap-2">
-                                <Skeleton className="h-2.5 w-12" />
-                                <Skeleton className="h-3 w-10" />
-                            </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-4 lg:gap-x-5 pt-1">
-                            <Skeleton className="h-3.5 w-16" />
-                            <Skeleton className="h-3.5 w-14" />
-                            <Skeleton className="h-3.5 w-16" />
-                            <Skeleton className="h-3.5 w-14" />
-                        </div>
-                    </div>
+                    {media.overview && <ExpandableText text={media.overview} className="min-h-[3lh]" />}
                 </div>
+
+                <CreditRoll credits={credits} className={HEADER_CREDITS} />
             </div>
-        </div>
+        </HeroFrame>
     );
-});
+}
+
+export function MediaHeaderSkeleton({ type }: { type?: "movie" | "show" }) {
+    return (
+        <HeroFrame
+            art={
+                <Skeleton className="absolute inset-x-0 top-0 rounded-none mask-b-from-25% portrait:aspect-2/3 portrait:mask-b-to-62% md:portrait:aspect-4/5 landscape:h-full" />
+            }>
+            <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-end">
+                <HeroTextSkeleton
+                    size="lg"
+                    className="space-y-4"
+                    facts={type === "show" && <Skeleton className="h-5 w-52" />}>
+                    <SkeletonText lines={3} className="max-w-2xl text-sm leading-relaxed sm:text-base" />
+                </HeroTextSkeleton>
+                <CreditRoll
+                    className={HEADER_CREDITS}
+                    credits={[
+                        { role: "Starring", names: [], pendingLines: 3 },
+                        { role: type === "show" ? "Created by" : "Director", names: [], pendingLines: 1 },
+                        { role: "Genres", names: [], pendingLines: 2 },
+                    ]}
+                />
+            </div>
+        </HeroFrame>
+    );
+}

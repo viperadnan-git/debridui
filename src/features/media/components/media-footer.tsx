@@ -1,22 +1,20 @@
-import { memo } from "react";
-import { cn } from "@/lib/utils";
+import { SiteLogo } from "./site-logo";
 
-interface MdbFooterProps {
-    className?: string;
-}
-
-export const MediaFooter = memo(function MediaFooter({ className }: MdbFooterProps) {
+export function MediaFooter() {
     return (
-        <div className={cn("flex items-center justify-center gap-2 text-sm text-muted-foreground", className)}>
-            <span>Powered by</span>
+        <footer className="flex justify-center pb-3">
             <a
                 href="https://trakt.tv"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 hover:text-foreground transition-colors">
-                <img src="https://cdn.simpleicons.org/trakt" alt="Trakt" className="h-5 w-5" />
-                <span className="font-medium">Trakt</span>
+                className="group flex h-11 items-center gap-1.5 rounded-sm px-2 text-xs text-muted-foreground transition-colors hover:text-foreground focus-ring">
+                Powered by
+                <SiteLogo
+                    name="trakt"
+                    className="size-3.5 opacity-60 grayscale transition-[filter,opacity] group-hover:opacity-100 group-hover:grayscale-0"
+                />
+                Trakt
             </a>
-        </div>
+        </footer>
     );
-});
+}

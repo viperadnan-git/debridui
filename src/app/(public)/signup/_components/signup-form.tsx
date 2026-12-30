@@ -9,17 +9,18 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { FieldSeparator } from "@/components/ui/field";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
-import { Separator } from "@/components/ui/separator";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
 import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
-import { getCallbackUrl } from "@/features/auth/utils/callback-url";
+import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
+import { SERVER_UNREACHABLE } from "@/features/auth/utils/messages";
 import { authClient } from "@/lib/auth-client";
-import { DISABLE_EMAIL_SIGNUP, GOOGLE_CLIENT_ID } from "@/lib/constants";
+import { DISABLE_EMAIL_SIGNUP, GOOGLE_CLIENT_ID, REPO_URL } from "@/lib/constants";
 
 const signupSchema = z.object({
     name: z.string().min(1, "Name is required"),
@@ -34,7 +35,6 @@ export default function SignupForm() {
     const [isRedirecting, setIsRedirecting] = useState(false);
     const { pendingEmail, setPendingEmail, codeJustSent } = usePendingVerification();
 
-    // Runtime comparisons for Docker env injection support
     // Placeholder strings are replaced at container startup, so comparisons must happen here
     const isGoogleOAuthEnabled = !!GOOGLE_CLIENT_ID;
     const isEmailSignupDisabled = DISABLE_EMAIL_SIGNUP === "true";
@@ -67,23 +67,20 @@ export default function SignupForm() {
                 else onSignedUp();
             }
         } catch {
-            toast.error("An unexpected error occurred");
+            toast.error(SERVER_UNREACHABLE);
         }
     }
 
     function onSignedUp() {
         setIsRedirecting(true);
         toast.success("Account created successfully");
-        router.push(callbackUrl ? `/onboarding?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/onboarding");
+        router.push(withCallbackUrl("/onboarding", callbackUrl));
     }
 
     const isDisabled = form.formState.isSubmitting || isRedirecting;
 
     return (
-        <AuthShell
-            title={pendingEmail ? "Check Your Email" : "Create an Account"}
-            description={pendingEmail ? undefined : "Sign up to get started"}
-            footer={<Disclaimer />}>
+        <AuthShell title={pendingEmail ? "Check your email" : "Create an account"} footer={<Disclaimer />}>
             {pendingEmail ? (
                 <EmailOTPForm
                     email={pendingEmail}
@@ -95,25 +92,12 @@ export default function SignupForm() {
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
                         <GoogleSignInButton
-                            callbackURL={
-                                callbackUrl
-                                    ? `/onboarding?callbackUrl=${encodeURIComponent(callbackUrl)}`
-                                    : "/dashboard"
-                            }
+                            callbackURL={callbackUrl ? withCallbackUrl("/onboarding", callbackUrl) : "/dashboard"}
                             disabled={isDisabled}
                         />
 
                         {!isEmailSignupDisabled && isGoogleOAuthEnabled && (
-                            <div className="relative">
-                                <div className="absolute inset-0 flex items-center">
-                                    <Separator />
-                                </div>
-                                <div className="relative flex justify-center text-xs uppercase">
-                                    <span className="bg-background px-2 text-muted-foreground">
-                                        Or continue with email
-                                    </span>
-                                </div>
-                            </div>
+                            <FieldSeparator>Or continue with email</FieldSeparator>
                         )}
 
                         {!isEmailSignupDisabled && (
@@ -160,8 +144,8 @@ export default function SignupForm() {
                                     )}
                                 />
 
-                                <Button type="submit" className="w-full" disabled={isDisabled}>
-                                    {isDisabled ? "Creating account..." : "Sign Up"}
+                                <Button type="submit" size="lg" className="w-full" disabled={isDisabled}>
+                                    {isDisabled ? "Creating account…" : "Sign up"}
                                 </Button>
                             </div>
                         )}
@@ -173,11 +157,11 @@ export default function SignupForm() {
                                 </AlertDescription>
                             </Alert>
                         )}
-                        <div className="text-center text-sm">
+                        <div className="text-center text-sm text-muted-foreground">
                             Already have an account?{" "}
                             <Link
-                                href={callbackUrl ? `/login?callbackUrl=${encodeURIComponent(callbackUrl)}` : "/login"}
-                                className="underline underline-offset-4 hover:text-primary">
+                                href={withCallbackUrl("/login", callbackUrl)}
+                                className="focus-ring rounded-sm text-foreground underline underline-offset-4">
                                 Sign in
                             </Link>
                         </div>
@@ -190,12 +174,9 @@ export default function SignupForm() {
 
 function Disclaimer() {
     return (
-        <div className="text-muted-foreground *:[a]:hover:text-primary text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
+        <div className="text-muted-foreground *:[a]:hover:text-foreground text-center text-xs text-balance *:[a]:underline *:[a]:underline-offset-4">
             By signing up, you acknowledge our{" "}
-            <a
-                href="https://github.com/viperadnan-git/debridui/blob/main/DISCLAIMER.md"
-                target="_blank"
-                rel="noopener noreferrer">
+            <a href={`${REPO_URL}/blob/main/DISCLAIMER.md`} target="_blank" rel="noopener noreferrer">
                 disclaimer
             </a>
             .

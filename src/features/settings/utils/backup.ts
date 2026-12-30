@@ -1,21 +1,20 @@
 import { z } from "zod";
-import { addonSchema, createAccountSchema, pickValid, serverSettingsSchema, settingsSchema } from "@/lib/schemas";
+import { addonSchema, createAccountSchema, serverSettingsSchema } from "@/lib/schemas";
 
-export const BACKUP_FORMAT = "debridui-backup";
-export const BACKUP_VERSION = 1;
+const BACKUP_FORMAT = "debridui-backup";
+const BACKUP_VERSION = 1;
 
 // Never edit a shipped migration; add one and bump BACKUP_VERSION
 const MIGRATIONS: Record<number, (data: Record<string, unknown>) => Record<string, unknown>> = {};
 
-const preferenceSettingsSchema = settingsSchema.omit({ tmdbApiKey: true });
-
 export const backupSections = {
     preferences: z.object({
         theme: z.enum(["light", "dark", "system"]).optional().catch(undefined),
-        settings: z.unknown().transform((value) => pickValid(preferenceSettingsSchema, value)),
+        // Raw, as `normalizeSettings` converts old fields before it drops unknown ones
+        settings: z.unknown(),
     }),
     addons: z.array(addonSchema).max(500, "Too many addons"),
-    accounts: z.array(createAccountSchema).max(100, "Too many accounts"),
+    accounts: z.array(createAccountSchema).max(100, "Too many debrids"),
     integrations: serverSettingsSchema,
 };
 

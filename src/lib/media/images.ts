@@ -1,7 +1,5 @@
 import type { MediaImages } from "@/lib/trakt";
 
-// -- CDN proxy via wsrv.nl --
-
 const CDN_BASE = "https://wsrv.nl/";
 
 interface CdnOptions {
@@ -27,18 +25,16 @@ export function cdnUrl(url: string, options?: CdnOptions): string {
     return `${CDN_BASE}?${params}`;
 }
 
-// -- Image URL resolvers --
-
 // Handles both relative paths (Trakt/fanart.tv) and full URLs (Stremio addons)
-function resolveImageUrl(url: string): string {
+export function resolveImageUrl(url: string): string {
     return url.startsWith("http") ? url : `https://${url}`;
 }
 
-export function getPosterUrl(images: MediaImages | undefined, fallback?: string): string | null {
+export function getPosterUrl(images: MediaImages | undefined): string | null {
     if (images?.poster?.[0]) return resolveImageUrl(images.poster[0]);
     if (images?.fanart?.[0]) return resolveImageUrl(images.fanart[0]);
     if (images?.banner?.[0]) return resolveImageUrl(images.banner[0]);
-    return fallback || null;
+    return null;
 }
 
 export function getBackdropUrl(images: MediaImages | undefined): string | null {

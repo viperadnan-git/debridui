@@ -1,78 +1,77 @@
-import { Settings } from "lucide-react";
+import { GearSixIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@/components/ui/button";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog";
+import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
+import {
+    Popover,
+    PopoverContent,
+    PopoverDescription,
+    PopoverHeader,
+    PopoverTitle,
+    PopoverTrigger,
+} from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { useSettingsStore } from "@/stores/settings";
 
+const OPTIONS = [
+    { key: "smartOrder", label: "Smart order", description: "Folders first, then videos, then the rest by name" },
+    {
+        key: "hideTrash",
+        label: "Hide small files",
+        description: "Leaves out text, subtitles and unknown files under 1 MB",
+    },
+] as const;
+
 export function QuickSettings() {
     const set = useSettingsStore((s) => s.set);
-    const resetKey = useSettingsStore((s) => s.resetKey);
-    const smartOrder = useSettingsStore((s) => s.settings.smartOrder);
-    const hideTrash = useSettingsStore((s) => s.settings.hideTrash);
-
-    const handleReset = () => {
-        resetKey("smartOrder");
-        resetKey("hideTrash");
-    };
+    const settings = useSettingsStore((s) => s.settings);
 
     return (
-        <Dialog>
-            <DialogTrigger asChild>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Quick settings"
-                    className="size-8 sm:size-9 -mr-1.5 text-muted-foreground hover:text-foreground [&>svg]:transition-transform [&>svg]:duration-300 hover:[&>svg]:rotate-45">
-                    <Settings className="size-5 sm:size-[22px]" />
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle className="font-light">Quick Settings</DialogTitle>
-                </DialogHeader>
-                <DialogDescription asChild>
-                    <div className="flex flex-col gap-4 py-4">
-                        <div className="flex items-center justify-between py-2 border-b border-border/50">
-                            <Label htmlFor="smart-order" className="text-sm text-foreground">
-                                Smart Order
-                            </Label>
-                            <Switch
-                                id="smart-order"
-                                checked={smartOrder}
-                                onCheckedChange={(checked) => set("smartOrder", checked)}
-                            />
-                        </div>
-                        <div className="flex items-center justify-between py-2">
-                            <Label htmlFor="hide-trash" className="text-sm text-foreground">
-                                Hide Trash
-                            </Label>
-                            <Switch
-                                id="hide-trash"
-                                checked={hideTrash}
-                                onCheckedChange={(checked) => set("hideTrash", checked)}
-                            />
-                        </div>
-                    </div>
-                </DialogDescription>
-                <DialogFooter className="flex flex-row justify-end gap-2">
-                    <Button variant="outline" onClick={handleReset}>
-                        Reset
+        <Popover>
+            <PopoverTrigger
+                render={
+                    <Button
+                        variant="secondary"
+                        size="icon-lg"
+                        aria-label="Quick settings"
+                        className="[&>svg]:transition-transform [&>svg]:duration-300 aria-expanded:[&>svg]:rotate-45 hover:[&>svg]:rotate-45">
+                        <GearSixIcon weight="fill" className="size-5" />
                     </Button>
-                    <DialogClose asChild>
-                        <Button>Done</Button>
-                    </DialogClose>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                }
+            />
+            <PopoverContent align="end" sideOffset={8} className="w-80 gap-2 p-2">
+                <PopoverHeader className="px-3 pt-2">
+                    <PopoverTitle>Quick settings</PopoverTitle>
+                    <PopoverDescription>How the files inside a torrent are listed</PopoverDescription>
+                </PopoverHeader>
+                <div>
+                    {OPTIONS.map(({ key, label, description }) => (
+                        <Item key={key} size="xs" className="relative flex-nowrap hover:bg-fill">
+                            <ItemContent>
+                                <ItemTitle>
+                                    {/* Stretched over the row, so all of it toggles */}
+                                    <Label
+                                        htmlFor={key}
+                                        className="cursor-pointer leading-snug after:absolute after:inset-0">
+                                        {label}
+                                    </Label>
+                                </ItemTitle>
+                                <ItemDescription
+                                    id={`${key}-description`}
+                                    className="line-clamp-none text-xs text-pretty">
+                                    {description}
+                                </ItemDescription>
+                            </ItemContent>
+                            <Switch
+                                id={key}
+                                aria-describedby={`${key}-description`}
+                                checked={settings[key]}
+                                onCheckedChange={(checked) => set(key, checked)}
+                            />
+                        </Item>
+                    ))}
+                </div>
+            </PopoverContent>
+        </Popover>
     );
 }

@@ -1,16 +1,15 @@
 import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "cn";
 import type * as React from "react";
 
-import { cn } from "@/lib/utils";
-
 const alertVariants = cva(
-    "relative w-full rounded-sm border border-border/50 px-4 py-3 text-sm grid has-[>svg]:grid-cols-[--spacing(4)_1fr] grid-cols-[0_1fr] has-[>svg]:gap-x-3 gap-y-0.5 items-start [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+    "group/alert relative grid w-full gap-0.5 rounded-2xl border px-4 py-3 text-left text-sm has-data-[slot=alert-action]:grid-cols-[1fr_auto] has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:has-data-[slot=alert-action]:grid-cols-[auto_1fr_auto] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
     {
         variants: {
             variant: {
                 default: "bg-card text-card-foreground",
                 destructive:
-                    "text-destructive bg-card [&>svg]:text-current *:data-[slot=alert-description]:text-destructive/90",
+                    "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
             },
         },
         defaultVariants: {
@@ -27,7 +26,10 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
     return (
         <div
             data-slot="alert-title"
-            className={cn("col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight", className)}
+            className={cn(
+                "font-medium group-has-[>svg]/alert:col-start-2 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground",
+                className
+            )}
             {...props}
         />
     );
@@ -38,7 +40,7 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
         <div
             data-slot="alert-description"
             className={cn(
-                "text-muted-foreground col-start-2 grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed",
+                "text-sm text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
                 className
             )}
             {...props}
@@ -46,4 +48,15 @@ function AlertDescription({ className, ...props }: React.ComponentProps<"div">) 
     );
 }
 
-export { Alert, AlertDescription, AlertTitle };
+/** One text line tall, so a button of any size is level with the icon and title */
+function AlertAction({ className, ...props }: React.ComponentProps<"div">) {
+    return (
+        <div
+            data-slot="alert-action"
+            className={cn("-col-start-2 row-start-1 flex h-lh items-center pl-1.5", className)}
+            {...props}
+        />
+    );
+}
+
+export { Alert, AlertAction, AlertDescription, AlertTitle };

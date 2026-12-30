@@ -2,26 +2,24 @@
 
 import { useIsRestoring } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { ErrorScreen } from "@/components/error-screen";
 import { SplashScreen } from "@/components/splash-screen";
-import { useDebridUserInfo, useRemoveUserAccount, useUserAccounts } from "@/features/accounts/hooks/use-user-accounts";
-import { getCallbackUrl } from "@/features/auth/utils/callback-url";
+import { Button } from "@/components/ui/button";
+import { useUserAccounts } from "@/features/accounts/hooks/use-user-accounts";
+import { useLogout } from "@/features/auth/hooks/use-logout";
+import { getCallbackUrl, getLoginUrl } from "@/features/auth/utils/callback-url";
 import { useSelectionStore } from "@/features/files/stores/selection";
-import { hydrateSettingsFromServer, useUserSettings } from "@/features/settings/hooks/use-user-settings";
-import { useLogout } from "@/hooks/use-logout";
 import { authClient } from "@/lib/auth-client";
 import type { UserAccount } from "@/lib/db/schema";
 import type { DebridClient } from "@/lib/debrid/client";
 import { getClientInstance } from "@/lib/debrid/client";
-import type { AccountType } from "@/lib/schemas";
-import { SplashErrorScreen } from "./splash-error-screen";
 
 interface AuthContextType {
     session: ReturnType<typeof authClient.useSession>["data"];
     userAccounts: UserAccount[];
     currentAccount: UserAccount | null;
     client: DebridClient | null;
-    isLoading: boolean;
     isLoggingOut: boolean;
     switchAccount: (accountId: string) => void;
     logout: () => Promise<void>;
@@ -37,7 +35,6 @@ export function useAuth() {
     return context;
 }
 
-// Helper hook for components inside private routes
 // Private layout guarantees non-null currentAccount and client
 export function useAuthGuaranteed() {
     const { currentAccount, client, ...rest } = useAuth();
@@ -53,7 +50,6 @@ interface AuthProviderProps {
     children: React.ReactNode;
 }
 
-// `client-swr-dedup` - Single AuthProvider for all authenticated routes
 export function AuthProvider({ children }: AuthProviderProps) {
     const router = useRouter();
     const pathname = usePathname();
@@ -61,14 +57,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const { data: session, isPending: isSessionPending, error: sessionError } = authClient.useSession();
     const { data: userAccounts = [], isLoading: isAccountsLoading } = useUserAccounts();
     const isRestoring = useIsRestoring();
-    const { data: serverSettings } = useUserSettings();
 
     const accountsLength = userAccounts.length;
 
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
     const { logout, isLoggingOut } = useLogout();
 
-    // `rerender-memo` - Memoize account ID selection (involves array operations)
     const currentAccountId = useMemo(() => {
         if (accountsLength === 0) return null;
 
@@ -90,20 +84,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
         [userAccounts, currentAccountId]
     );
 
-    // Fetch debrid user info for API key validation only (not exposed in context)
-    // Shows error screen if API key is invalid, allowing user to delete/retry
-    const { isError: isUserError, error: userError, refetch: refetchUser } = useDebridUserInfo(currentAccount);
-
-    const { mutate: removeAccount } = useRemoveUserAccount();
-
     // Session gone mid-app: bounce to /login, preserving location. Skip on sessionError —
     // that's a failed fetch (e.g. cold network on tab wake), not logout; reconnect recovers.
     useEffect(() => {
-        if (isSessionPending || session || sessionError) return;
-        const query = searchParams.toString();
-        const target = `${pathname}${query ? `?${query}` : ""}`;
-        router.push(`/login?callbackUrl=${encodeURIComponent(target)}`);
-    }, [isSessionPending, session, sessionError, pathname, searchParams, router]);
+        if (isSessionPending || session || sessionError || isLoggingOut) return;
+        router.push(getLoginUrl(pathname, searchParams));
+    }, [isSessionPending, session, sessionError, isLoggingOut, pathname, searchParams, router]);
 
     // While the persisted cache restores from IndexedDB the accounts query is paused
     // (empty data, not "loading"), so it must not drive routing until truly ready.
@@ -111,21 +97,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const hasAccounts = userAccounts.length > 0;
     const needsRouting = hasAccounts === (pathname === "/onboarding");
 
-    // Route between onboarding and the app based on whether the user has accounts.
     useEffect(() => {
         if (!session || accountsNotReady || !needsRouting) return;
         const dest = getCallbackUrl(searchParams) ?? "/dashboard";
         router.push(hasAccounts ? dest : "/onboarding");
     }, [session, accountsNotReady, needsRouting, hasAccounts, searchParams, router]);
-
-    // Hydrate settings from server (once on load, non-blocking)
-    const hasHydrated = useRef(false);
-    useEffect(() => {
-        if (serverSettings && !hasHydrated.current) {
-            hasHydrated.current = true;
-            hydrateSettingsFromServer(serverSettings);
-        }
-    }, [serverSettings]);
 
     useEffect(() => {
         if (currentAccountId) {
@@ -133,13 +109,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
     }, [currentAccountId]);
 
-    // Memoize client instance - only needs account (apiKey + type)
     const client = useMemo(() => {
         if (!currentAccount) return null;
-        return getClientInstance({ type: currentAccount.type as AccountType, apiKey: currentAccount.apiKey });
+        return getClientInstance({ type: currentAccount.type, apiKey: currentAccount.apiKey });
     }, [currentAccount]);
 
-    // `rerender-defer-reads` - Stable callback for switching accounts
     const switchAccount = useCallback((accountId: string) => {
         localStorage.setItem("selected-account-id", accountId);
         // Node ids are account-scoped
@@ -149,38 +123,31 @@ export function AuthProvider({ children }: AuthProviderProps) {
         });
     }, []);
 
-    // `rerender-memo` - Memoize context value to prevent unnecessary rerenders
     const contextValue = useMemo<AuthContextType>(
         () => ({
             session,
             userAccounts,
             currentAccount,
             client,
-            isLoading: isSessionPending || isAccountsLoading,
             isLoggingOut,
             switchAccount,
             logout,
         }),
-        [
-            session,
-            userAccounts,
-            currentAccount,
-            client,
-            isSessionPending,
-            isAccountsLoading,
-            isLoggingOut,
-            switchAccount,
-            logout,
-        ]
+        [session, userAccounts, currentAccount, client, isLoggingOut, switchAccount, logout]
     );
 
     if (sessionError) {
         return (
-            <SplashErrorScreen
-                title="Couldn't verify your session"
-                description="Your sign-in couldn't be checked. Reload to try again."
-                error={sessionError instanceof Error ? sessionError : new Error("Failed to verify session")}
-                onRetry={() => window.location.reload()}
+            <ErrorScreen
+                tone="failed"
+                title="Couldn’t check your sign-in"
+                description="DebridUI didn’t get an answer from its server. Check your connection, then reload the page."
+                error={sessionError}
+                actions={
+                    <Button size="lg" onClick={() => window.location.reload()}>
+                        Reload page
+                    </Button>
+                }
             />
         );
     }
@@ -188,18 +155,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Block while accounts load or a routing redirect is pending, to avoid flashing the wrong page.
     if (accountsNotReady || needsRouting) {
         return <SplashScreen />;
-    }
-
-    if (isUserError && currentAccount) {
-        return (
-            <SplashErrorScreen
-                title="Couldn't load your debrid account"
-                description="The provider didn't respond or rejected the request. Try again, or remove the account and add it back with a fresh API key."
-                error={userError}
-                onRetry={refetchUser}
-                onDelete={() => removeAccount(currentAccount.id)}
-            />
-        );
     }
 
     return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;

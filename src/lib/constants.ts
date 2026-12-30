@@ -1,3 +1,4 @@
+import { cdnUrl } from "@/lib/media/images";
 import { AccountType } from "@/lib/schemas";
 import { FileType } from "@/types";
 
@@ -9,13 +10,15 @@ export const ACCOUNT_TYPE_LABELS = {
     [AccountType.DEBRIDLINK]: "Debrid-Link",
 };
 
-export const ACCOUNT_TYPE_ICONS: Record<AccountType, string> = {
-    [AccountType.REALDEBRID]: "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/real-debrid.png",
-    [AccountType.TORBOX]: "https://wsrv.nl/?url=https://i.ibb.co/YgB6zFK/icon.png&w=280&h=280&maxage=1y",
-    [AccountType.ALLDEBRID]: "https://wsrv.nl/?url=https://i.ibb.co/tTDfYx0v/icon.jpg&w=280&h=280&maxage=1y",
-    [AccountType.PREMIUMIZE]: "https://wsrv.nl/?url=https://www.premiumize.me/favicon.ico&w=280&h=280&maxage=1y",
-    [AccountType.DEBRIDLINK]:
-        "https://wsrv.nl/?url=https://cdn.debrid-link.com/img/fav/favicon.ico&w=280&h=280&maxage=1y",
+const logo = (url: string) => cdnUrl(url, { w: 256, h: 256, fit: "contain", maxage: "1y" });
+
+/** Real logos, for where people first meet a service. Elsewhere use `ServiceIcon`. wsrv.nl can't read `.ico`. */
+export const ACCOUNT_TYPE_LOGOS: Record<AccountType, string> = {
+    [AccountType.REALDEBRID]: logo("https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/real-debrid.png"),
+    [AccountType.TORBOX]: logo("https://i.ibb.co/YgB6zFK/icon.png"),
+    [AccountType.ALLDEBRID]: logo("https://i.ibb.co/tTDfYx0v/icon.jpg"),
+    [AccountType.PREMIUMIZE]: logo("https://www.premiumize.me/apple-touch-icon.png"),
+    [AccountType.DEBRIDLINK]: logo("https://debrid-link.com/img/pwa/apple-icon-180.png"),
 };
 
 /** Where each service exposes a personal API key, and what the user does once there. */
@@ -118,11 +121,11 @@ export const EXTENSION_TO_FILE_TYPE: Record<string, FileType> = {
     scc: FileType.TEXT,
 };
 
-export const TRASH_SIZE_THRESHOLD = 1024 * 1024; // 1MB in bytes
+export const TRASH_SIZE_THRESHOLD = 1024 * 1024;
 
-export const QUERY_CACHE_STALE_TIME = 1000 * 60 * 60; // 1 hour
-export const QUERY_CACHE_GC_TIME = 1000 * 60 * 60 * 24 * 7; // 7 days
-export const QUERY_CACHE_IDB_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 days
+export const QUERY_CACHE_STALE_TIME = 1000 * 60 * 60;
+export const QUERY_CACHE_GC_TIME = 1000 * 60 * 60 * 24 * 7;
+export const QUERY_CACHE_IDB_MAX_AGE = 1000 * 60 * 60 * 24 * 7;
 
 export const PAGE_SIZE = 50;
 export const ACTIVE_REFETCH_INTERVAL = 3000;
@@ -130,11 +133,13 @@ export const ACTIVE_REFETCH_INTERVAL = 3000;
 export const IDLE_REFETCH_INTERVAL = 30000;
 export const WEB_DOWNLOADS_PAGE_SIZE = 50;
 export const USER_AGENT = "DebridUI";
-// External links
+/** The public site, also for copies hosted elsewhere, so search engines count them as one */
+export const SITE_URL = "https://debridui.viperadnan.com";
+export const REPO_URL = "https://github.com/viperadnan-git/debridui";
 export const DISCORD_URL = process.env.NEXT_PUBLIC_DISCORD_URL;
-export const CORS_PROXY_URL = process.env.NEXT_PUBLIC_CORS_PROXY_URL || "https://corsproxy.io/?url=";
+// Not `||`: the Docker build fills in a placeholder, so the compiler would drop the default as unreachable
+export const CORS_PROXY_URL = [process.env.NEXT_PUBLIC_CORS_PROXY_URL].find(Boolean) ?? "/api/proxy?url=";
 
-// Storage keys
 export const STREAMING_STORAGE_KEY = "debridui-streaming";
 
 // Auth config - raw values for Docker runtime env injection

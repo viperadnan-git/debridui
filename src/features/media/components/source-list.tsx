@@ -1,0 +1,297 @@
+import { ArrowSquareOutIcon, LightningIcon } from "@phosphor-icons/react";
+import { type ReactNode, useId, useState } from "react";
+import { SkeletonRepeat, SkeletonText } from "@/components/skeletons";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
+import { byResolution, fileKey, getResolutionLabel, isFile, listSources } from "@/features/media/utils/source-groups";
+import { getFormats, isFullDisc } from "@/lib/addons/parser";
+import type { AddonSource } from "@/lib/addons/types";
+import { haptic } from "@/lib/haptics";
+import { cn } from "@/lib/utils";
+import { AddSourceButton } from "./add-source-button";
+import { PillPicker, PillPickerSkeleton } from "./pill-picker";
+
+const ALL = "All";
+const ALL_ADDONS = "all";
+/** Shows most lists whole. Only very long ones are cut, as the rest of the page is below */
+const FIRST_ROWS = 40;
+
+const SOURCE_ROW = "relative border-t border-hairline";
+/** The name, then the rest under it, or beside it where there is room */
+const SOURCE_TEXT = "grid grid-cols-1 gap-x-8 gap-y-1.5 lg:grid-cols-[2fr_3fr]";
+
+interface SourceListProps {
+    request: StreamingRequest;
+    sources: AddonSource[];
+    /** The one Play picks */
+    best?: AddonSource;
+}
+
+/** Everything the addons sent, in their order and their words */
+export function SourceList({ request, sources, best }: SourceListProps) {
+    const [selected, setSelected] = useState(ALL);
+    const [addonId, setAddonId] = useState(ALL_ADDONS);
+    const [showsAll, setShowsAll] = useState(false);
+
+    const addons = new Map(sources.map((source) => [source.addonId, source.addonName]));
+    const addonItems = [
+        { value: ALL_ADDONS, label: "All addons" },
+        ...Array.from(addons, ([value, label]) => ({ value, label })),
+    ];
+    const fromAddon = addonId === ALL_ADDONS ? sources : sources.filter((source) => source.addonId === addonId);
+
+    const entries = listSources(fromAddon);
+    const resolutions = [...new Set(entries.filter(isFile).toSorted(byResolution).map(getResolutionLabel))];
+    const resolution = resolutions.includes(selected) ? selected : ALL;
+    const inResolution = (name: string) =>
+        name === ALL ? entries : entries.filter((source) => isFile(source) && getResolutionLabel(source) === name);
+
+    const rows = inResolution(resolution);
+    const visible = showsAll ? rows : rows.slice(0, FIRST_ROWS);
+
+    return (
+        <div className="space-y-2">
+            <div className="flex min-h-11 items-center gap-2 empty:hidden">
+                {resolutions.length > 1 && (
+                    <PillPicker
+                        label="Resolution"
+                        // Fades out before the menu beside it
+                        className={cn(addons.size > 1 && "mr-0 max-lg:mask-r-from-[calc(100%-1rem)]")}
+                        items={[ALL, ...resolutions].map((name) => ({
+                            value: name,
+                            label: (
+                                <>
+                                    {name}
+                                    <span className="text-xs font-normal tabular-nums opacity-70">
+                                        {inResolution(name).length}
+                                    </span>
+                                </>
+                            ),
+                        }))}
+                        value={resolution}
+                        onValueChange={setSelected}
+                    />
+                )}
+                {addons.size > 1 && (
+                    <Select
+                        items={addonItems}
+                        value={addonId}
+                        onValueChange={(value) => {
+                            haptic("tick");
+                            setAddonId(value ?? ALL_ADDONS);
+                        }}>
+                        <SelectTrigger
+                            aria-label="Addon"
+                            // As tall as the pills, touch area included
+                            className="relative ml-auto max-w-32 shrink-0 bg-secondary font-medium before:absolute before:inset-x-0 before:-inset-y-1 sm:max-w-80 *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent
+                            alignItemWithTrigger={false}
+                            align="end"
+                            className="w-auto max-w-[min(20rem,var(--available-width))] min-w-(--anchor-width)">
+                            <SelectGroup>
+                                {addonItems.map(({ value, label }) => (
+                                    <SelectItem key={value} value={value}>
+                                        {label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
+                )}
+            </div>
+
+            {visible.length > 0 && (
+                <ByAddon sources={visible}>
+                    {(source) =>
+                        isFile(source) ? (
+                            <SourceRow
+                                key={fileKey(source)}
+                                source={source}
+                                isBest={source === best}
+                                request={request}
+                            />
+                        ) : (
+                            <NoteRow key={fileKey(source)} note={source} />
+                        )
+                    }
+                </ByAddon>
+            )}
+            {visible.length < rows.length && (
+                <Button variant="secondary" className="w-full max-md:h-11" onClick={() => setShowsAll(true)}>
+                    Show {rows.length - visible.length} more
+                </Button>
+            )}
+        </div>
+    );
+}
+
+interface ByAddonProps {
+    sources: AddonSource[];
+    children: (source: AddonSource) => ReactNode;
+}
+
+/** The addons come one after another, so each is named once, where its part starts */
+function ByAddon({ sources, children }: ByAddonProps) {
+    return (
+        <div className="-mx-4">
+            {Array.from(new Set(sources.map(({ addonId }) => addonId)), (addonId) => {
+                const own = sources.filter((source) => source.addonId === addonId);
+                return (
+                    <section key={addonId} className="border-t border-hairline">
+                        <h3 className="px-4 pt-3 text-xs font-semibold wrap-anywhere text-muted-foreground">
+                            {own[0].addonName}
+                        </h3>
+                        <ul>{own.map(children)}</ul>
+                    </section>
+                );
+            })}
+        </div>
+    );
+}
+
+interface SourceRowProps {
+    source: AddonSource;
+    isBest: boolean;
+    request: StreamingRequest;
+}
+
+function SourceRow({ source, isBest, request }: SourceRowProps) {
+    const textId = useId();
+    const { url, resolution, quality, size, addonName, isCached } = source;
+    const label = [resolution ? getResolutionLabel(source) : addonName, quality, size].filter(Boolean).join(" ");
+
+    return (
+        <li
+            className={cn(
+                SOURCE_ROW,
+                "[contain-intrinsic-size:auto_9rem] [content-visibility:auto] first:border-t-0 lg:[contain-intrinsic-size:auto_5.5rem]"
+            )}>
+            <button
+                type="button"
+                disabled={!url}
+                onClick={() => useStreamingStore.getState().playSource(source, request)}
+                aria-label={`Play ${label}${isCached ? ", cached" : ""}`}
+                aria-describedby={textId}
+                className="w-full px-4 py-3 text-left transition-colors focus-ring focus-visible:-outline-offset-2 enabled:active:bg-fill-strong enabled:pointer-fine:hover:bg-fill">
+                <SourceText id={textId} source={source} badges={<SourceBadges source={source} isBest={isBest} />} />
+            </button>
+            <div className="absolute top-1.5 right-4">
+                <AddSourceButton source={source} label={label} />
+            </div>
+        </li>
+    );
+}
+
+/** A message or a link from the addon, with nothing to play or add */
+function NoteRow({ note }: { note: AddonSource }) {
+    return (
+        <li className={cn(SOURCE_ROW, "first:border-t-0")}>
+            {note.externalUrl ? (
+                <a
+                    href={note.externalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block px-4 py-3 transition-colors focus-ring focus-visible:-outline-offset-2 active:bg-fill-strong pointer-fine:hover:bg-fill">
+                    <SourceText
+                        source={note}
+                        icon={
+                            <ArrowSquareOutIcon
+                                weight="bold"
+                                className="ml-1.5 inline size-3.5 align-text-bottom text-muted-foreground"
+                                aria-hidden
+                            />
+                        }
+                    />
+                </a>
+            ) : (
+                <div className="px-4 py-3">
+                    <SourceText source={note} />
+                </div>
+            )}
+        </li>
+    );
+}
+
+const SOURCE_BADGE = "rounded-md bg-fill px-1.5 text-[11px] text-muted-foreground";
+
+/** What we read from the entry. All that is ours in a row, so it stays quiet */
+function SourceBadges({ source, isBest }: { source: AddonSource; isBest: boolean }) {
+    const { url, resolution, quality, size, isCached } = source;
+    const badge = (text?: string | false) =>
+        text && (
+            <Badge key={text} className={SOURCE_BADGE}>
+                {text}
+            </Badge>
+        );
+
+    return (
+        // One line on phones, swiped sideways and out to the edge of the screen. Browsers make what scrolls a Tab stop
+        <span
+            tabIndex={-1}
+            className="flex gap-1 max-sm:-mx-4 max-sm:overflow-x-auto max-sm:px-4 sm:flex-wrap scrollbar-none">
+            {isBest && <Badge className={cn(SOURCE_BADGE, "text-foreground")}>Best match</Badge>}
+            {isCached && (
+                <Badge className={cn(SOURCE_BADGE, "text-green-800 dark:text-green-500")}>
+                    <LightningIcon aria-hidden />
+                    Cached
+                </Badge>
+            )}
+            {badge(size)}
+            {badge(resolution && getResolutionLabel(source))}
+            {badge(!url && "Add it first to play")}
+            {badge(isFullDisc(source) && "Full disc, may not play")}
+            {badge(quality)}
+            {getFormats(source).map(badge)}
+        </span>
+    );
+}
+
+interface SourceTextProps {
+    id?: string;
+    source: AddonSource;
+    icon?: ReactNode;
+    badges?: ReactNode;
+}
+
+/** Everything the addon says, as it wrote it */
+function SourceText({ id, source: { title, description }, icon, badges }: SourceTextProps) {
+    return (
+        <span
+            id={id}
+            className={cn(SOURCE_TEXT, "text-xs leading-relaxed wrap-anywhere text-muted-foreground lg:pr-14")}>
+            <span className="space-y-2">
+                <span className="block text-sm leading-snug font-medium text-foreground max-lg:pr-10">
+                    {title}
+                    {icon}
+                </span>
+                {badges}
+            </span>
+            {description && <span className="whitespace-pre-wrap">{description}</span>}
+        </span>
+    );
+}
+
+/** Long enough to fill the screen, so the sections below do not show and then jump */
+export function SourceListSkeleton() {
+    return (
+        <div className="space-y-2">
+            <PillPickerSkeleton />
+            <div className="-mx-4">
+                <SkeletonRepeat count={10}>
+                    <div className={cn(SOURCE_ROW, SOURCE_TEXT, "px-4 py-3 text-xs leading-relaxed")}>
+                        <div className="space-y-2">
+                            <SkeletonText className="w-3/5 text-sm leading-snug lg:w-4/5" />
+                            <Skeleton className="h-5 w-2/5" />
+                        </div>
+                        <SkeletonText lines={3} className="lg:w-3/5" />
+                    </div>
+                </SkeletonRepeat>
+            </div>
+        </div>
+    );
+}

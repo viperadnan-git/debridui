@@ -1,0 +1,166 @@
+"use client";
+
+import { XIcon } from "@phosphor-icons/react";
+import Link from "next/link";
+import { useState } from "react";
+import { ArtPlaceholder } from "@/components/art-placeholder";
+import { RetryAlert } from "@/components/retry-alert";
+import { ScrollCarouselItem } from "@/components/scroll-carousel";
+import { SkeletonRepeat } from "@/components/skeletons";
+import { Button } from "@/components/ui/button";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { Skeleton } from "@/components/ui/skeleton";
+import { MediaCard } from "@/features/media/components/media-card";
+import { MediaRow } from "@/features/media/components/media-row";
+import { MediaTileSkeleton } from "@/features/media/components/media-tile";
+import { useTraktMostSearched } from "@/features/media/hooks/use-trakt";
+import { mediaKey } from "@/features/media/utils/media-key";
+import { getTitleHref } from "@/features/media/utils/title-href";
+import { ClearHistoryButton } from "@/features/search/components/clear-history-button";
+import {
+    useRecordSearchPick,
+    useRemoveFromSearchHistory,
+    useSearchHistory,
+} from "@/features/search/hooks/use-search-history";
+import { toHistoryMedia } from "@/features/search/lib/search-pick";
+import type { SearchHistory } from "@/lib/db/schema";
+import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
+import type { TraktMediaItem } from "@/lib/trakt";
+import { cn } from "@/lib/utils";
+import { SearchSection } from "./search-section";
+
+export function Recent() {
+    const { data: history, isLoading } = useSearchHistory();
+
+    return (
+        <MediaRow
+            title="Recent"
+            isLoading={isLoading}
+            skeleton={
+                <div className="poster-width">
+                    <MediaTileSkeleton />
+                </div>
+            }
+            action={<ClearHistoryButton disabled={isLoading} />}>
+            {history?.map((entry) => (
+                <ScrollCarouselItem key={`${entry.provider}-${entry.providerId}`}>
+                    <RecentPoster entry={entry} />
+                </ScrollCarouselItem>
+            ))}
+        </MediaRow>
+    );
+}
+
+/** Only the poster. A mouse or the keyboard gets a remove button on it, touch gets the menu by holding it */
+function RecentPoster({ entry }: { entry: SearchHistory }) {
+    const { mutate: recordPick } = useRecordSearchPick();
+    const { mutate: removeEntry } = useRemoveFromSearchHistory();
+    const { provider, providerId, title, metadata } = entry;
+    const remove = () => removeEntry({ provider, providerId });
+
+    return (
+        <ContextMenu>
+            <ContextMenuTrigger className="group/recent relative poster-width">
+                <MediaCard
+                    media={toHistoryMedia(entry)}
+                    type={metadata.type}
+                    onClick={() => recordPick({ provider: "trakt", providerId, title, metadata })}
+                />
+                <Button
+                    size="icon-sm"
+                    aria-label={`Remove ${title} from recent searches`}
+                    onClick={remove}
+                    className="absolute top-2 right-2 bg-black/70 text-white opacity-0 transition-opacity group-hover/recent:opacity-100 hover:bg-black focus-visible:opacity-100 pointer-coarse:hidden">
+                    <XIcon weight="bold" />
+                </Button>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+                <ContextMenuItem onClick={remove}>
+                    <XIcon weight="bold" />
+                    Remove from recent
+                </ContextMenuItem>
+            </ContextMenuContent>
+        </ContextMenu>
+    );
+}
+
+const TILES = 9;
+const BACKDROP_TILE = "first:col-span-2 md:first:row-span-2 md:first:aspect-auto aspect-video rounded-lg";
+
+export function MostSearched() {
+    const { data: items, isError, refetch } = useTraktMostSearched(TILES);
+
+    return (
+        <SearchSection title="Most searched right now">
+            {isError ? (
+                <RetryAlert title="Trakt did not answer" onRetry={refetch} />
+            ) : (
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    {items ? (
+                        items.map((item, index) => (
+                            <BackdropTile key={mediaKey(item)} item={item} isLarge={index === 0} />
+                        ))
+                    ) : (
+                        <SkeletonRepeat count={TILES}>
+                            <Skeleton className={BACKDROP_TILE} />
+                        </SkeletonRepeat>
+                    )}
+                </div>
+            )}
+        </SearchSection>
+    );
+}
+
+function BackdropTile({ item, isLarge }: { item: TraktMediaItem; isLarge: boolean }) {
+    const [logoFailed, setLogoFailed] = useState(false);
+    const [backdropFailed, setBackdropFailed] = useState(false);
+    const media = item.movie ?? item.show;
+    if (!media?.ids) return null;
+
+    const backdrop = getBackdropUrl(media.images);
+    const logo = media.images?.logo?.[0];
+
+    return (
+        <Link
+            href={getTitleHref(item)}
+            className={cn(
+                "group dark relative block overflow-hidden bg-muted/30 text-foreground transition-transform duration-300 ease-out outline-none active:scale-[0.98] focus-ring",
+                BACKDROP_TILE
+            )}>
+            {backdrop && !backdropFailed ? (
+                <img
+                    src={backdrop}
+                    alt=""
+                    className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out group-hover:scale-hover"
+                    decoding="async"
+                    onError={() => setBackdropFailed(true)}
+                />
+            ) : (
+                <ArtPlaceholder />
+            )}
+            <span className="absolute inset-0 bg-linear-to-t from-black/85 via-black/25 to-transparent" />
+            <span className={cn("absolute inset-x-0 bottom-0 p-3", isLarge && "sm:p-5")}>
+                {logo && !logoFailed ? (
+                    <img
+                        src={resolveImageUrl(logo)}
+                        alt={media.title}
+                        className={cn(
+                            "w-auto max-w-3/4 object-contain object-left-bottom",
+                            isLarge ? "h-16 sm:h-24" : "h-9 sm:h-11"
+                        )}
+                        decoding="async"
+                        onError={() => setLogoFailed(true)}
+                    />
+                ) : (
+                    <span
+                        className={cn(
+                            "line-clamp-2 font-heading leading-tight font-semibold",
+                            isLarge ? "text-2xl sm:text-4xl" : "text-sm sm:text-base"
+                        )}>
+                        {media.title}
+                    </span>
+                )}
+            </span>
+        </Link>
+    );
+}

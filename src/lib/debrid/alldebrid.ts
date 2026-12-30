@@ -1,4 +1,3 @@
-import Fuse from "fuse.js";
 import { USER_AGENT } from "@/lib/constants";
 import {
     type CacheCheckResult,
@@ -20,6 +19,7 @@ import { AccountType } from "@/lib/schemas";
 import { bareMagnet } from "@/lib/utils/infohash";
 import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
+import { searchFiles } from "./search";
 
 interface FileNode {
     n: string;
@@ -87,6 +87,21 @@ interface RetryResponse {
     magnets: ({ magnet: string; message?: string } & ErrorResponse)[];
 }
 
+interface UserResponse {
+    user: { username: string; email: string; lang: string; premiumUntil: number };
+}
+
+interface PinResponse {
+    pin: string;
+    check: string;
+    user_url: string;
+}
+
+interface PinCheckResponse {
+    activated: boolean;
+    apikey?: string;
+}
+
 export default class AllDebridClient extends BaseClient {
     private readonly sessionId: number;
     private counter: number = 0;
@@ -97,6 +112,7 @@ export default class AllDebridClient extends BaseClient {
     // Unlocked links are ephemeral (not saved to API unless explicitly saved)
     readonly refreshInterval = false as const;
     readonly supportsEphemeralLinks = true;
+    readonly proxiesFileReads = true;
 
     constructor(account: Account) {
         super({ account });
@@ -121,19 +137,12 @@ export default class AllDebridClient extends BaseClient {
                 throw new DebridAuthError("Invalid or expired API key", AccountType.ALLDEBRID);
             }
             if (response.status === 429) {
-                const retryAfter = response.headers.get("Retry-After");
-                throw new DebridRateLimitError(
-                    "Rate limit exceeded",
-                    AccountType.ALLDEBRID,
-                    retryAfter ? parseInt(retryAfter, 10) : undefined
-                );
+                throw DebridRateLimitError.fromResponse(response, AccountType.ALLDEBRID);
             }
             throw new DebridError(`API request failed for ${path}: ${response.statusText}`, AccountType.ALLDEBRID);
         }
 
-        const data = await response.json();
-        AllDebridClient.validateResponse(data);
-        return data.data;
+        return AllDebridClient.readData<T>(response);
     }
 
     static async getUser(apiKey: string): Promise<FullAccount> {
@@ -143,10 +152,7 @@ export default class AllDebridClient extends BaseClient {
             headers: { Authorization: `Bearer ${apiKey}` },
         });
 
-        const data = await response.json();
-        AllDebridClient.validateResponse(data);
-
-        const { user } = data.data;
+        const { user } = await AllDebridClient.readData<UserResponse>(response);
 
         return {
             id: `${AccountType.ALLDEBRID}:${user.username}`,
@@ -166,42 +172,38 @@ export default class AllDebridClient extends BaseClient {
     }> {
         const url = `https://api.alldebrid.com/v4.1/pin/get?agent=${USER_AGENT}`;
         const response = await fetch(url);
-        const data = await response.json();
+        const { pin, check, user_url } = await AllDebridClient.readData<PinResponse>(response);
 
-        AllDebridClient.validateResponse(data);
-
-        return {
-            pin: data.data.pin,
-            check: data.data.check,
-            redirect_url: data.data.user_url,
-        };
+        return { pin, check, redirect_url: user_url };
     }
 
     static async validateAuthPin(
         pin: string,
         check: string,
-        timeoutMs: number = 600000 // 10 minutes
+        { signal }: { signal?: AbortSignal } = {}
     ): Promise<{ success: boolean; apiKey?: string }> {
         const formData = new FormData();
         formData.append("pin", pin);
         formData.append("check", check);
 
+        const timeoutMs = 600000; // 10 minutes
         const startTime = Date.now();
         const url = `https://api.alldebrid.com/v4.1/pin/check?agent=${USER_AGENT}`;
 
         while (Date.now() - startTime < timeoutMs) {
+            signal?.throwIfAborted();
             const response = await fetch(url, {
                 method: "POST",
                 body: formData,
+                signal,
             });
 
-            const data = await response.json();
-            AllDebridClient.validateResponse(data);
+            const { activated, apikey } = await AllDebridClient.readData<PinCheckResponse>(response);
 
-            if (data.data.activated) {
+            if (activated) {
                 return {
                     success: true,
-                    apiKey: data.data.apikey,
+                    apiKey: apikey,
                 };
             }
 
@@ -234,25 +236,16 @@ export default class AllDebridClient extends BaseClient {
 
         return {
             files,
-            offset,
-            limit,
             hasMore: endIndex < this.torrentOrder.length,
-            total: this.torrentOrder.length,
+            totalPages: Math.ceil(this.torrentOrder.length / limit),
         };
     }
 
     async findTorrents(searchQuery: string): Promise<DebridFile[]> {
         await this.syncTorrentStatus();
 
-        const fuse = new Fuse(Array.from(this.torrentsCache.values()), {
-            keys: ["filename"],
-            threshold: 0.3,
-            includeScore: true,
-            minMatchCharLength: 2,
-        });
-        const results = fuse.search(searchQuery);
-
-        return results.map((result) => this.mapToDebridFile(result.item));
+        const files = Array.from(this.torrentsCache.values(), (torrent) => this.mapToDebridFile(torrent));
+        return searchFiles(files, searchQuery);
     }
 
     async findTorrentById(torrentId: string): Promise<DebridFile | null> {
@@ -494,10 +487,8 @@ export default class AllDebridClient extends BaseClient {
                 createdAt: new Date(link.date * 1000),
                 host: link.host,
             })),
-            offset,
-            limit,
             hasMore: offset + limit < total,
-            total,
+            totalPages: Math.ceil(total / limit),
         };
     }
 
@@ -530,7 +521,7 @@ export default class AllDebridClient extends BaseClient {
 
         return {
             id: torrent.id.toString(),
-            name: torrent.filename!,
+            name: torrent.filename ?? "",
             size: torrent.size || 0,
             status,
             progress,
@@ -653,7 +644,12 @@ export default class AllDebridClient extends BaseClient {
         return statusMap[statusCode] || "unknown";
     }
 
-    private static validateResponse(data: { status: string; error?: { message?: string; code?: string } }): void {
+    private static async readData<T>(response: Response): Promise<T> {
+        // Its own errors are JSON; an outage page is not
+        const data = await response.json().catch((error) => {
+            if (!(error instanceof SyntaxError)) throw error;
+            throw new DebridError(`AllDebrid did not answer (${response.status})`, AccountType.ALLDEBRID);
+        });
         if (data.status !== "success") {
             const message = data.error?.message || "API request failed";
             const code = data.error?.code || "Unknown";
@@ -662,6 +658,7 @@ export default class AllDebridClient extends BaseClient {
             }
             throw new DebridError(message, AccountType.ALLDEBRID);
         }
+        return data.data;
     }
 
     private static delay(ms: number): Promise<void> {

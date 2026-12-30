@@ -1,226 +1,73 @@
 import { create } from "zustand";
-import { subscribeWithSelector } from "zustand/middleware";
-import type { DebridNode } from "@/lib/debrid/types";
 
-export interface NodeMetadata {
-    id: string;
-    name: string;
-    size: number | undefined;
-}
+/** `true` is the whole torrent. A set is some of its items: never empty, never all of them. */
+export type FileSelection = true | ReadonlySet<string>;
 
-export interface SelectionState {
-    selectedFileIds: Set<string>;
-    selectedNodesByFile: Map<string, Set<string>>;
-    registeredNodesByFile: Map<string, string[]>;
-    nodeMetadata: Map<string, NodeMetadata>;
-
-    registerFileNodes: (fileId: string, nodeIds: string[], nodes?: DebridNode[]) => void;
-    toggleFileSelection: (fileId: string, allNodeIds?: string[], nodes?: DebridNode[]) => void;
-    updateNodeSelection: (fileId: string, selectedNodeIds: Set<string>, nodes?: DebridNode[]) => void;
-    selectAll: (fileIds: string[]) => void;
+interface SelectionState {
+    selected: ReadonlyMap<string, FileSelection>;
+    /** Selects or clears whole torrents, leaving the rest of the selection alone */
+    selectFiles: (fileIds: string[], selected: boolean) => void;
+    /** Selects or clears items of one torrent. `allNodeIds` is every item it lists. */
+    selectNodes: (fileId: string, nodeIds: string[], selected: boolean, allNodeIds: string[]) => void;
     clearAll: () => void;
-    removeFileSelection: (fileId: string) => void;
-    getNodeMetadata: (nodeId: string) => NodeMetadata | undefined;
 }
 
-// Optimized metadata extraction - only extract new entries (O(1) check per node)
-function extractNodeMetadata(
-    nodes: DebridNode[],
-    existingMetadata: Map<string, NodeMetadata>
-): Map<string, NodeMetadata> {
-    const newMetadata = new Map(existingMetadata);
-    const stack = nodes.slice();
+export const useSelectionStore = create<SelectionState>()((set) => ({
+    selected: new Map(),
 
-    while (stack.length > 0) {
-        const node = stack.pop()!;
-        if (node.type === "file" && !newMetadata.has(node.id)) {
-            newMetadata.set(node.id, {
-                id: node.id,
-                name: node.name,
-                size: node.size,
-            });
-        }
-        if (node.children) {
-            stack.push(...node.children);
-        }
-    }
+    selectFiles: (fileIds, isSelected) =>
+        set((state) => {
+            const selected = new Map(state.selected);
+            for (const id of fileIds) {
+                if (isSelected) selected.set(id, true);
+                else selected.delete(id);
+            }
+            return { selected };
+        }),
 
-    return newMetadata;
+    selectNodes: (fileId, nodeIds, isSelected, allNodeIds) =>
+        set((state) => {
+            const current = state.selected.get(fileId);
+            const nodes = new Set(current === true ? allNodeIds : current);
+            for (const id of nodeIds) {
+                if (isSelected) nodes.add(id);
+                else nodes.delete(id);
+            }
+
+            const selected = new Map(state.selected);
+            if (nodes.size === 0) selected.delete(fileId);
+            else selected.set(fileId, allNodeIds.every((id) => nodes.has(id)) ? true : nodes);
+            return { selected };
+        }),
+
+    clearAll: () => set({ selected: new Map() }),
+}));
+
+/** The files a Shift-click on `id` covers: all from `anchor`, the last one toggled, up to it */
+export function getShiftRange(
+    ids: string[],
+    anchor: string | null,
+    id: string,
+    isSelecting: boolean,
+    selected: SelectionState["selected"]
+) {
+    // A file deselected or cleared since is no start for selecting, or it would come back
+    const from = anchor === null || (isSelecting && !selected.has(anchor)) ? -1 : ids.indexOf(anchor);
+    const to = ids.indexOf(id);
+    return from < 0 ? [id] : ids.slice(Math.min(from, to), Math.max(from, to) + 1);
 }
 
-export const useSelectionStore = create<SelectionState>()(
-    subscribeWithSelector((set, get) => ({
-        selectedFileIds: new Set(),
-        selectedNodesByFile: new Map(),
-        registeredNodesByFile: new Map(),
-        nodeMetadata: new Map(),
-
-        registerFileNodes: (fileId, nodeIds, nodes) =>
-            set((state) => {
-                const prevNodeIds = state.registeredNodesByFile.get(fileId);
-                const needsSelectionUpdate =
-                    state.selectedFileIds.has(fileId) && !state.selectedNodesByFile.has(fileId) && nodeIds.length > 0;
-
-                if (prevNodeIds?.length === nodeIds.length && !needsSelectionUpdate && !nodes) {
-                    return state;
-                }
-
-                const newRegisteredNodesByFile = new Map(state.registeredNodesByFile);
-                newRegisteredNodesByFile.set(fileId, nodeIds);
-
-                // Extract metadata only if nodes provided
-                const newNodeMetadata = nodes ? extractNodeMetadata(nodes, state.nodeMetadata) : state.nodeMetadata;
-
-                const newSelectedNodesByFile = new Map(state.selectedNodesByFile);
-                if (state.selectedFileIds.has(fileId) && nodeIds.length > 0) {
-                    newSelectedNodesByFile.set(fileId, new Set(nodeIds));
-                }
-
-                return {
-                    ...state,
-                    registeredNodesByFile: newRegisteredNodesByFile,
-                    nodeMetadata: newNodeMetadata,
-                    selectedNodesByFile: newSelectedNodesByFile,
-                };
-            }),
-
-        toggleFileSelection: (fileId, allNodeIds, nodes) =>
-            set((state) => {
-                const newNodeMetadata = nodes ? extractNodeMetadata(nodes, state.nodeMetadata) : state.nodeMetadata;
-
-                const currentNodes = state.selectedNodesByFile.get(fileId) || new Set();
-                const totalNodes = state.registeredNodesByFile.get(fileId)?.length || 0;
-                const isIndeterminate = totalNodes > 0 && currentNodes.size > 0 && currentNodes.size < totalNodes;
-                const isFullySelected =
-                    (totalNodes === 0 && state.selectedFileIds.has(fileId)) ||
-                    (totalNodes > 0 && currentNodes.size === totalNodes);
-
-                if (isIndeterminate || !state.selectedFileIds.has(fileId)) {
-                    const newSelectedFileIds = new Set(state.selectedFileIds);
-                    newSelectedFileIds.add(fileId);
-
-                    const newSelectedNodesByFile = new Map(state.selectedNodesByFile);
-                    const newRegisteredNodesByFile = new Map(state.registeredNodesByFile);
-
-                    if (allNodeIds?.length) {
-                        newSelectedNodesByFile.set(fileId, new Set(allNodeIds));
-                        newRegisteredNodesByFile.set(fileId, allNodeIds);
-                    }
-
-                    return {
-                        ...state,
-                        selectedFileIds: newSelectedFileIds,
-                        selectedNodesByFile: newSelectedNodesByFile,
-                        registeredNodesByFile: newRegisteredNodesByFile,
-                        nodeMetadata: newNodeMetadata,
-                    };
-                } else if (isFullySelected) {
-                    const newSelectedFileIds = new Set(state.selectedFileIds);
-                    newSelectedFileIds.delete(fileId);
-
-                    const newSelectedNodesByFile = new Map(state.selectedNodesByFile);
-                    newSelectedNodesByFile.delete(fileId);
-
-                    return {
-                        ...state,
-                        selectedFileIds: newSelectedFileIds,
-                        selectedNodesByFile: newSelectedNodesByFile,
-                        nodeMetadata: newNodeMetadata,
-                    };
-                }
-
-                return state;
-            }),
-
-        updateNodeSelection: (fileId, selectedNodeIds, nodes) =>
-            set((state) => {
-                const newNodeMetadata = nodes ? extractNodeMetadata(nodes, state.nodeMetadata) : state.nodeMetadata;
-
-                const newSelectedFileIds = new Set(state.selectedFileIds);
-                const newSelectedNodesByFile = new Map(state.selectedNodesByFile);
-
-                if (selectedNodeIds.size === 0) {
-                    newSelectedFileIds.delete(fileId);
-                    newSelectedNodesByFile.delete(fileId);
-                } else {
-                    newSelectedFileIds.add(fileId);
-                    newSelectedNodesByFile.set(fileId, selectedNodeIds);
-                }
-
-                return {
-                    ...state,
-                    selectedFileIds: newSelectedFileIds,
-                    selectedNodesByFile: newSelectedNodesByFile,
-                    nodeMetadata: newNodeMetadata,
-                };
-            }),
-
-        selectAll: (fileIds) =>
-            set((state) => {
-                const newSelectedFileIds = new Set(fileIds);
-                const newSelectedNodesByFile = new Map<string, Set<string>>();
-
-                fileIds.forEach((fileId) => {
-                    const registeredNodes = state.registeredNodesByFile.get(fileId);
-                    if (registeredNodes && registeredNodes.length > 0) {
-                        newSelectedNodesByFile.set(fileId, new Set(registeredNodes));
-                    }
-                });
-
-                return {
-                    ...state,
-                    selectedFileIds: newSelectedFileIds,
-                    selectedNodesByFile: newSelectedNodesByFile,
-                };
-            }),
-
-        clearAll: () =>
-            set((state) => ({
-                ...state,
-                selectedFileIds: new Set(),
-                selectedNodesByFile: new Map(),
-            })),
-
-        removeFileSelection: (fileId) =>
-            set((state) => {
-                const newSelectedFileIds = new Set(state.selectedFileIds);
-                newSelectedFileIds.delete(fileId);
-
-                const newSelectedNodesByFile = new Map(state.selectedNodesByFile);
-                newSelectedNodesByFile.delete(fileId);
-
-                const newRegisteredNodesByFile = new Map(state.registeredNodesByFile);
-                newRegisteredNodesByFile.delete(fileId);
-
-                return {
-                    ...state,
-                    selectedFileIds: newSelectedFileIds,
-                    selectedNodesByFile: newSelectedNodesByFile,
-                    registeredNodesByFile: newRegisteredNodesByFile,
-                };
-            }),
-
-        getNodeMetadata: (nodeId) => {
-            return get().nodeMetadata.get(nodeId);
-        },
-    }))
-);
-
-// Stable selector that returns selection state for a file
 export const useFileSelectionState = (fileId: string) =>
-    useSelectionStore((state) => {
-        if (!state.selectedFileIds.has(fileId)) return false;
-        const selectedNodes = state.selectedNodesByFile.get(fileId);
-        const totalNodes = state.registeredNodesByFile.get(fileId)?.length || 0;
-        if (!selectedNodes || totalNodes === 0) return true;
-        if (selectedNodes.size === totalNodes) return true;
-        if (selectedNodes.size > 0) return "indeterminate";
-        return true;
+    useSelectionStore(({ selected }) => {
+        const selection = selected.get(fileId);
+        return selection instanceof Set ? "indeterminate" : !!selection;
     });
 
-// Cache empty Set to avoid creating new instance on every render
-const EMPTY_SET = new Set<string>();
-
-// Optimized selector for file nodes - prevents 200+ nodes from re-rendering on every selection change
-export const useFileSelectedNodes = (fileId: string) =>
-    useSelectionStore((state) => state.selectedNodesByFile.get(fileId) || EMPTY_SET);
+/** For an item, or a folder by the ids of everything inside it. Re-renders only when its own state changes. */
+export const useNodeSelectionState = (fileId: string, nodeIds: string[]) =>
+    useSelectionStore(({ selected }) => {
+        const selection = selected.get(fileId);
+        if (!selection || nodeIds.length === 0) return false;
+        if (selection === true || nodeIds.every((id) => selection.has(id))) return true;
+        return nodeIds.some((id) => selection.has(id)) ? "indeterminate" : false;
+    });

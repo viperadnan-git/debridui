@@ -1,4 +1,3 @@
-import { USER_AGENT } from "@/lib/constants";
 import type { WebDownloadAddResult } from "@/lib/debrid/types";
 import {
     type CacheCheckResult,
@@ -17,13 +16,13 @@ import {
     type WebDownloadStatus,
 } from "@/lib/debrid/types";
 import { AccountType } from "@/lib/schemas";
-import { getProxyUrl } from "@/lib/utils";
 import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
 
 interface PremiumizeApiResponse {
     status: "success" | "error";
     message?: string;
+    code?: string;
 }
 
 interface PremiumizeAccountInfo extends PremiumizeApiResponse {
@@ -34,15 +33,7 @@ interface PremiumizeAccountInfo extends PremiumizeApiResponse {
 }
 
 type PremiumizeTransferStatus =
-    | "waiting"
-    | "finished"
-    | "running"
-    | "deleted"
-    | "banned"
-    | "error"
-    | "timeout"
-    | "seeding"
-    | "queued";
+    "waiting" | "finished" | "running" | "deleted" | "banned" | "error" | "timeout" | "seeding" | "queued";
 
 interface PremiumizeTransfer {
     id: string;
@@ -158,34 +149,30 @@ export default class PremiumizeClient extends BaseClient {
         super({ account });
     }
 
+    /** No extra headers on requests: Premiumize allows none, so Safari and Firefox would block the call */
     private static buildUrl(path: string, apiKey: string): string {
         const separator = path.includes("?") ? "&" : "?";
-        return getProxyUrl(`https://www.premiumize.me/api${path}${separator}apikey=${encodeURIComponent(apiKey)}`);
+        return `https://www.premiumize.me/api${path}${separator}apikey=${encodeURIComponent(apiKey)}`;
+    }
+
+    // A wrong key is answered with status 200, so only the code tells
+    private static toError({ code, message = "Unknown error" }: PremiumizeApiResponse) {
+        const ErrorType = code === "authentication_failed" ? DebridAuthError : DebridError;
+        return new ErrorType(message, AccountType.PREMIUMIZE);
     }
 
     private async makeRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
         await this.rateLimiter.acquire();
         const { apiKey } = this.account;
 
-        const response = await fetch(PremiumizeClient.buildUrl(path, apiKey), {
-            ...options,
-            headers: {
-                "User-Agent": USER_AGENT,
-                ...options.headers,
-            },
-        });
+        const response = await fetch(PremiumizeClient.buildUrl(path, apiKey), options);
 
         if (!response.ok) {
             if (response.status === 401) {
                 throw new DebridAuthError("Invalid or expired API key", AccountType.PREMIUMIZE);
             }
             if (response.status === 429) {
-                const retryAfter = response.headers.get("Retry-After");
-                throw new DebridRateLimitError(
-                    "Rate limit exceeded",
-                    AccountType.PREMIUMIZE,
-                    retryAfter ? parseInt(retryAfter, 10) : undefined
-                );
+                throw DebridRateLimitError.fromResponse(response, AccountType.PREMIUMIZE);
             }
             throw new DebridError(`API request failed: ${response.statusText}`, AccountType.PREMIUMIZE);
         }
@@ -193,24 +180,14 @@ export default class PremiumizeClient extends BaseClient {
         const data = await response.json();
 
         if (data.status === "error") {
-            const errorMessage = data.message || "Unknown error";
-            if (
-                errorMessage.toLowerCase().includes("auth") ||
-                errorMessage.toLowerCase().includes("apikey") ||
-                errorMessage.toLowerCase().includes("token")
-            ) {
-                throw new DebridAuthError(errorMessage, AccountType.PREMIUMIZE);
-            }
-            throw new DebridError(errorMessage, AccountType.PREMIUMIZE);
+            throw PremiumizeClient.toError(data);
         }
 
         return data as T;
     }
 
     static async getUser(apiKey: string): Promise<FullAccount> {
-        const response = await fetch(PremiumizeClient.buildUrl("/account/info", apiKey), {
-            headers: { "User-Agent": USER_AGENT },
-        });
+        const response = await fetch(PremiumizeClient.buildUrl("/account/info", apiKey));
 
         if (!response.ok) {
             if (response.status === 401) {
@@ -222,7 +199,7 @@ export default class PremiumizeClient extends BaseClient {
         const data: PremiumizeAccountInfo = await response.json();
 
         if (data.status === "error") {
-            throw new DebridError(data.message || "Failed to get user information", AccountType.PREMIUMIZE);
+            throw PremiumizeClient.toError(data);
         }
 
         return {
@@ -234,30 +211,6 @@ export default class PremiumizeClient extends BaseClient {
             language: "en",
             premiumExpiresAt: data.premium_until ? new Date(data.premium_until * 1000) : null,
         };
-    }
-
-    static async getAuthPin(): Promise<{
-        pin: string;
-        check: string;
-        redirect_url: string;
-    }> {
-        return {
-            pin: "PREMIUMIZE_API_KEY",
-            check: "direct_api_key",
-            redirect_url: "https://www.premiumize.me/account",
-        };
-    }
-
-    static async validateAuthPin(pin: string, check: string): Promise<{ success: boolean; apiKey?: string }> {
-        if (check === "direct_api_key") {
-            try {
-                await PremiumizeClient.getUser(pin);
-                return { success: true, apiKey: pin };
-            } catch {
-                return { success: false };
-            }
-        }
-        return { success: false };
     }
 
     async getTorrentList({
@@ -273,30 +226,20 @@ export default class PremiumizeClient extends BaseClient {
             this.makeRequest<PremiumizeItemListAllResponse>("/item/listall"),
         ]);
 
-        const files: DebridFile[] = [];
-
         const activeTransfers = (transfersResponse.transfers || []).filter(
             (t) => t.status !== "finished" && t.status !== "deleted"
         );
-
-        for (const transfer of activeTransfers) {
-            files.push(this.mapTransferToDebridFile(transfer));
-        }
-
-        const allFiles = itemsResponse.files || [];
-
-        for (const file of allFiles) {
-            files.push(this.mapListAllFileToDebridFile(file));
-        }
-
-        const paginatedFiles = files.slice(offset, offset + limit);
+        const items = [...activeTransfers, ...(itemsResponse.files || [])];
 
         return {
-            files: paginatedFiles,
-            offset,
-            limit,
-            hasMore: offset + limit < files.length,
-            total: files.length,
+            // The whole library comes back every time, so map only the page asked for
+            files: items
+                .slice(offset, offset + limit)
+                .map((item) =>
+                    "status" in item ? this.mapTransferToDebridFile(item) : this.mapListAllFileToDebridFile(item)
+                ),
+            hasMore: offset + limit < items.length,
+            totalPages: Math.ceil(items.length / limit),
         };
     }
 
@@ -391,14 +334,12 @@ export default class PremiumizeClient extends BaseClient {
             const transfer = transfersResponse.transfers?.find((t) => t.id === torrentId);
 
             if (transfer) {
-                // If transfer has a folder_id, browse that folder
                 if (transfer.folder_id) {
                     const folderResponse = await this.makeRequest<PremiumizeFolderListResponse>(
                         `/folder/list?id=${transfer.folder_id}`
                     );
                     return this.convertItemsToNodes(folderResponse.content || []);
                 }
-                // If transfer has a file_id (single file), get that item
                 if (transfer.file_id) {
                     const itemResponse = await this.makeRequest<PremiumizeItemDetails>(
                         `/item/details?id=${transfer.file_id}`
@@ -413,7 +354,6 @@ export default class PremiumizeClient extends BaseClient {
                         },
                     ];
                 }
-                // Transfer is still in progress, no files available yet
                 return [];
             }
         } catch {
@@ -442,7 +382,6 @@ export default class PremiumizeClient extends BaseClient {
     }
 
     async removeTorrent(torrentId: string): Promise<string> {
-        // Try to delete as transfer first
         try {
             const formData = new URLSearchParams();
             formData.append("id", torrentId);
@@ -457,7 +396,7 @@ export default class PremiumizeClient extends BaseClient {
 
             return "Transfer removed successfully";
         } catch {
-            // If not a transfer, try to delete as item
+            // Not a transfer, so it is an item
             const formData = new URLSearchParams();
             formData.append("id", torrentId);
 
@@ -483,115 +422,45 @@ export default class PremiumizeClient extends BaseClient {
         );
     }
 
-    async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
-        const promises = magnetUris.map(async (magnet) => {
-            try {
-                const formData = new FormData();
-                formData.append("src", magnet);
+    private async createTransfer(field: "src" | "file", value: string | File): Promise<DebridFileAddStatus> {
+        const formData = new FormData();
+        formData.append(field, value);
 
-                const response = await this.makeRequest<PremiumizeTransferCreateResponse>("/transfer/create", {
-                    method: "POST",
-                    body: formData,
-                });
-
-                return {
-                    magnet,
-                    status: {
-                        id: response.id,
-                        success: true,
-                        message: response.name ? `Added: ${response.name}` : "Torrent added successfully",
-                        is_cached: response.type === "cached",
-                    },
-                };
-            } catch (error) {
-                return {
-                    magnet,
-                    status: {
-                        success: false,
-                        message: error instanceof Error ? error.message : `Failed to add torrent ${magnet}`,
-                        is_cached: false,
-                    },
-                };
-            }
+        const response = await this.makeRequest<PremiumizeTransferCreateResponse>("/transfer/create", {
+            method: "POST",
+            body: formData,
         });
 
-        const results = await Promise.allSettled(promises);
+        return {
+            id: response.id,
+            success: true,
+            message: response.name ? `Added: ${response.name}` : "Torrent added successfully",
+            is_cached: response.type === "cached",
+        };
+    }
 
-        return magnetUris.reduce(
-            (acc, magnet, index) => {
-                const result = results[index];
-                if (result.status === "fulfilled") {
-                    acc[magnet] = result.value.status;
-                } else {
-                    acc[magnet] = {
-                        success: false,
-                        message: result.reason?.message || `Failed to add torrent ${magnet}`,
-                        is_cached: false,
-                    };
-                }
-                return acc;
-            },
-            {} as Record<string, DebridFileAddStatus>
+    async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
+        return this.addEach(
+            magnetUris,
+            (magnet) => magnet,
+            (magnet) => this.createTransfer("src", magnet),
+            "Failed to add torrent"
         );
     }
 
     async uploadTorrentFiles(files: File[]): Promise<Record<string, DebridFileAddStatus>> {
-        const promises = files.map(async (file) => {
-            try {
-                const formData = new FormData();
-                formData.append("file", file);
-
-                const response = await this.makeRequest<PremiumizeTransferCreateResponse>("/transfer/create", {
-                    method: "POST",
-                    body: formData,
-                });
-
-                return {
-                    fileName: file.name,
-                    status: {
-                        id: response.id,
-                        success: true,
-                        message: response.name ? `Added: ${response.name}` : "Torrent added successfully",
-                        is_cached: response.type === "cached",
-                    } as DebridFileAddStatus,
-                };
-            } catch (error) {
-                return {
-                    fileName: file.name,
-                    status: {
-                        success: false,
-                        message: error instanceof Error ? error.message : `Failed to add torrent ${file.name}`,
-                        is_cached: false,
-                    },
-                };
-            }
-        });
-
-        const results = await Promise.allSettled(promises);
-
-        return files.reduce(
-            (acc, file, index) => {
-                const result = results[index];
-                if (result.status === "fulfilled") {
-                    acc[file.name] = result.value.status;
-                } else {
-                    acc[file.name] = {
-                        success: false,
-                        message: result.reason?.message || `Failed to add torrent ${file.name}`,
-                        is_cached: false,
-                    };
-                }
-                return acc;
-            },
-            {} as Record<string, DebridFileAddStatus>
+        return this.addEach(
+            files,
+            (file) => file.name,
+            (file) => this.createTransfer("file", file),
+            "Failed to add torrent"
         );
     }
 
     /**
      * https://www.premiumize.me/api — `items[]` takes bare infohashes, never tracker-bearing magnets.
      *
-     * Batched because getProxyUrl re-encodes the whole URL, costing ~61 bytes per 40-char hash;
-     * 75 keeps the request line near 4.7KB, well inside the usual 8KB proxy limit.
+     * Batched as the hashes are in the URL, ~54 bytes each; 75 stay well inside the usual 8KB limit.
      */
     async checkCache(hashes: string[]): Promise<CacheCheckResult[]> {
         const found = new Map<string, CacheCheckResult>();
@@ -614,12 +483,6 @@ export default class PremiumizeClient extends BaseClient {
         }
 
         return hashes.map((hash) => found.get(hash) ?? { hash, cached: false, filename: "", filesize: "0" });
-    }
-
-    async clearFinishedTransfers(): Promise<void> {
-        await this.makeRequest<PremiumizeApiResponse>("/transfer/clearfinished", {
-            method: "POST",
-        });
     }
 
     private mapTransferToDebridFile(transfer: PremiumizeTransfer): DebridFile {
@@ -813,10 +676,8 @@ export default class PremiumizeClient extends BaseClient {
                 error: t.message && t.status === "error" ? t.message : undefined,
                 downloadLink: downloadLinks.get(t.id),
             })),
-            offset,
-            limit,
             hasMore: offset + limit < total,
-            total,
+            totalPages: Math.ceil(total / limit),
         };
     }
 

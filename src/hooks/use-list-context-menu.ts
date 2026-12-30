@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 /**
- * One Radix ContextMenu for a whole list: rows mark themselves with `attr`, the trigger wraps the list.
+ * One ContextMenu for a whole list: rows mark themselves with `attr`, the trigger wraps the list.
  * The open row gets `data-menu-open` set directly on its element so the list doesn't re-render.
  */
 export function useListContextMenu(attr: string) {
@@ -11,10 +11,15 @@ export function useListContextMenu(attr: string) {
 
     const rowOf = (e: React.SyntheticEvent) => (e.target as Element).closest(`[${attr}]`);
 
-    // Runs for right-click and touch long-press (Radix opens on pointerdown + 700ms)
+    // Runs for right-click and touch long-press (which opens 500ms after touchstart)
     const capture = (e: React.SyntheticEvent) => {
         pointerRow.current = rowOf(e);
         setTargetId(pointerRow.current?.getAttribute(attr) ?? null);
+    };
+
+    // Outside a row, stop before the menu's handlers so the browser's own menu shows
+    const rowsOnly = (e: React.SyntheticEvent) => {
+        if (!rowOf(e)) e.stopPropagation();
     };
 
     return {
@@ -25,10 +30,8 @@ export function useListContextMenu(attr: string) {
             openRow.current?.setAttribute("data-menu-open", "");
         },
         triggerProps: {
-            // Outside a row, stop before Radix's handler so the browser's own menu shows
-            onContextMenuCapture: (e: React.MouseEvent) => {
-                if (!rowOf(e)) e.stopPropagation();
-            },
+            onContextMenuCapture: rowsOnly,
+            onTouchStartCapture: rowsOnly,
             onContextMenu: capture,
             onPointerDown: capture,
         },

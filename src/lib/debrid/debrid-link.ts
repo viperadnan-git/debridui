@@ -1,5 +1,3 @@
-import Fuse from "fuse.js";
-import { USER_AGENT } from "@/lib/constants";
 import {
     type CacheCheckResult,
     DebridAuthError,
@@ -20,10 +18,11 @@ import { AccountType } from "@/lib/schemas";
 import { bareMagnet, toInfoHash } from "@/lib/utils/infohash";
 import type { Account, FullAccount } from "@/types";
 import BaseClient from "./base";
+import { searchFiles } from "./search";
 import { buildTree } from "./tree";
 
 const API_URL = "https://debrid-link.com/api/v2";
-const PER_PAGE = 100; // API clamps perPage to 20..100
+const PER_PAGE = 500; // The most the API takes
 
 interface TorrentFile {
     id: string;
@@ -102,11 +101,13 @@ export default class DebridLinkClient extends BaseClient {
     // Download URLs ship inline with the torrent list and stay valid
     readonly refreshInterval = false as const;
     readonly supportsEphemeralLinks = false;
+    readonly proxiesFileReads = true;
 
     constructor(account: Account) {
         super({ account });
     }
 
+    /** Only headers Debrid-Link allows: Safari and Firefox block the call over any other, such as `User-Agent` */
     private async makeRequest<T>(path: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
         await this.rateLimiter.acquire();
 
@@ -114,18 +115,12 @@ export default class DebridLinkClient extends BaseClient {
             ...options,
             headers: {
                 Authorization: `Bearer ${this.account.apiKey}`,
-                "User-Agent": USER_AGENT,
                 ...options.headers,
             },
         });
 
         if (response.status === 429) {
-            const retryAfter = response.headers.get("Retry-After");
-            throw new DebridRateLimitError(
-                "Rate limit exceeded",
-                AccountType.DEBRIDLINK,
-                retryAfter ? parseInt(retryAfter, 10) : undefined
-            );
+            throw DebridRateLimitError.fromResponse(response, AccountType.DEBRIDLINK);
         }
 
         const data: ApiResponse<T> = await response.json().catch(() => ({
@@ -160,7 +155,7 @@ export default class DebridLinkClient extends BaseClient {
 
     static async getUser(apiKey: string): Promise<FullAccount> {
         const response = await fetch(`${API_URL}/account/infos`, {
-            headers: { Authorization: `Bearer ${apiKey}`, "User-Agent": USER_AGENT },
+            headers: { Authorization: `Bearer ${apiKey}` },
         });
 
         const data = await response.json().catch(() => ({ success: false, error: response.statusText }));
@@ -185,31 +180,28 @@ export default class DebridLinkClient extends BaseClient {
     }
 
     async getTorrentList({ offset = 0, limit = 20 } = {}): Promise<DebridFileList> {
-        const page = Math.floor(offset / PER_PAGE);
-        const { torrents, pagination } = await this.listTorrents(`page=${page}&perPage=${PER_PAGE}`);
-
-        const start = offset - page * PER_PAGE;
-        const slice = torrents.slice(start, start + limit);
-        const morePages = pagination ? pagination.next !== -1 : false;
+        const page = Math.floor(offset / limit);
+        const { torrents, pagination } = await this.listTorrents(`page=${page}&perPage=${limit}`);
 
         return {
-            files: slice.map(DebridLinkClient.mapToDebridFile),
-            offset,
-            limit,
-            hasMore: start + limit < torrents.length || morePages,
+            files: torrents.map(DebridLinkClient.mapToDebridFile),
+            hasMore: (pagination?.next ?? -1) !== -1,
+            totalPages: pagination?.pages,
         };
     }
 
-    async findTorrents(searchQuery: string): Promise<DebridFile[]> {
+    private async listAllTorrents(): Promise<Torrent[]> {
         const all: Torrent[] = [];
         for (let page = 0; ; page++) {
             const { torrents, pagination } = await this.listTorrents(`page=${page}&perPage=${PER_PAGE}`);
             all.push(...torrents);
-            if (!pagination || pagination.next === -1) break;
+            if (!pagination || pagination.next === -1) return all;
         }
+    }
 
-        const fuse = new Fuse(all, { keys: ["name"], threshold: 0.3, minMatchCharLength: 2 });
-        return fuse.search(searchQuery).map((result) => DebridLinkClient.mapToDebridFile(result.item));
+    async findTorrents(searchQuery: string): Promise<DebridFile[]> {
+        const all = await this.listAllTorrents();
+        return searchFiles(all.map(DebridLinkClient.mapToDebridFile), searchQuery);
     }
 
     /** An `ids=` filter matching nothing is dropped and the full list returns, so match the id back. */
@@ -236,64 +228,39 @@ export default class DebridLinkClient extends BaseClient {
     }
 
     async addMagnetLinks(magnetUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
-        const results: Record<string, DebridFileAddStatus> = {};
-
-        await Promise.all(
-            magnetUris.map(async (uri) => {
-                try {
-                    const { value } = await this.makeRequest<Torrent>(
-                        "/seedbox/add",
-                        DebridLinkClient.form({ url: uri })
-                    );
-                    results[uri] = {
-                        success: true,
-                        id: value.id,
-                        message: `Successfully added: ${value.name}`,
-                        is_cached: value.downloadPercent === 100,
-                    };
-                } catch (error) {
-                    results[uri] = {
-                        success: false,
-                        message: error instanceof Error ? error.message : "Failed to add",
-                        is_cached: false,
-                    };
-                }
-            })
+        return this.addEach(
+            magnetUris,
+            (uri) => uri,
+            async (uri) => {
+                const { value } = await this.makeRequest<Torrent>("/seedbox/add", DebridLinkClient.form({ url: uri }));
+                return {
+                    success: true,
+                    id: value.id,
+                    message: `Successfully added: ${value.name}`,
+                    is_cached: value.downloadPercent === 100,
+                };
+            },
+            "Failed to add"
         );
-
-        return results;
     }
 
     async uploadTorrentFiles(files: File[]): Promise<Record<string, DebridFileAddStatus>> {
-        const results: Record<string, DebridFileAddStatus> = {};
-
-        await Promise.all(
-            files.map(async (file) => {
+        return this.addEach(
+            files,
+            (file) => file.name,
+            async (file) => {
                 const formData = new FormData();
                 formData.append("file", file);
-
-                try {
-                    const { value } = await this.makeRequest<Torrent>("/seedbox/add", {
-                        method: "POST",
-                        body: formData,
-                    });
-                    results[file.name] = {
-                        success: true,
-                        id: value.id,
-                        message: `Successfully uploaded: ${value.name}`,
-                        is_cached: value.downloadPercent === 100,
-                    };
-                } catch (error) {
-                    results[file.name] = {
-                        success: false,
-                        message: error instanceof Error ? error.message : "Failed to upload",
-                        is_cached: false,
-                    };
-                }
-            })
+                const { value } = await this.makeRequest<Torrent>("/seedbox/add", { method: "POST", body: formData });
+                return {
+                    success: true,
+                    id: value.id,
+                    message: `Successfully uploaded: ${value.name}`,
+                    is_cached: value.downloadPercent === 100,
+                };
+            },
+            "Failed to upload"
         );
-
-        return results;
     }
 
     async removeTorrent(torrentId: string): Promise<string> {
@@ -344,12 +311,9 @@ export default class DebridLinkClient extends BaseClient {
      * answers each hash without starting a download. Accepted hashes are removed again.
      */
     async checkCache(hashes: string[]): Promise<CacheCheckResult[]> {
-        const owned = new Map<string, Torrent>();
-        for (let page = 0; ; page++) {
-            const { torrents, pagination } = await this.listTorrents(`page=${page}&perPage=${PER_PAGE}`);
-            for (const torrent of torrents) owned.set(torrent.hashString?.toLowerCase(), torrent);
-            if (!pagination || pagination.next === -1) break;
-        }
+        const owned = new Map(
+            (await this.listAllTorrents()).map((torrent) => [torrent.hashString?.toLowerCase(), torrent])
+        );
 
         const added: string[] = [];
         const results: CacheCheckResult[] = [];
@@ -426,27 +390,24 @@ export default class DebridLinkClient extends BaseClient {
     }
 
     async getWebDownloadList({ offset, limit }: { offset: number; limit: number }): Promise<WebDownloadList> {
-        const page = Math.floor(offset / PER_PAGE);
-        const response = await this.makeRequest<DownloaderLink[]>(`/downloader/list?page=${page}&perPage=${PER_PAGE}`);
-        const links = response.value ?? [];
-
-        const start = offset - page * PER_PAGE;
-        const slice = links.slice(start, start + limit);
+        const page = Math.floor(offset / limit);
+        const { value, pagination } = await this.makeRequest<DownloaderLink[]>(
+            `/downloader/list?page=${page}&perPage=${limit}`
+        );
 
         return {
-            downloads: slice.map((link) => ({
+            downloads: (value ?? []).map((link) => ({
                 id: link.id,
                 name: link.name ?? link.filename ?? link.id,
                 originalLink: link.url ?? link.link ?? "",
                 downloadLink: link.downloadUrl ?? link.downloadLink,
                 size: link.size,
-                status: link.expired ? ("failed" as const) : ("completed" as const),
+                status: link.expired ? ("expired" as const) : ("completed" as const),
                 createdAt: new Date((link.created ?? link.time ?? 0) * 1000),
                 host: link.host,
             })),
-            offset,
-            limit,
-            hasMore: start + limit < links.length || (response.pagination?.next ?? -1) !== -1,
+            hasMore: (pagination?.next ?? -1) !== -1,
+            totalPages: pagination?.pages,
         };
     }
 

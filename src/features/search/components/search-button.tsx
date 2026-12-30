@@ -1,29 +1,29 @@
 "use client";
 
-import { Search } from "lucide-react";
-import { memo } from "react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Kbd } from "@/components/ui/kbd";
+import { detectPlatform } from "@/lib/media/player";
+import { Platform } from "@/types";
 import { useSearch } from "./search-provider";
 
-interface SearchButtonProps {
-    className?: string;
-}
-
-export const SearchButton = memo(function SearchButton({ className }: SearchButtonProps) {
-    const { setOpen } = useSearch();
+/** Looks like the field it opens */
+export function SearchButton() {
+    const { open, setOpen } = useSearch();
+    const platform = detectPlatform();
 
     return (
         <Button
             variant="ghost"
-            size="sm"
+            aria-haspopup="dialog"
+            aria-expanded={open}
             onClick={() => setOpen(true)}
-            className={cn("text-muted-foreground hover:text-foreground", className)}>
-            <Search className="size-4" />
-            <span className="hidden sm:inline ml-2">Search</span>
-            <kbd className="hidden md:inline-flex ml-2 px-1.5 py-0.5 text-[10px] font-medium tracking-wide bg-muted/50 rounded">
-                ⌘K
-            </kbd>
+            className="w-52 shrink-0 justify-start bg-foreground/10 pr-1.5 pl-3 font-normal text-foreground/80 hover:bg-foreground/15 aria-expanded:bg-foreground/15 lg:w-72 dark:hover:bg-foreground/15">
+            <MagnifyingGlassIcon weight="bold" />
+            Search
+            <Kbd className="ml-auto bg-foreground/10 text-foreground/80 pointer-coarse:hidden">
+                {platform === Platform.MACOS || platform === Platform.IOS ? "⌘K" : "Ctrl K"}
+            </Kbd>
         </Button>
     );
-});
+}

@@ -1,164 +1,130 @@
 "use client";
 
-import { FolderOpen } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { memo, useCallback, useMemo, useState } from "react";
+import { useRef } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { ExplorerList } from "@/components/explorer-list";
+import { HighlightProvider } from "@/components/highlight";
 import { PageHeader } from "@/components/layout/page-header";
 import { ListPagination } from "@/components/list-pagination";
+import { DebridLoadError } from "@/features/accounts/components/debrid-load-error";
 import { useFileExplorer } from "@/features/files/hooks/use-file-explorer";
-import { useSelectionStore } from "@/features/files/stores/selection";
-import { PAGE_SIZE } from "@/lib/constants";
-import type { DebridFile } from "@/lib/debrid/types";
+import { getShiftRange, useSelectionStore } from "@/features/files/stores/selection";
+import { TouchSelectingContext } from "@/hooks/use-touch-select";
 import { AddContent } from "./add-content";
 import { CacheCheckButton } from "./cache-check-button";
 import { FileContextMenu } from "./file-context-menu";
-import { FileList, FileListBody, FileListEmpty, FileListLoading } from "./file-list";
-import { FileListHeader } from "./file-list-header";
+import { FileListLoading } from "./file-list-item";
 import { FileListRow } from "./file-list-row";
 import { FileSearch } from "./file-search";
 import { FileSelectionBar } from "./file-selection-bar";
 import { QuickSettings } from "./quick-settings";
 import { SortControls } from "./sort-controls";
 
-export const FileExplorer = memo(function FileExplorer() {
-    const { files, isLoading, isRefetching, refetch, currentPage, totalPages, setPage } = useFileExplorer();
-    const searchParams = useSearchParams();
-    const queryParam = searchParams.get("q") || "";
-    const isIdSearch = queryParam.trim().startsWith("id:");
+export function FileExplorer() {
+    const {
+        files,
+        query,
+        isIdSearch,
+        isLoading,
+        isError,
+        isRefetching,
+        refetch,
+        currentPage,
+        totalPages,
+        hasMore,
+        setPage,
+    } = useFileExplorer();
 
-    const [searchResults, setSearchResults] = useState<DebridFile[] | null>(null);
-    const [isSearching, setIsSearching] = useState(false);
-    const [searchPage, setSearchPage] = useState(1);
-
-    const selectedFileIds = useSelectionStore((state) => state.selectedFileIds);
-    const selectAll = useSelectionStore((state) => state.selectAll);
-    const clearAll = useSelectionStore((state) => state.clearAll);
-
-    const handleSearchResults = useCallback((results: DebridFile[] | null, searching: boolean) => {
-        setSearchResults(results);
-        setIsSearching(searching);
-        setSearchPage(1); // Reset to first page on new search
-    }, []);
-
-    const activeData = useMemo((): DebridFile[] => {
-        if (!queryParam) return files;
-        if (!searchResults) return [];
-
-        const startIndex = (searchPage - 1) * PAGE_SIZE;
-        const endIndex = startIndex + PAGE_SIZE;
-        return searchResults.slice(startIndex, endIndex);
-    }, [queryParam, searchResults, files, searchPage]);
-
-    const searchTotalPages = useMemo(() => {
-        if (!searchResults) return 0;
-        return Math.ceil(searchResults.length / PAGE_SIZE);
-    }, [searchResults]);
-
-    const handleSelectAll = useCallback(
-        (checked: boolean | "indeterminate") => {
-            if (checked) {
-                selectAll(activeData.map((file) => file.id));
-            } else {
-                clearAll();
-            }
-        },
-        [activeData, selectAll, clearAll]
+    const selectFiles = useSelectionStore((state) => state.selectFiles);
+    const selectedCount = useSelectionStore(({ selected }) => files.filter(({ id }) => selected.has(id)).length);
+    const isAllSelected = useSelectionStore(
+        ({ selected }) => files.length > 0 && files.every(({ id }) => selected.get(id) === true)
     );
 
-    const selectedCount = useMemo(
-        () => activeData.reduce((n, file) => n + (selectedFileIds.has(file.id) ? 1 : 0), 0),
-        [activeData, selectedFileIds]
-    );
+    const ids = files.map(({ id }) => id);
+    const selectPage = (selected: boolean) => selectFiles(ids, selected);
 
-    const headerCheckboxState = useMemo(() => {
-        if (activeData.length === 0 || selectedCount === 0) return false;
-        return selectedCount === activeData.length ? true : "indeterminate";
-    }, [activeData, selectedCount]);
-
-    const handlePageChange = useCallback(
-        (page: number) => {
-            if (page === currentPage) return;
-            window.scrollTo(0, 0);
-            setPage(page);
-        },
-        [currentPage, setPage]
-    );
-
-    const handleSearchPageChange = useCallback(
-        (page: number) => {
-            if (page === searchPage) return;
-            window.scrollTo(0, 0);
-            setSearchPage(page);
-        },
-        [searchPage]
-    );
+    const lastToggled = useRef<string | null>(null);
+    const handleToggleSelect = (id: string, selected: boolean, range: boolean) => {
+        const anchor = range ? lastToggled.current : null;
+        lastToggled.current = id;
+        selectFiles(getShiftRange(ids, anchor, id, selected, useSelectionStore.getState().selected), selected);
+    };
 
     return (
-        <div className="md:mx-auto md:w-full md:max-w-4xl pb-24">
-            <div className="flex flex-col gap-4">
+        <AddContent
+            header={
                 <PageHeader
-                    icon={FolderOpen}
-                    title="File Explorer"
-                    primaryAction={
+                    title="Files"
+                    actions={
                         <>
                             <CacheCheckButton />
                             <QuickSettings />
                         </>
                     }
                 />
-                <AddContent />
-
-                <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-4">
-                    <FileSearch onSearchResults={handleSearchResults} />
-                    <SortControls />
-                </div>
-
-                <FileList className="max-sm:-mx-4">
-                    <FileListHeader
-                        isAllSelected={headerCheckboxState}
-                        onSelectAll={handleSelectAll}
-                        selectedCount={selectedCount}
-                        currentPage={queryParam ? searchPage : currentPage}
-                        onRefresh={() => refetch()}
-                        isRefreshing={isRefetching}
-                    />
-                    <FileListBody>
-                        {activeData.length > 0 && !isSearching && (
-                            <FileContextMenu files={activeData}>
-                                <div>
-                                    {activeData.map((file) => (
-                                        <FileListRow key={file.id} file={file} autoExpand={isIdSearch} />
-                                    ))}
-                                </div>
-                            </FileContextMenu>
-                        )}
-                        {isLoading || isSearching ? <FileListLoading /> : activeData.length === 0 && <FileListEmpty />}
-                    </FileListBody>
-                </FileList>
-
-                {!isSearching && (
-                    <>
-                        {queryParam && searchTotalPages > 1 && (
-                            <ListPagination
-                                currentPage={searchPage}
-                                totalPages={searchTotalPages}
-                                onPageChange={handleSearchPageChange}
-                                disabled={isLoading}
-                            />
-                        )}
-                        {!queryParam && totalPages > 1 && (
-                            <ListPagination
-                                currentPage={currentPage}
-                                totalPages={totalPages}
-                                onPageChange={handlePageChange}
-                                disabled={isLoading}
-                            />
-                        )}
-                    </>
-                )}
-
-                <FileSelectionBar files={activeData} />
+            }>
+            <div className="flex items-center gap-2">
+                <FileSearch />
+                <SortControls />
             </div>
-        </div>
+
+            <ExplorerList
+                title="Files"
+                isAllSelected={isAllSelected || (selectedCount > 0 && "indeterminate")}
+                onSelectAll={selectPage}
+                selectedCount={selectedCount}
+                currentPage={currentPage}
+                onRefresh={() => refetch()}
+                isRefreshing={isRefetching}>
+                {files.length > 0 && !isLoading && (
+                    <FileContextMenu files={files}>
+                        <div>
+                            <HighlightProvider value={isIdSearch ? "" : query}>
+                                <TouchSelectingContext value={selectedCount > 0}>
+                                    {files.map((file) => (
+                                        <FileListRow
+                                            key={file.id}
+                                            file={file}
+                                            autoExpand={isIdSearch}
+                                            onToggleSelect={handleToggleSelect}
+                                        />
+                                    ))}
+                                </TouchSelectingContext>
+                            </HighlightProvider>
+                        </div>
+                    </FileContextMenu>
+                )}
+                {isLoading ? (
+                    <FileListLoading />
+                ) : (
+                    files.length === 0 &&
+                    (isError ? (
+                        <DebridLoadError
+                            title={query ? "Couldn’t search your files" : "Couldn’t load your files"}
+                            onRetry={() => refetch()}
+                        />
+                    ) : (
+                        <EmptyState
+                            className="wrap-anywhere"
+                            title={query ? `No files match “${query}”` : "No files yet. Paste a link above to add one."}
+                        />
+                    ))
+                )}
+            </ExplorerList>
+
+            <ListPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                hasMore={hasMore}
+                onPageChange={setPage}
+            />
+
+            <FileSelectionBar
+                files={files}
+                isAllSelected={isAllSelected}
+                onToggleAll={() => selectPage(!isAllSelected)}
+            />
+        </AddContent>
     );
-});
+}

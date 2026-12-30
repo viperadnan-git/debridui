@@ -1,61 +1,143 @@
-import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
+import {
+    BugIcon,
+    CodeIcon,
+    ExportIcon,
+    GitForkIcon,
+    GitPullRequestIcon,
+    HardDrivesIcon,
+    KeyIcon,
+    LightbulbIcon,
+    ScalesIcon,
+} from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import type { CSSProperties } from "react";
+import { PosterCard } from "@/components/poster-card";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { SiteLogo } from "@/features/media/components/site-logo";
+import { REPO_URL } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import styles from "./landing.module.css";
+import { MovingArt } from "./moving-art";
 
-const techStack = [
-    { name: "Next.js", icon: "nextdotjs" },
-    { name: "TypeScript", icon: "typescript" },
-    { name: "Tailwind", icon: "tailwindcss" },
-    { name: "PostgreSQL", icon: "postgresql" },
+const CARDS = [
+    {
+        icon: ScalesIcon,
+        color: "bg-brand text-amber-950",
+        art: "text-amber-500",
+        title: "GPL-3.0 license",
+        text: "Free to use, change and share",
+    },
+    {
+        icon: HardDrivesIcon,
+        color: "bg-blue-700 text-blue-50",
+        art: "text-blue-500",
+        title: "Host it yourself",
+        text: "Run your own copy with Docker",
+    },
+    {
+        icon: CodeIcon,
+        color: "bg-pink-200 text-pink-950",
+        art: "text-pink-400",
+        title: "Read the code",
+        text: "Every line is on GitHub",
+    },
+    {
+        icon: GitForkIcon,
+        color: "bg-emerald-800 text-emerald-50",
+        art: "text-emerald-500",
+        title: "Fork it",
+        text: "Make it your own",
+    },
+    {
+        icon: BugIcon,
+        color: "bg-red-400 text-red-950",
+        art: "text-red-600",
+        title: "Report a bug",
+        text: "Open an issue and follow the fix",
+    },
+    {
+        icon: GitPullRequestIcon,
+        color: "bg-violet-800 text-violet-50",
+        art: "text-violet-500",
+        title: "Send a pull request",
+        text: "Help build the next version",
+    },
+    {
+        icon: KeyIcon,
+        color: "bg-teal-200 text-teal-950",
+        art: "text-teal-500",
+        title: "Bring your own debrid",
+        text: "Use the accounts you already have",
+    },
+    {
+        icon: ExportIcon,
+        color: "bg-orange-500 text-orange-950",
+        art: "text-orange-700",
+        title: "Take your data",
+        text: "Export a backup whenever you like",
+    },
+    {
+        icon: LightbulbIcon,
+        color: "bg-cyan-900 text-cyan-50",
+        art: "text-cyan-500",
+        title: "Suggest a feature",
+        text: "Tell us what is missing",
+    },
 ];
+
+/** Enough to fill the widest screens at both ends of a turn */
+const WHEEL = Array.from({ length: 20 }, (_, index) => index - 5);
 
 export function TechSection() {
     return (
-        <section className="border-y border-border/50 bg-muted/10">
-            <div className="max-w-7xl mx-auto grid md:grid-cols-2">
-                {/* Tech stack */}
-                <div className="px-6 py-12 md:py-16 md:px-12 lg:px-16 md:border-r border-border/50">
-                    <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-6">Built with</div>
-                    <div className="flex flex-wrap gap-6">
-                        {techStack.map((tech) => (
-                            <span key={tech.name} className="flex items-center gap-2 text-sm text-muted-foreground">
-                                <img
-                                    src={`https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/${tech.icon}.svg`}
-                                    alt={`${tech.name} logo`}
-                                    width={14}
-                                    height={14}
-                                    className="size-3.5 opacity-40 dark:invert"
-                                />
-                                {tech.name}
-                            </span>
-                        ))}
-                    </div>
+        <section className="pt-14 md:pt-24">
+            <div className="mx-auto max-w-7xl px-4 text-center md:px-8">
+                <h2 className="text-5xl leading-none font-semibold tracking-tight text-balance md:text-7xl">
+                    Free and open source.
+                </h2>
+                <p className="mt-5 text-muted-foreground md:text-lg">No credit card, no tracking, no compromises.</p>
+                <div className="mt-7 flex flex-wrap justify-center gap-3">
+                    <Link href="/dashboard" className={cn(buttonVariants({ size: "xl" }), "max-sm:w-full")}>
+                        Open App
+                    </Link>
+                    <Link
+                        href={REPO_URL}
+                        className={cn(buttonVariants({ variant: "secondary", size: "xl" }), "max-sm:w-full")}>
+                        <SiteLogo name="github" className="size-5" />
+                        Star on GitHub
+                    </Link>
                 </div>
-                {/* CTA */}
-                <div className="px-6 py-12 md:py-16 md:px-12 lg:px-16 border-t md:border-t-0 border-border/50">
-                    <div className="text-[10px] tracking-widest uppercase text-muted-foreground mb-6">Get started</div>
-                    <p className="text-sm text-muted-foreground mb-6 max-w-sm leading-relaxed">
-                        Free and open source. No credit card, no tracking, no compromises.
-                    </p>
-                    <div className="flex flex-wrap gap-3">
-                        <Button asChild size="lg" className="h-10 px-6">
-                            <Link href="/dashboard">
-                                Open App
-                                <ArrowRightIcon className="size-4 ml-2" />
-                            </Link>
-                        </Button>
-                        <Button asChild variant="outline" size="default" className="h-10 px-5">
-                            <Link
-                                href="https://github.com/viperadnan-git/debridui"
-                                target="_blank"
-                                rel="noopener noreferrer">
-                                Star on GitHub
-                                <ArrowUpRightIcon className="size-3 ml-1.5 opacity-50" />
-                            </Link>
-                        </Button>
-                    </div>
-                </div>
+                <p className="mt-8 text-sm text-muted-foreground">
+                    Built with Next.js, TypeScript, Tailwind, PostgreSQL
+                </p>
             </div>
+            <MovingArt className="mt-12 md:mt-16">
+                <div className={cn("relative overflow-hidden mask-b-from-75% pt-3", styles.arc)}>
+                    <div className={cn("absolute left-1/2 w-0", styles.wheel)}>
+                        {WHEEL.map((index) => {
+                            const {
+                                icon: Icon,
+                                color,
+                                art,
+                                title,
+                                text,
+                            } = CARDS[(index + CARDS.length) % CARDS.length];
+                            return (
+                                <PosterCard
+                                    key={index}
+                                    // Read out once; the rest only fill the wheel
+                                    aria-hidden={index < 0 || index >= CARDS.length}
+                                    style={{ "--index": index } as CSSProperties}
+                                    className={cn("absolute top-0", color, styles.card)}
+                                    title={title}
+                                    text={text}
+                                    art={<Icon weight="fill" className={cn("size-full", art)} />}
+                                />
+                            );
+                        })}
+                    </div>
+                </div>
+            </MovingArt>
         </section>
     );
 }

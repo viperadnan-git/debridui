@@ -4,37 +4,40 @@ This software ("DebridUI") is provided as a client interface application only an
 
 ## 1. No Content Hosting or Distribution
 
-This application does not host, store, distribute, stream, or provide access to any media content, files, torrents, or data of any kind. DebridUI does not contain, link to, or facilitate access to any copyrighted material.
+DebridUI does not host, store, upload, or supply any media content, files, or torrents, and it comes with no content sources. It displays and plays only what users reach through the debrid service accounts and addons they connect themselves.
 
-## 2. Third-Party Services Only
+Titles, artwork, descriptions, and ratings shown in the catalogue come from third-party information services such as Trakt and TMDB. They describe a work; they are not the work itself, and showing them does not mean it is available through DebridUI.
 
-DebridUI functions solely as an interface to access third-party debrid service APIs. All content accessed through this application is:
+## 2. Third-Party Services and Addons
 
-- Provided exclusively by third-party services
-- Subject to those services' terms and conditions
+DebridUI is an interface to debrid services and addons that are developed and run by independent third parties. DebridUI does not include any addon; users choose and install them themselves. Content reached through these services and addons is:
+
+- Provided by those third parties, who are responsible for it and for its legality
+- Subject to their terms and conditions
 - The property of the respective rights holders
-- Accessed through the user's own authorized service subscriptions
+
+The developers do not control, review, monitor, or endorse third-party services, addons, or the content they make available. Being able to connect one to DebridUI is not a recommendation of it.
 
 ## 3. User Authorization and Responsibility
 
-Users must possess valid, authorized accounts with compatible debrid services. This application only facilitates access to content that users are already authorized to access through their existing, legally-obtained service subscriptions.
+Users must have their own valid accounts with the debrid services they connect. DebridUI is intended only for content that users are authorized to access.
 
 **Users are solely and exclusively responsible for:**
 
 - Ensuring their use complies with all applicable laws and regulations
 - Respecting intellectual property rights and copyright laws
-- Complying with the terms of service of third-party debrid providers
-- Any content they choose to access, download, or stream
+- Complying with the terms of the debrid services and addons they use
+- The addons they install and any content they choose to access, download, or stream
 - Obtaining proper authorization and licenses for all content accessed
 - Any legal consequences arising from their use of this software
 
 ## 4. Copyright Compliance
 
-Users must ensure they have all necessary rights, licenses, and permissions to access any content through their debrid service accounts. This software is intended for use only with content that users are legally entitled to access. Users must not use this software to access, download, or distribute copyrighted material without proper authorization from the copyright holder.
+Users must ensure they have all necessary rights, licenses, and permissions to access any content through their debrid services and addons. This software is intended for use only with content that users are legally entitled to access. Users must not use this software to access, download, or distribute copyrighted material without proper authorization from the copyright holder.
 
 ## 5. No Affiliation
 
-This project is not affiliated with, endorsed by, sponsored by, or connected to any debrid service providers, content creators, copyright holders, or media companies. Any trademarks, service marks, or brand names mentioned are the property of their respective owners.
+This project is not affiliated with, endorsed by, sponsored by, or connected to any debrid service, addon developer, Stremio, Trakt, TMDB, content creators, copyright holders, or media companies. Any trademarks, service marks, or brand names mentioned are the property of their respective owners.
 
 ## 6. No Warranty
 
@@ -56,7 +59,7 @@ TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE DEVELOPERS SHALL NOT BE L
 - Loss of profits, revenue, data, or use
 - Legal consequences, claims, or actions arising from use or misuse
 - Damages resulting from unauthorized access to copyrighted material
-- Issues arising from third-party service failures or terminations
+- Issues arising from third-party service or addon failures or terminations
 - Any other damages or losses of any kind
 
 This limitation applies even if the developers have been advised of the possibility of such damages.
@@ -69,7 +72,7 @@ By using this software, you agree to indemnify, defend, and hold harmless the de
 - Your violation of any terms stated herein
 - Your violation of any third-party rights, including copyright or other intellectual property rights
 - Your violation of any applicable laws or regulations
-- Any content you access through debrid services
+- Any content you access through debrid services or addons
 
 ## 9. Modification and Termination
 

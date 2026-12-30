@@ -4,6 +4,7 @@ import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
@@ -47,38 +48,47 @@ export function EmailOTPForm({
 
     async function verify(code: string) {
         setIsVerifying(true);
-        const { error } =
-            type === "email-verification"
-                ? await authClient.emailOtp.verifyEmail({ email, otp: code })
-                : await authClient.emailOtp.checkVerificationOtp({ email, type, otp: code });
-        if (error) {
+        try {
+            const { error } =
+                type === "email-verification"
+                    ? await authClient.emailOtp.verifyEmail({ email, otp: code })
+                    : await authClient.emailOtp.checkVerificationOtp({ email, type, otp: code });
+            if (error) {
+                setIsVerifying(false);
+                const codeError = CODE_ERRORS[error.code ?? ""];
+                if (codeError) setOtp("");
+                // The code is dead: let them request a new one right away
+                if (error.code === "OTP_EXPIRED" || error.code === "TOO_MANY_ATTEMPTS") setCooldown(0);
+                setError(codeError ?? error.message ?? "Couldn't check the code. Try again.");
+                return;
+            }
+            // Stay disabled while the parent moves on
+            onVerified(code);
+        } catch {
             setIsVerifying(false);
-            const codeError = CODE_ERRORS[error.code ?? ""];
-            if (codeError) setOtp("");
-            // The code is dead: let them request a new one right away
-            if (error.code === "OTP_EXPIRED" || error.code === "TOO_MANY_ATTEMPTS") setCooldown(0);
-            setError(codeError ?? error.message ?? "Couldn't check the code. Try again.");
-            return;
+            setError("Couldn't check the code. Try again.");
         }
-        // Stay disabled while the parent moves on
-        onVerified(code);
     }
 
     async function resend() {
         setIsResending(true);
-        const { error } =
-            type === "email-verification"
-                ? await authClient.emailOtp.sendVerificationOtp({ email, type })
-                : await authClient.emailOtp.requestPasswordReset({ email });
-        setIsResending(false);
-        if (error) {
-            toast.error(error.message || "Couldn't send a new code");
-            return;
+        try {
+            const { error } =
+                type === "email-verification"
+                    ? await authClient.emailOtp.sendVerificationOtp({ email, type })
+                    : await authClient.emailOtp.requestPasswordReset({ email });
+            if (error) {
+                toast.error(error.message || "Couldn't send a new code");
+            } else {
+                setOtp("");
+                setError(null);
+                setCooldown(RESEND_COOLDOWN);
+                toast.success(`New code sent to ${email}`);
+            }
+        } catch {
+            toast.error("Couldn't send a new code");
         }
-        setOtp("");
-        setError(null);
-        setCooldown(RESEND_COOLDOWN);
-        toast.success(`New code sent to ${email}`);
+        setIsResending(false);
     }
 
     return (
@@ -110,16 +120,12 @@ export function EmailOTPForm({
                         ))}
                     </InputOTPGroup>
                 </InputOTP>
-                {error && (
-                    <p id="otp-error" role="alert" className="text-sm text-destructive">
-                        {error}
-                    </p>
-                )}
+                {error && <FieldError id="otp-error">{error}</FieldError>}
             </div>
 
             <Button size="lg" className="w-full" disabled={otp.length < 6 || isVerifying} onClick={() => verify(otp)}>
                 {isVerifying && <Spinner />}
-                {type === "email-verification" ? "Verify Email" : "Continue"}
+                {type === "email-verification" ? "Verify email" : "Continue"}
             </Button>
 
             <div className="flex flex-col items-center gap-3 text-sm">
@@ -128,23 +134,15 @@ export function EmailOTPForm({
                     {cooldown > 0 ? (
                         <span className="tabular-nums">Resend in {cooldown}s</span>
                     ) : (
-                        <button
-                            type="button"
-                            onClick={resend}
-                            disabled={isResending}
-                            className="text-foreground underline underline-offset-4 hover:text-primary disabled:opacity-50">
-                            {isResending ? "Sending..." : "Resend code"}
-                        </button>
+                        <Button variant="link" onClick={resend} disabled={isResending} className="h-auto p-0 underline">
+                            {isResending ? "Sending…" : "Resend code"}
+                        </Button>
                     )}
                 </p>
                 <p className="text-xs text-muted-foreground">Check your spam folder if it doesn&apos;t arrive.</p>
-                <button
-                    type="button"
-                    onClick={onBack}
-                    disabled={isVerifying}
-                    className="underline underline-offset-4 hover:text-primary disabled:opacity-50">
+                <Button variant="link" onClick={onBack} disabled={isVerifying} className="h-auto p-0 underline">
                     Use a different email
-                </button>
+                </Button>
             </div>
         </div>
     );

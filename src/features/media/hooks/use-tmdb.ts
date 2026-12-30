@@ -1,22 +1,15 @@
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import { useUserSettings } from "@/features/settings/hooks/use-user-settings";
 import { createTMDBClient, type TMDBEpisodeGroupDetails, type TMDBEpisodeGroupsResponse } from "@/lib/tmdb";
-import { useSettingsStore } from "@/stores/settings";
 
-const CACHE_DURATION = {
-    SHORT: 5 * 60 * 1000, // 5 minutes
-    STANDARD: 6 * 60 * 60 * 1000, // 6 hours
-    LONG: 24 * 60 * 60 * 1000, // 24 hours
-} as const;
+const CACHE_DURATION = 24 * 60 * 60 * 1000;
 
-// biome-ignore lint/suspicious/noExplicitAny: rest tuple type erases call-site inference; replace when a typed alternative emerges
-function createTMDBHook<T extends any[], R>(
+function createTMDBHook<T extends unknown[], R>(
     keyParts: string[],
-    fn: (client: NonNullable<ReturnType<typeof createTMDBClient>>, ...args: T) => Promise<R>,
-    cacheDuration: number,
-    argsEnabled?: (...args: T) => boolean
+    fn: (client: NonNullable<ReturnType<typeof createTMDBClient>>, ...args: T) => Promise<R>
 ) {
     return (...args: T): UseQueryResult<R> => {
-        const apiKey = useSettingsStore((state) => state.get("tmdbApiKey"));
+        const apiKey = useUserSettings().data?.tmdb_api_key;
 
         return useQuery({
             queryKey: ["tmdb", ...keyParts, ...args],
@@ -27,22 +20,18 @@ function createTMDBHook<T extends any[], R>(
                 }
                 return fn(client, ...args);
             },
-            staleTime: cacheDuration,
-            enabled: !!apiKey && (argsEnabled ? argsEnabled(...args) : true),
+            staleTime: CACHE_DURATION,
+            enabled: !!apiKey && args.every(Boolean),
         });
     };
 }
 
 export const useTMDBSeriesEpisodeGroups = createTMDBHook<[number], TMDBEpisodeGroupsResponse>(
     ["series", "episode-groups"],
-    (client, seriesId) => client.getTVSeriesEpisodeGroups(seriesId),
-    CACHE_DURATION.LONG,
-    (seriesId) => !!seriesId
+    (client, seriesId) => client.getTVSeriesEpisodeGroups(seriesId)
 );
 
 export const useTMDBEpisodeGroupDetails = createTMDBHook<[string], TMDBEpisodeGroupDetails>(
     ["episode-group", "details"],
-    (client, groupId) => client.getEpisodeGroupDetails(groupId),
-    CACHE_DURATION.LONG,
-    (groupId) => !!groupId
+    (client, groupId) => client.getEpisodeGroupDetails(groupId)
 );

@@ -1,124 +1,199 @@
 "use client";
 
-import { FolderOpen, HomeIcon, Link2, type LucideIcon, SearchIcon, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { type MouseEvent, type TouchEvent, useRef, useState } from "react";
+import { buttonVariants } from "@/components/ui/button-variants";
+import {
+    ContextMenu,
+    ContextMenuContent,
+    ContextMenuGroup,
+    ContextMenuLabel,
+    ContextMenuRadioGroup,
+    ContextMenuRadioItem,
+    ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { UserAvatar } from "@/components/user-avatar";
+import { ServiceIcon } from "@/features/accounts/components/service-icon";
 import { useAuth } from "@/features/auth/components/auth-provider";
-import { cn, getInitials } from "@/lib/utils";
-import { MoreSheet } from "./more-sheet";
+import { focusSearchInput } from "@/features/search/lib/search-focus";
+import { haptic } from "@/lib/haptics";
+import { cn, formatAccountType } from "@/lib/utils";
+import { isTabActive, TABS } from "./tabs";
 
-type Tab =
-    | { kind: "link"; key: string; label: string; href: string; icon: LucideIcon; matchPrefix?: string }
-    | { kind: "more"; key: string; label: string };
-
-const TABS: Tab[] = [
-    { kind: "link", key: "home", label: "Home", href: "/dashboard", icon: HomeIcon, matchPrefix: "/dashboard" },
-    { kind: "link", key: "files", label: "Files", href: "/files", icon: FolderOpen, matchPrefix: "/files" },
-    { kind: "link", key: "search", label: "Search", href: "/search", icon: SearchIcon, matchPrefix: "/search" },
-    { kind: "link", key: "links", label: "Links", href: "/links", icon: Link2, matchPrefix: "/links" },
-    { kind: "more", key: "more", label: "Settings" },
-];
+const DOUBLE_TAP_MS = 400;
 
 export function BottomTabBar() {
     const pathname = usePathname();
-    const [moreOpen, setMoreOpen] = useState(false);
-    const { session } = useAuth();
-    const userName = session?.user?.name || session?.user?.email || "User";
+    const lastSearchTap = useRef(Number.NEGATIVE_INFINITY);
 
-    const isActive = (tab: Tab) => {
-        if (tab.kind !== "link" || !tab.matchPrefix) return false;
-        return pathname === tab.matchPrefix || pathname.startsWith(`${tab.matchPrefix}/`);
+    const activeIndex = TABS.findIndex((tab) => isTabActive(tab, pathname));
+    // Pages outside the tabs fade the pill out where it was instead of sliding it away
+    const [pillIndex, setPillIndex] = useState(0);
+    if (activeIndex >= 0 && activeIndex !== pillIndex) setPillIndex(activeIndex);
+
+    const handleSearchTap = (event: MouseEvent) => {
+        // The second tap can land before the page has opened
+        const isDoubleTap = event.timeStamp - lastSearchTap.current < DOUBLE_TAP_MS;
+        lastSearchTap.current = event.timeStamp;
+        if (pathname !== "/search" && !isDoubleTap) return;
+        // Opening the page again would drop the current query from its URL
+        event.preventDefault();
+        focusSearchInput();
+        window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
     return (
-        <>
-            <nav
-                aria-label="Primary"
-                className="md:hidden fixed inset-x-0 bottom-0 z-50 border-t border-border/50 bg-background/85 backdrop-blur-xl backdrop-saturate-150 supports-backdrop-filter:bg-background/75 pb-safe">
-                <ul className="grid grid-cols-5 h-14">
-                    {TABS.map((tab) => {
-                        const active = tab.kind === "more" ? moreOpen : isActive(tab);
-                        const labelClass = cn(
-                            "text-[10px] tracking-wider uppercase font-light transition-colors",
-                            active ? "text-foreground" : "text-muted-foreground"
-                        );
-                        if (tab.kind === "more") {
-                            return (
-                                <li key={tab.key}>
-                                    <button
-                                        type="button"
-                                        onClick={() => setMoreOpen(true)}
-                                        aria-expanded={moreOpen}
-                                        aria-label="Settings and account"
-                                        className="w-full h-full flex flex-col items-center justify-center gap-1 cursor-pointer active:bg-muted/40 transition-colors">
-                                        <span className="relative flex items-center justify-center">
-                                            <Avatar
-                                                className={cn(
-                                                    "size-6 rounded-full ring-1 transition-colors",
-                                                    active ? "ring-primary" : "ring-border"
-                                                )}>
-                                                <AvatarImage src={session?.user?.image || ""} alt={userName} />
-                                                <AvatarFallback className="text-[9px]">
-                                                    {getInitials(userName)}
-                                                </AvatarFallback>
-                                            </Avatar>
-                                            <span
-                                                aria-hidden
-                                                className="absolute -bottom-1 -right-1.5 flex size-3.5 items-center justify-center rounded-full bg-background">
-                                                <Settings
-                                                    className={cn(
-                                                        "size-3 transition-colors",
-                                                        active ? "text-primary" : "text-muted-foreground"
-                                                    )}
-                                                    strokeWidth={2}
-                                                />
-                                            </span>
-                                        </span>
-                                        <span className={labelClass}>{tab.label}</span>
-                                    </button>
-                                </li>
-                            );
-                        }
+        <nav
+            aria-label="Primary"
+            className="md:hidden fixed inset-x-0 bottom-0 z-40 touch-manipulation [-webkit-tap-highlight-color:transparent] border-t bg-card/95 px-2 backdrop-blur-xl supports-backdrop-filter:bg-card/85 pb-safe">
+            <ul className="relative grid h-tabbar grid-cols-5 items-center">
+                <li
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-0 flex w-1/5 items-center justify-center transition-transform duration-150 ease-[cubic-bezier(0.32,0.72,0,1)]"
+                    style={{ transform: `translateX(${pillIndex * 100}%)` }}>
+                    <span
+                        className={cn(
+                            "h-9 w-14 rounded-full bg-foreground/15 transition-[opacity,scale] duration-200",
+                            activeIndex < 0 && "scale-75 opacity-0"
+                        )}
+                    />
+                </li>
+                {TABS.map((tab, index) => {
+                    const active = index === activeIndex;
+                    const link = (
+                        <Link
+                            href={tab.href}
+                            aria-label={tab.label}
+                            aria-current={active ? "page" : undefined}
+                            onClick={tab.href === "/search" ? handleSearchTap : undefined}
+                            className={cn(
+                                buttonVariants({ variant: "ghost" }),
+                                "relative h-full w-full rounded-full hover:bg-transparent active:text-foreground active:not-aria-[haspopup]:translate-y-0",
+                                active ? "text-foreground" : "text-muted-foreground"
+                            )}>
+                            {tab.icon ? (
+                                <tab.icon weight={active ? tab.solid : "regular"} className="size-6" aria-hidden />
+                            ) : (
+                                <AccountBadge />
+                            )}
+                        </Link>
+                    );
 
-                        const Icon = tab.icon;
-                        const iconWrap = (
-                            <span className="relative flex items-center justify-center">
-                                <Icon
-                                    className={cn(
-                                        "size-5 transition-colors",
-                                        active ? "text-primary" : "text-muted-foreground"
-                                    )}
-                                    strokeWidth={1.5}
+                    return (
+                        <li key={tab.href} className="h-full">
+                            {tab.icon ? link : <AccountMenu>{link}</AccountMenu>}
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
+    );
+}
+
+function AccountBadge() {
+    const { session, currentAccount } = useAuth();
+
+    return (
+        <span className="relative" aria-hidden>
+            {/* The notch keeps the icon clear of the avatar on any background */}
+            <UserAvatar
+                user={session?.user}
+                className={cn(
+                    "size-6",
+                    currentAccount && "mask-[radial-gradient(circle_at_25px_23px,transparent_8.5px,black_9px)]"
+                )}
+                fallbackClassName="text-[11px] text-foreground"
+            />
+            {currentAccount && (
+                <ServiceIcon type={currentAccount.type} className="absolute -right-2 -bottom-1.5 size-3.5" />
+            )}
+        </span>
+    );
+}
+
+/** Holding the tab switches debrid account from any page: slide to one and let go, or let go and tap */
+function AccountMenu({ children }: { children: React.ReactNode }) {
+    const { userAccounts, currentAccount, switchAccount } = useAuth();
+    const isOpen = useRef(false);
+    const tab = useRef<HTMLDivElement>(null);
+    const itemUnderFinger = useRef<HTMLElement | null>(null);
+
+    // Touch events stay with the tab they started on, so the menu never sees the finger arrive
+    const trackFinger = (event: TouchEvent) => {
+        if (!isOpen.current) return;
+        const { clientX, clientY } = event.touches[0];
+        const item = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>("[role=menuitemradio]") ?? null;
+        if (item === itemUnderFinger.current) return;
+        // Focus is what highlights an item; the menu itself takes it when the finger leaves
+        (item ?? itemUnderFinger.current?.closest<HTMLElement>("[role=menu]"))?.focus({ preventScroll: true });
+        itemUnderFinger.current = item;
+        if (item) haptic("tick");
+    };
+
+    const chooseItem = (event: TouchEvent) => {
+        if (!isOpen.current) return;
+        // Lifting the finger after a hold would still click: closing the menu and opening the page
+        event.preventDefault();
+        // `click()` counts as the keyboard, and focus given back to a tab would then draw its ring
+        itemUnderFinger.current?.dispatchEvent(
+            new PointerEvent("click", { bubbles: true, cancelable: true, detail: 1, pointerType: "touch" })
+        );
+        itemUnderFinger.current = null;
+    };
+
+    return (
+        <ContextMenu
+            onOpenChange={(open) => {
+                // Android opens it twice, from the hold timer and from its own contextmenu event
+                if (open && !isOpen.current) haptic("hold");
+                isOpen.current = open;
+            }}>
+            <ContextMenuTrigger
+                ref={tab}
+                onTouchMove={trackFinger}
+                onTouchEnd={chooseItem}
+                onTouchCancel={() => {
+                    itemUnderFinger.current = null;
+                }}
+                // Scrolling or dragging the link would take the touch away
+                onDragStart={(event) => event.preventDefault()}
+                className="touch-none"
+                render={<div className="h-full">{children}</div>}
+            />
+            {/* Tied to the tab, not the finger, and never shifted up: Base UI measures the screen as if the
+                browser's address bar were showing, so once it hides the menu would float far above the tab */}
+            <ContextMenuContent
+                anchor={tab}
+                side="top"
+                align="end"
+                alignOffset={0}
+                sideOffset={16}
+                collisionPadding={12}
+                collisionAvoidance={{ side: "flip" }}
+                className="max-w-(--available-width) min-w-56">
+                <ContextMenuGroup>
+                    <ContextMenuLabel>Debrid</ContextMenuLabel>
+                    <ContextMenuRadioGroup
+                        value={currentAccount?.id}
+                        onValueChange={(id, { event }) => {
+                            // Sliding already ticked on the way to the item; its click is made by chooseItem
+                            if (event.isTrusted && id !== currentAccount?.id) haptic("tick");
+                            switchAccount(id);
+                        }}>
+                        {userAccounts.map((account) => (
+                            <ContextMenuRadioItem closeOnClick key={account.id} value={account.id} className="gap-3">
+                                <ServiceIcon
+                                    type={account.type}
+                                    className="size-5"
+                                    alt={formatAccountType(account.type)}
                                 />
-                                <span
-                                    aria-hidden
-                                    className={cn(
-                                        "absolute -top-2 left-1/2 -translate-x-1/2 h-px bg-primary transition-all duration-300",
-                                        active ? "w-6 opacity-100" : "w-0 opacity-0"
-                                    )}
-                                />
-                            </span>
-                        );
-
-                        return (
-                            <li key={tab.key}>
-                                <Link
-                                    href={tab.href}
-                                    aria-current={active ? "page" : undefined}
-                                    className="w-full h-full flex flex-col items-center justify-center gap-1 active:bg-muted/40 transition-colors">
-                                    {iconWrap}
-                                    <span className={labelClass}>{tab.label}</span>
-                                </Link>
-                            </li>
-                        );
-                    })}
-                </ul>
-            </nav>
-
-            <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
-        </>
+                                <span className="truncate">{account.name}</span>
+                            </ContextMenuRadioItem>
+                        ))}
+                    </ContextMenuRadioGroup>
+                </ContextMenuGroup>
+            </ContextMenuContent>
+        </ContextMenu>
     );
 }

@@ -1,0 +1,44 @@
+import type { SearchHistory } from "@/lib/db/schema";
+import { getPosterUrl } from "@/lib/media/images";
+import type { Media, TraktSearchResult } from "@/lib/trakt";
+
+/** What the search history keeps of an opened title */
+export function toSearchPick(result: TraktSearchResult) {
+    const media = result.movie ?? result.show;
+    if (!media?.ids?.trakt) return null;
+
+    return {
+        provider: "trakt" as const,
+        providerId: String(media.ids.trakt),
+        title: media.title,
+        metadata: {
+            kind: "trakt" as const,
+            type: result.movie ? ("movie" as const) : ("show" as const),
+            slug: media.ids.slug,
+            imdbId: media.ids.imdb,
+            year: media.year,
+            rating: media.rating,
+            subtitle: media.overview ?? undefined,
+            posterUrl: getPosterUrl(media.images) ?? undefined,
+        },
+    };
+}
+
+/** An entry as `MediaCard` takes it */
+export function toHistoryMedia(entry: SearchHistory): Media {
+    const { slug, imdbId, year, rating, subtitle } = entry.metadata;
+    const poster = getHistoryPoster(entry);
+    return {
+        title: entry.title,
+        year,
+        rating,
+        overview: subtitle,
+        ids: { slug: slug ?? imdbId ?? entry.providerId, imdb: imdbId },
+        images: poster ? { poster: [poster] } : undefined,
+    };
+}
+
+function getHistoryPoster({ metadata }: SearchHistory) {
+    // Older entries stored an outside placeholder image
+    return metadata.posterUrl?.startsWith("https://placehold.co/") ? undefined : metadata.posterUrl;
+}

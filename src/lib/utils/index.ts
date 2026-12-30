@@ -1,25 +1,27 @@
-import { type ClassValue, clsx } from "clsx";
-import { differenceInYears, formatDistanceToNow, formatDuration } from "date-fns";
-import { del } from "idb-keyval";
+import {
+    differenceInYears,
+    formatDistanceToNow,
+    formatDistanceToNowStrict,
+    formatDuration,
+    isValid,
+    parseISO,
+} from "date-fns";
 import { toast } from "sonner";
-import { twMerge } from "tailwind-merge";
 import { ACCOUNT_TYPE_LABELS, CORS_PROXY_URL, EXTENSION_TO_FILE_TYPE, STREAMING_STORAGE_KEY } from "@/lib/constants";
 import type { DebridLinkInfo } from "@/lib/debrid/types";
-import { queryClient } from "@/lib/query-client";
+import { persistOptions, queryClient } from "@/lib/query-client";
 import type { AccountType } from "@/lib/schemas";
 import { FileType } from "@/types";
 
 export const clearAppCache = async () => {
-    await del("DEBRIDUI_CACHE");
     queryClient.clear();
+    await persistOptions.persister.removeClient();
     if (typeof window !== "undefined") {
         localStorage.removeItem(STREAMING_STORAGE_KEY);
     }
 };
 
-export const cn = (...inputs: ClassValue[]) => {
-    return twMerge(clsx(inputs));
-};
+export { cn } from "cn";
 
 export const formatSize = (bytes: number | undefined) => {
     if (!bytes) return "0 B";
@@ -27,6 +29,8 @@ export const formatSize = (bytes: number | undefined) => {
     const i = Math.floor(Math.log(bytes) / Math.log(1024));
     return `${parseFloat((bytes / 1024 ** i).toFixed(2))} ${sizes[i]}`;
 };
+
+export const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 /** Up to two initials from a display name, for avatar fallbacks. */
 export const getInitials = (name: string) =>
@@ -46,17 +50,44 @@ export const formatSpeed = (bytesPerSec?: number) => {
     return `${formatSize(bytesPerSec)}/s`;
 };
 
+const UNKNOWN_DATE = "Unknown date";
+
 export const formatRelativeTime = (date: Date) => {
+    // One bad date from a debrid must not take the whole list down
+    if (!isValid(new Date(date))) return UNKNOWN_DATE;
     return formatDistanceToNow(new Date(date), { addSuffix: true });
 };
 
+/** "1h ago", for where width is short. Months are "mo", as "m" is minutes */
+export const formatShortRelativeTime = (date: Date) => {
+    if (!isValid(date)) return UNKNOWN_DATE;
+    const [count, unit] = formatDistanceToNowStrict(date).split(" ");
+    return `${count}${unit.startsWith("mo") ? "mo" : unit[0]} ago`;
+};
+
+/** Better Auth keeps only the /64 network of an IPv6 address, so say so; a local one is all zeros */
+export const formatSessionIp = (ip?: string | null): string | null => {
+    if (!ip) return null;
+    const url = `http://[${ip}]`;
+    if (!URL.canParse(url)) return ip;
+    const short = new URL(url).hostname.slice(1, -1);
+    if (short === "::") return null;
+    return short.endsWith("::") ? `${short}/64` : short;
+};
+
 export const formatYear = (dateString?: string): number | null => {
-    return dateString ? new Date(dateString).getFullYear() : null;
+    return dateString ? parseISO(dateString).getFullYear() : null;
+};
+
+export const formatRuntime = (minutes: number) => {
+    const hours = Math.floor(minutes / 60);
+    return [hours && `${hours}h`, minutes % 60 && `${minutes % 60}m`].filter(Boolean).join(" ");
 };
 
 export const formatLocalizedDate = (dateString?: string): string | null => {
     if (!dateString) return null;
-    return new Date(dateString).toLocaleDateString("en-US", {
+    // parseISO reads a date without a time as local; new Date reads it as UTC, a day early in the Americas
+    return parseISO(dateString).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
@@ -84,8 +115,8 @@ export const formatTimeRemaining = (date: Date | string): string | null => {
 
 export const calculateAge = (birthDate?: string, endDate?: string): number | null => {
     if (!birthDate) return null;
-    const birth = new Date(birthDate);
-    const end = endDate ? new Date(endDate) : new Date();
+    const birth = parseISO(birthDate);
+    const end = endDate ? parseISO(endDate) : new Date();
     return differenceInYears(end, birth);
 };
 
@@ -112,20 +143,26 @@ export const downloadLinks = (downloads: Pick<DebridLinkInfo, "link" | "name">[]
     }, 1000);
 };
 
-export const copyLinksToClipboard = (links: DebridLinkInfo[]) => {
-    const text = links.map((link) => link.link).join("\n");
-    navigator.clipboard.writeText(text);
+/** Toasts the result and never throws */
+export const copyToClipboard = async (text: string, { success }: { success: string }) => {
+    try {
+        // Browsers leave `navigator.clipboard` undefined outside HTTPS and localhost
+        await navigator.clipboard.writeText(text);
+        toast.success(success);
+    } catch {
+        toast.error("Couldn’t copy to clipboard");
+    }
 };
+
+export const copyLinksToClipboard = (links: Pick<DebridLinkInfo, "link">[]) =>
+    copyToClipboard(links.map(({ link }) => link).join("\n"), {
+        success: links.length === 1 ? "Link copied" : `${links.length} links copied`,
+    });
 
 export const getFileType = (name: string): FileType => {
     const extension = name.split(".").pop();
     if (!extension) return FileType.OTHER;
     return EXTENSION_TO_FILE_TYPE[extension.toLowerCase()] || FileType.OTHER;
-};
-
-/** Non-MP4 containers (MKV, AVI) may hit browser codec limits */
-export const isNonMP4Video = (filenameOrUrl: string): boolean => {
-    return !filenameOrUrl.toLowerCase().endsWith(".mp4");
 };
 
 export const getTextFromClipboard = async (): Promise<string | null> => {
@@ -142,34 +179,12 @@ export const getTextFromClipboard = async (): Promise<string | null> => {
     }
 };
 
-export async function chunkedPromise<T>({
-    promises,
-    chunkSize,
-    delay,
-}: {
-    promises: (() => Promise<T>)[];
-    chunkSize: number;
-    delay: number;
-}): Promise<T[]> {
+/** Runs at most `chunkSize` at a time */
+export async function chunkedPromise<T>(promises: (() => Promise<T>)[], chunkSize: number): Promise<T[]> {
     const results: T[] = [];
-
     for (let i = 0; i < promises.length; i += chunkSize) {
-        const chunk = promises.slice(i, i + chunkSize);
-
-        const startTime = Date.now();
-
-        const chunkResults = await Promise.all(chunk.map((promiseFn) => promiseFn()));
-
-        results.push(...chunkResults);
-
-        const elapsedTime = Date.now() - startTime;
-        const remainingDelay = Math.max(0, delay - elapsedTime);
-
-        if (i + chunkSize < promises.length && remainingDelay > 0) {
-            await new Promise((resolve) => setTimeout(resolve, remainingDelay));
-        }
+        results.push(...(await Promise.all(promises.slice(i, i + chunkSize).map((run) => run()))));
     }
-
     return results;
 }
 

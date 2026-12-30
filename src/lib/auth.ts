@@ -9,9 +9,11 @@ import { EMAIL_OTP_EXPIRY_MINUTES, existingAccountEmail, otpEmail } from "@/lib/
 import { db } from "@/lib/db/drizzle";
 import { mailer } from "@/lib/mailer";
 
-const isGoogleOAuthEnabled = !!(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
-const isEmailSignupDisabled = process.env.NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP === "true";
-const appURL = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+// Destructured so the build doesn't inline them: in Docker it only knows placeholders, and would settle these checks on those
+const { NEXT_PUBLIC_GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP, NEXT_PUBLIC_APP_URL } =
+    process.env;
+const isEmailSignupDisabled = NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP === "true";
+const appURL = NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
 // Everything that sends mail; built only when SMTP is configured (opt-in)
 function emailFeatures(transport: Transporter) {
@@ -63,14 +65,15 @@ export const auth = betterAuth({
         sendOnSignIn: true,
         autoSignInAfterVerification: true,
     },
-    socialProviders: isGoogleOAuthEnabled
-        ? {
-              google: {
-                  clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!,
-                  clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-              },
-          }
-        : undefined,
+    socialProviders:
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
+            ? {
+                  google: {
+                      clientId: NEXT_PUBLIC_GOOGLE_CLIENT_ID,
+                      clientSecret: GOOGLE_CLIENT_SECRET,
+                  },
+              }
+            : undefined,
     session: {
         expiresIn: 60 * 60 * 24 * 365, // 1 year in seconds
         updateAge: 60 * 60 * 24 * 7, // Update session every 7 days
@@ -84,6 +87,8 @@ export const auth = betterAuth({
     advanced: {
         database: {
             generateId: () => uuidv7(),
+            // The default of 100 also caps "Sign out others", leaving the rest signed in
+            defaultFindManyLimit: 1000,
         },
         cookiePrefix: "debridui",
         // Send emails after the response so its timing doesn't reveal whether an account exists

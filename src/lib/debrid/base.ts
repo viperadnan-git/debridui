@@ -63,6 +63,9 @@ export default abstract class BaseClient {
     readonly refreshInterval: number | false = false;
     readonly supportsEphemeralLinks: boolean = false;
 
+    /** The service's file servers don't let a browser read a file, so reads go through the proxy */
+    readonly proxiesFileReads: boolean = false;
+
     /** Overridden to "native" by clients with a by-hash cache endpoint. */
     readonly cacheCheckMode: CacheCheckMode = "probe";
 
@@ -116,6 +119,24 @@ export default abstract class BaseClient {
                   );
 
         return { ...settle(httpUris, httpResults), ...settle(magnetUris, magnetResults) };
+    }
+
+    /** Adds all at once; one that fails becomes a failed result */
+    protected async addEach<T>(
+        items: T[],
+        keyOf: (item: T) => string,
+        add: (item: T) => Promise<DebridFileAddStatus>,
+        fallbackMessage: string
+    ): Promise<Record<string, DebridFileAddStatus>> {
+        const entries = items.map(async (item): Promise<[string, DebridFileAddStatus]> => {
+            try {
+                return [keyOf(item), await add(item)];
+            } catch (error) {
+                const message = error instanceof Error ? error.message : fallbackMessage;
+                return [keyOf(item), { success: false, message, is_cached: false }];
+            }
+        });
+        return Object.fromEntries(await Promise.all(entries));
     }
 
     protected async addHttpDownloads(httpUris: string[]): Promise<Record<string, DebridFileAddStatus>> {
@@ -228,7 +249,6 @@ export default abstract class BaseClient {
     abstract removeTorrent(torrentId: string): Promise<string>;
     abstract restartTorrents(torrentIds: string[]): Promise<Record<string, OperationResult>>;
 
-    // Web download methods
     abstract addWebDownloads(links: string[]): Promise<WebDownloadAddResult[]>;
     abstract getWebDownloadList(params: { offset: number; limit: number }): Promise<WebDownloadList>;
     abstract deleteWebDownload(id: string): Promise<void>;

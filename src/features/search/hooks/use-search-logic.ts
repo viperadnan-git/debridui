@@ -1,62 +1,81 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { useAuthGuaranteed } from "@/features/auth/components/auth-provider";
-import type TorBoxClient from "@/lib/debrid/torbox";
-import type { TorBoxSearchResult } from "@/lib/debrid/torbox";
+import { titleKey } from "@/features/media/utils/media-key";
 import type { DebridFile } from "@/lib/debrid/types";
 import { parseMediaLink } from "@/lib/media/external-links";
-import { AccountType } from "@/lib/schemas";
+import { debridRetry } from "@/lib/query-client";
 import { type TraktSearchResult, traktClient } from "@/lib/trakt";
 import { getFindTorrentsCacheKey } from "@/lib/utils/cache-keys";
 
 // Searching is user-initiated: returning to the tab must not silently re-run it. Matters most for
-// the file search, whose staleTime of 0 made every focus re-paginate the library.
+// the file search, whose staleTime of 0 made every focus search the library again.
 const NO_REFETCH_ON_FOCUS = { refetchOnWindowFocus: false } as const;
 
-interface UseSearchLogicOptions {
-    query: string;
-    enabled?: boolean;
+export const MIN_QUERY_LENGTH = 3;
+
+/** Search page only */
+export function usePeopleSearch(query: string) {
+    return useQuery({
+        queryKey: ["trakt", "search-people", query],
+        queryFn: () => traktClient.searchPeople(query),
+        enabled: query.length >= MIN_QUERY_LENGTH && !parseMediaLink(query),
+        ...NO_REFETCH_ON_FOCUS,
+        // Titles wait for this answer to know what comes first
+        retry: false,
+        staleTime: 5 * 60 * 1000,
+        gcTime: 10 * 60 * 1000,
+    });
 }
 
 export interface SearchState {
     linkedResult?: TraktSearchResult;
     linkedSource?: string;
     fileResults?: DebridFile[];
-    traktResults?: TraktSearchResult[];
-    sourceResults?: TorBoxSearchResult[];
+    /** Without the linked title */
+    titles: TraktSearchResult[];
     isFileSearching: boolean;
     isTraktSearching: boolean;
-    isSourceSearching: boolean;
+    isLinkResolving: boolean;
+    isFileError: boolean;
+    isTraktError: boolean;
+    /** Asks again where the last answer was an error */
+    retry: () => void;
+    /** Waiting for a connection. The search goes on by itself once there is one */
+    isOffline: boolean;
     /** Every source that will answer has answered — gates the empty state and the footer */
     isSettled: boolean;
-    hasFileResults: boolean;
-    hasTraktResults: boolean;
-    hasSourceResults: boolean;
     hasAnyResults: boolean;
-    totalCount: number;
 }
 
-export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions): SearchState {
+/** Takes the trimmed query of `useSearchQuery` */
+export function useSearchLogic(query: string): SearchState {
     const { client, currentAccount } = useAuthGuaranteed();
-    const trimmedQuery = query.trim();
-    const minQueryLength = 3;
-    const shouldSearch = enabled && trimmedQuery.length >= minQueryLength;
+    const shouldSearch = query.length >= MIN_QUERY_LENGTH;
 
     // A pasted media-database URL resolves on its own track, so it never gates the searches below
-    const link = useMemo(() => parseMediaLink(trimmedQuery), [trimmedQuery]);
+    const link = parseMediaLink(query);
 
-    const { data: linkMatches, isLoading: isLinkResolving } = useQuery({
+    const {
+        data: linkMatches,
+        isLoading: isLinkResolving,
+        isPaused: isLinkPaused,
+    } = useQuery({
         queryKey: ["trakt", "idLookup", link?.idType, link?.id, link?.type],
-        queryFn: () => traktClient.idLookup(link!.idType, link!.id, link!.type),
-        enabled: !!link,
+        queryFn: link ? () => traktClient.idLookup(link.idType, link.id, link.type) : skipToken,
         ...NO_REFETCH_ON_FOCUS,
         staleTime: 60 * 60 * 1000,
         gcTime: 6 * 60 * 60 * 1000,
     });
 
-    const { data: traktResults, isLoading: isTraktSearching } = useQuery({
+    const {
+        data: traktResults,
+        isLoading: isTraktSearching,
+        isError: isTraktError,
+        isPaused: isTraktPaused,
+        refetch: refetchTrakt,
+    } = useQuery({
         queryKey: ["trakt", "search", query],
         queryFn: () => traktClient.search(query, ["movie", "show"]),
         enabled: shouldSearch,
@@ -65,54 +84,44 @@ export function useSearchLogic({ query, enabled = true }: UseSearchLogicOptions)
         gcTime: 10 * 60 * 1000,
     });
 
-    const { data: fileResults, isLoading: isFileSearching } = useQuery<DebridFile[]>({
+    const {
+        data: fileResults,
+        isLoading: isFileSearching,
+        isError: isFileError,
+        isPaused: isFilePaused,
+        refetch: refetchFiles,
+    } = useQuery<DebridFile[]>({
         queryKey: getFindTorrentsCacheKey(currentAccount.id, query),
         queryFn: () => client.findTorrents(query),
+        retry: debridRetry(),
         enabled: shouldSearch,
         ...NO_REFETCH_ON_FOCUS,
         staleTime: 0,
         gcTime: 60_000,
     });
 
-    const isTorBoxUser = currentAccount.type === AccountType.TORBOX;
-
-    const { data: sourceResults, isLoading: isSourceSearching } = useQuery<TorBoxSearchResult[]>({
-        queryKey: ["torbox", "search", currentAccount.id, query],
-        queryFn: () => (client as TorBoxClient).searchTorrents(query),
-        enabled: shouldSearch && isTorBoxUser,
-        ...NO_REFETCH_ON_FOCUS,
-        staleTime: 60 * 60 * 1000,
-        gcTime: 6 * 60 * 60 * 1000,
-    });
-
     const linkedResult = linkMatches?.[0];
-    const hasFileResults = !!fileResults?.length;
-    const hasTraktResults = !!traktResults?.length;
-    const hasSourceResults = isTorBoxUser && !!sourceResults?.length;
+    const titles = (traktResults ?? []).filter(
+        (result) => !linkedResult || titleKey(result) !== titleKey(linkedResult)
+    );
 
     return {
         linkedResult,
         linkedSource: link?.source,
         fileResults,
-        traktResults,
-        sourceResults: isTorBoxUser ? sourceResults : undefined,
+        titles,
         isFileSearching,
         isTraktSearching,
-        isSourceSearching: isTorBoxUser ? isSourceSearching : false,
+        isLinkResolving,
+        isFileError,
+        isTraktError,
+        retry: () => {
+            if (isTraktError) refetchTrakt();
+            if (isFileError) refetchFiles();
+        },
+        isOffline: isLinkPaused || isTraktPaused || isFilePaused,
         // Waiting on the link too, so the empty state cannot flash before it resolves
-        isSettled:
-            !isFileSearching &&
-            !isTraktSearching &&
-            (!isTorBoxUser || !isSourceSearching) &&
-            !(link && isLinkResolving),
-        hasFileResults,
-        hasTraktResults,
-        hasSourceResults,
-        hasAnyResults: !!linkedResult || hasFileResults || hasTraktResults || hasSourceResults,
-        totalCount:
-            (linkedResult ? 1 : 0) +
-            (fileResults?.length || 0) +
-            (traktResults?.length || 0) +
-            (isTorBoxUser ? sourceResults?.length || 0 : 0),
+        isSettled: !isFileSearching && !isTraktSearching && !(link && isLinkResolving),
+        hasAnyResults: !!linkedResult || !!fileResults?.length || titles.length > 0,
     };
 }

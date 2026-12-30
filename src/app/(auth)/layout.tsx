@@ -1,11 +1,11 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { AuthProvider } from "@/features/auth/components/auth-provider";
+import { RedirectToLogin } from "@/features/auth/components/redirect-to-login";
 import { auth } from "@/lib/auth";
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
     const session = await auth.api.getSession({ headers: await headers() });
-    if (!session) redirect("/login");
+    if (!session) return <RedirectToLogin />;
 
     return <AuthProvider>{children}</AuthProvider>;
 }

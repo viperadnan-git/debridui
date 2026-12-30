@@ -1,21 +1,35 @@
 "use client";
 
 import { ProgressProvider } from "@bprogress/next/app";
+import { IconContext } from "@phosphor-icons/react";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { ThemeProvider } from "next-themes";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+import { FocusMode } from "@/components/focus-mode";
+import { Haptics } from "@/components/haptics";
+import { ThemeColor } from "@/components/theme-color";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { persistOptions, queryClient } from "@/lib/query-client";
-import "@/features/preview/utils/register-renderers"; // Register preview renderers
+
+// Solid icons everywhere; marks such as arrows and ticks ask for `bold` themselves
+const ICONS = { weight: "fill" } as const;
 
 const Providers = ({ children }: { children: React.ReactNode }) => {
     return (
         <ThemeProvider attribute="class" defaultTheme="dark">
-            <ProgressProvider height="4px" color="var(--primary)" options={{ showSpinner: false }} shallowRouting>
+            <ProgressProvider height="4px" color="var(--brand)" options={{ showSpinner: false }} shallowRouting>
                 <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
-                    <TooltipProvider delayDuration={2000}>{children}</TooltipProvider>
+                    <IconContext.Provider value={ICONS}>
+                        <TooltipProvider delay={300}>
+                            <NuqsAdapter>{children}</NuqsAdapter>
+                        </TooltipProvider>
+                        <Toaster position="top-right" closeButton />
+                    </IconContext.Provider>
                 </PersistQueryClientProvider>
-                <Toaster position="top-right" closeButton richColors />
+                <FocusMode />
+                <Haptics />
+                <ThemeColor />
             </ProgressProvider>
         </ThemeProvider>
     );

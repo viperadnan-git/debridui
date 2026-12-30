@@ -1,111 +1,49 @@
-"use client";
-
-import { memo } from "react";
+import { SkeletonText } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
+import { CreditRoll } from "./credit-roll";
+import { HERO_FRAME } from "./hero-frame";
+import { HeroLogo } from "./hero-logo";
+import { HeroTextSkeleton } from "./hero-text-skeleton";
 
-export const HeroCarouselSkeleton = memo(function HeroCarouselSkeleton() {
+/**
+ * Leaves the next row in view and stays near the 16:9 of its artwork. Upright phones follow the poster instead,
+ * in whole pixels, or its faded edge shows as a thin line
+ */
+export const HERO_SLIDE =
+    "relative h-[max(26rem,min(74svh,56.25vw_+_10rem))] overflow-hidden max-md:portrait:h-[round(down,155vw,1px)]";
+
+/** The bottom padding clears the dots. From `lg` the credits sit beside the text, as on a title's page */
+export const HERO_CONTENT =
+    "absolute inset-x-0 bottom-0 grid items-end gap-x-12 px-4 pb-12 lg:grid-cols-[minmax(0,1fr)_18rem] lg:px-10 lg:pb-14";
+
+export const HERO_TEXT = "max-w-xl min-w-0 space-y-3 lg:space-y-4";
+
+export const HERO_CREDITS = "max-lg:hidden [--credit-axis:6.5rem]";
+
+/** Holds its lines, so a short summary moves nothing */
+export const HERO_OVERVIEW = "min-h-[2lh] text-sm leading-relaxed md:text-base lg:min-h-[3lh]";
+
+export function HeroCarouselSkeleton() {
     return (
-        <div className="-mx-4 -mt-6 lg:-mx-6 relative">
-            {/* Desktop skeleton */}
-            <div className="hidden md:block relative w-full aspect-2/1 overflow-hidden">
-                <Skeleton className="absolute inset-0 rounded-none" />
-
-                {/* Gradient overlays for depth */}
-                <div className="absolute inset-0 bg-linear-to-r from-background via-background/70 to-transparent" />
-                <div className="absolute inset-0 bg-linear-to-t from-background via-transparent to-background/30" />
-
-                {/* Content skeleton */}
-                <div className="absolute inset-0 flex items-center">
-                    <div className="w-full max-w-7xl mx-auto px-8 lg:px-12 xl:px-16">
-                        <div className="max-w-2xl space-y-5">
-                            {/* Type label */}
-                            <div className="flex items-center gap-4">
-                                <Skeleton className="h-4 w-12" />
-                                <div className="h-px w-8 bg-border/50" />
-                                <Skeleton className="h-4 w-16" />
-                            </div>
-
-                            {/* Title */}
-                            <div className="space-y-2">
-                                <Skeleton className="h-12 lg:h-14 xl:h-16 w-4/5" />
-                                <Skeleton className="h-12 lg:h-14 xl:h-16 w-2/3" />
-                            </div>
-
-                            {/* Meta */}
-                            <div className="flex items-center gap-3">
-                                <Skeleton className="h-5 w-12" />
-                                <Skeleton className="h-5 w-16" />
-                                <Skeleton className="h-5 w-14" />
-                            </div>
-
-                            {/* Overview */}
-                            <div className="space-y-2">
-                                <Skeleton className="h-5 w-full max-w-xl" />
-                                <Skeleton className="h-5 w-3/4 max-w-lg" />
-                            </div>
-
-                            {/* CTA buttons */}
-                            <div className="flex items-center gap-3 pt-2">
-                                <Skeleton className="h-11 w-36" />
-                                <Skeleton className="h-11 w-32" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        <div className={cn(HERO_FRAME, HERO_SLIDE)}>
+            {/* The artwork, faded like the media header's */}
+            <Skeleton className="absolute inset-0 rounded-none mask-b-from-25% max-md:portrait:mask-b-to-62%" />
+            <div className={HERO_CONTENT}>
+                <HeroTextSkeleton className={HERO_TEXT} facts={<Skeleton className="h-5 w-56 lg:hidden" />}>
+                    {/* Two lines, three from `lg` */}
+                    <SkeletonText lines={3} className={cn(HERO_OVERVIEW, "max-lg:*:first:hidden")} />
+                </HeroTextSkeleton>
+                <CreditRoll
+                    className={HERO_CREDITS}
+                    credits={[
+                        { role: "Genres", names: [], pendingLines: 3 },
+                        { role: "Released", names: [], pendingLines: 1 },
+                        { role: "Watching now", names: [], pendingLines: 1 },
+                    ]}
+                />
             </div>
-
-            {/* Mobile skeleton */}
-            <div className="md:hidden relative w-full aspect-9/14 overflow-hidden">
-                <Skeleton className="absolute inset-0 rounded-none" />
-
-                {/* Gradient overlays */}
-                <div className="absolute inset-0 bg-linear-to-t from-background via-background/50 to-transparent" />
-                <div className="absolute inset-0 bg-linear-to-b from-background/60 via-transparent to-transparent" />
-
-                {/* Top indicator */}
-                <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
-                    <Skeleton className="h-4 w-12" />
-                    <Skeleton className="h-4 w-14" />
-                </div>
-
-                {/* Bottom content */}
-                <div className="absolute inset-x-0 bottom-0 p-4 pb-14 space-y-3">
-                    {/* Title */}
-                    <div className="space-y-2">
-                        <Skeleton className="h-7 w-4/5" />
-                        <Skeleton className="h-7 w-2/3" />
-                    </div>
-
-                    {/* Meta */}
-                    <div className="flex items-center gap-2">
-                        <Skeleton className="h-4 w-10" />
-                        <Skeleton className="h-4 w-12" />
-                        <Skeleton className="h-4 w-10" />
-                    </div>
-
-                    {/* Overview */}
-                    <div className="space-y-1.5">
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-3/4" />
-                    </div>
-
-                    {/* CTA */}
-                    <div className="flex items-center gap-2 pt-1">
-                        <Skeleton className="h-10 flex-1" />
-                        <Skeleton className="h-10 w-10" />
-                    </div>
-                </div>
-            </div>
-
-            {/* Progress indicator skeleton */}
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10">
-                <div className="flex items-center gap-1.5 px-3 py-2 bg-background/60 backdrop-blur-sm rounded-full border border-border/30">
-                    {Array.from({ length: 10 }, (_, i) => (
-                        // biome-ignore lint/suspicious/noArrayIndexKey: position-based key in static placeholder list
-                        <div key={i} className={`h-1 rounded-full bg-foreground/20 ${i === 0 ? "w-6" : "w-1.5"}`} />
-                    ))}
-                </div>
-            </div>
+            <HeroLogo />
         </div>
     );
-});
+}

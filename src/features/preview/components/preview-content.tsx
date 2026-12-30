@@ -1,32 +1,39 @@
 "use client";
 
-import { AlertCircle } from "lucide-react";
-import { getPreviewRenderer } from "@/features/preview/utils/registry";
+import { WarningCircleIcon } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
+import { EmptyState } from "@/components/empty-state";
+import { Spinner } from "@/components/ui/spinner";
+import { TextPreview } from "@/features/preview/components/renderers/text-preview";
 import type { DebridFileNode } from "@/lib/debrid/types";
-import { getFileType } from "@/lib/utils";
-import type { FileType } from "@/types";
+import { FileType } from "@/types";
+
+// Its zoom library is of no use to the rest of the app
+const ImagePreview = dynamic(() => import("./renderers/image-preview").then((m) => m.ImagePreview), {
+    loading: () => (
+        <div className="flex h-full items-center justify-center">
+            <Spinner className="size-8" />
+        </div>
+    ),
+});
 
 interface PreviewContentProps {
     file: DebridFileNode;
     downloadUrl: string;
-    /** Override auto-detected file type */
-    fileType?: FileType;
+    fileType: FileType;
 }
 
-export function PreviewContent({ file, downloadUrl, fileType: explicitFileType }: PreviewContentProps) {
-    const fileType = explicitFileType ?? getFileType(file.name);
-    const renderer = getPreviewRenderer(fileType);
+/** Everything but video, which has a layout of its own in `VideoPreview` */
+export function PreviewContent({ file, downloadUrl, fileType }: PreviewContentProps) {
+    if (fileType === FileType.IMAGE) return <ImagePreview file={file} downloadUrl={downloadUrl} />;
+    if (fileType === FileType.TEXT) return <TextPreview downloadUrl={downloadUrl} />;
 
-    if (!renderer) {
-        return (
-            <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                <AlertCircle className="h-12 w-12 mb-2" />
-                <p className="text-sm">Preview not available for this file type</p>
-                <p className="text-xs mt-1 text-muted-foreground/70">{file.name}</p>
-            </div>
-        );
-    }
-
-    const RendererComponent = renderer.component;
-    return <RendererComponent key={file.id} file={file} downloadUrl={downloadUrl} />;
+    return (
+        <EmptyState
+            icon={<WarningCircleIcon />}
+            title="Preview not available for this file type"
+            description={file.name}
+            className="h-full"
+        />
+    );
 }

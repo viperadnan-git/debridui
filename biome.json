@@ -1,5 +1,5 @@
 {
-    "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+    "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
     "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
     "files": {
         "ignoreUnknown": true,
@@ -19,21 +19,24 @@
             "preset": "recommended",
             "performance": {
                 "noImgElement": "off"
-            },
-            "security": {
-                "noDangerouslySetInnerHtml": "off"
-            },
-            "style": {
-                "noNonNullAssertion": "off"
-            },
-            "suspicious": {
-                "noShadowRestrictedNames": "off"
-            },
-            "a11y": {
-                "useKeyWithClickEvents": "off"
             }
         }
     },
+    "overrides": [
+        {
+            "includes": ["src/components/ui/**"],
+            "linter": {
+                "rules": {
+                    "a11y": {
+                        "useSemanticElements": "off",
+                        "useFocusableInteractive": "off",
+                        "noLabelWithoutControl": "off",
+                        "useKeyWithClickEvents": "off"
+                    }
+                }
+            }
+        }
+    ],
     "css": { "parser": { "tailwindDirectives": true } },
     "javascript": {
         "formatter": {

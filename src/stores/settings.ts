@@ -1,98 +1,13 @@
-import type { z } from "zod";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { Resolution, SourceQuality } from "@/lib/addons/types";
-import {
-    type DeepPartial,
-    MediaPlayer,
-    pickValid,
-    type qualityRangeSchema,
-    settingsSchema,
-    type streamingSettingsSchema,
-} from "@/lib/schemas";
+import { type DeepPartial, MediaPlayer, pickValid, type SettingsData, settingsSchema } from "@/lib/schemas";
 
-export type QualityRange = z.infer<typeof qualityRangeSchema>;
-export type StreamingResolution = QualityRange["minResolution"];
-export type StreamingSettings = z.infer<typeof streamingSettingsSchema>;
-export type QualityProfileId = StreamingSettings["profileId"];
-
-export interface QualityProfile {
-    id: QualityProfileId;
-    name: string;
-    description: string;
-    range: QualityRange;
-}
-
-export const QUALITY_PROFILES: QualityProfile[] = [
-    {
-        id: "max-quality",
-        name: "Maximum",
-        description: "No limits",
-        range: {
-            minResolution: "any",
-            maxResolution: "any",
-            minSourceQuality: "any",
-            maxSourceQuality: "any",
-        },
-    },
-    {
-        id: "high-quality",
-        name: "High",
-        description: "4K BluRay, skip REMUX",
-        range: {
-            minResolution: Resolution.FHD_1080P,
-            maxResolution: "any",
-            minSourceQuality: SourceQuality.WEBRIP,
-            maxSourceQuality: SourceQuality.BLURAY,
-        },
-    },
-    {
-        id: "balanced",
-        name: "Balanced",
-        description: "Up to 1080p WEB-DL",
-        range: {
-            minResolution: Resolution.SD_480P,
-            maxResolution: Resolution.FHD_1080P,
-            minSourceQuality: SourceQuality.HDRIP,
-            maxSourceQuality: SourceQuality.WEB_DL,
-        },
-    },
-    {
-        id: "data-saver",
-        name: "Data Saver",
-        description: "Up to 720p WEB-DL",
-        range: {
-            minResolution: Resolution.SD_480P,
-            maxResolution: Resolution.HD_720P,
-            minSourceQuality: SourceQuality.HDRIP,
-            maxSourceQuality: SourceQuality.WEB_DL,
-        },
-    },
-    {
-        id: "low-bandwidth",
-        name: "Low Bandwidth",
-        description: "Up to 720p, any source",
-        range: {
-            minResolution: "any",
-            maxResolution: Resolution.HD_720P,
-            minSourceQuality: "any",
-            maxSourceQuality: SourceQuality.WEB_DL,
-        },
-    },
-];
-
-export function getActiveRange(settings: StreamingSettings): QualityRange {
-    if (settings.profileId === "custom") {
-        return settings.customRange;
-    }
-    const profile = QUALITY_PROFILES.find((p) => p.id === settings.profileId);
-    return profile?.range ?? QUALITY_PROFILES[2].range; // fallback to balanced
-}
+export type StreamingSettings = SettingsData["streaming"];
 
 type SettingPreset<T> = {
     value: T;
     label: string;
-    description?: string;
 };
 
 type SettingConfig<T> = {
@@ -100,11 +15,9 @@ type SettingConfig<T> = {
     presets?: SettingPreset<T>[];
 };
 
-export type SettingsData = z.infer<typeof settingsSchema>;
-
 type SettingsConfig = { [K in keyof SettingsData]: SettingConfig<SettingsData[K]> };
 
-const settingsConfig: SettingsConfig = {
+export const settingsConfig: SettingsConfig = {
     smartOrder: {
         defaultValue: false,
     },
@@ -114,53 +27,50 @@ const settingsConfig: SettingsConfig = {
     quickPlay: {
         defaultValue: true,
     },
+    haptics: {
+        defaultValue: true,
+    },
+    shortcuts: {
+        defaultValue: true,
+    },
     mediaPlayer: {
         defaultValue: MediaPlayer.BROWSER,
         presets: [
             {
                 value: MediaPlayer.BROWSER,
                 label: "Browser Preview",
-                description: "All platforms - Built-in browser preview with controls",
             },
             {
                 value: MediaPlayer.VLC,
                 label: "VLC",
-                description: "All platforms - Cross-platform media player",
             },
             {
                 value: MediaPlayer.KODI,
                 label: "Kodi",
-                description: "All platforms - Media center application",
             },
             {
                 value: MediaPlayer.MPV,
                 label: "MPV",
-                description: "macOS, Windows, Linux - Lightweight media player",
             },
             {
                 value: MediaPlayer.IINA,
                 label: "IINA",
-                description: "macOS - Powerful media player for macOS",
             },
             {
                 value: MediaPlayer.INFUSE,
                 label: "Infuse",
-                description: "iOS, macOS - Premium video player for Apple devices",
             },
             {
                 value: MediaPlayer.POTPLAYER,
                 label: "PotPlayer",
-                description: "Windows - Advanced media player for Windows",
             },
             {
                 value: MediaPlayer.MX_PLAYER,
                 label: "MX Player",
-                description: "Android - Popular Android media player",
             },
             {
                 value: MediaPlayer.MX_PLAYER_PRO,
                 label: "MX Player Pro",
-                description: "Android - Pro version of MX Player",
             },
         ],
     },
@@ -177,19 +87,15 @@ const settingsConfig: SettingsConfig = {
     },
     streaming: {
         defaultValue: {
-            profileId: "high-quality",
-            customRange: {
-                minResolution: Resolution.FHD_1080P,
-                maxResolution: "any",
-                minSourceQuality: SourceQuality.WEBRIP,
-                maxSourceQuality: SourceQuality.BLURAY,
+            quality: "auto",
+            custom: {
+                resolution: { min: Resolution.FHD_1080P, max: null },
+                release: { min: SourceQuality.WEBRIP, max: SourceQuality.BLURAY },
+                gbPerHour: null,
             },
             allowUncached: false,
             autoPlay: true,
         },
-    },
-    tmdbApiKey: {
-        defaultValue: "",
     },
 };
 
@@ -198,10 +104,7 @@ interface SettingsStore {
     get: <K extends keyof SettingsData>(key: K) => SettingsData[K];
     set: <K extends keyof SettingsData>(key: K, value: SettingsData[K]) => void;
     setMultiple: (updates: Partial<SettingsData>) => void;
-    reset: () => void;
     resetKey: <K extends keyof SettingsData>(key: K) => void;
-    getPresets: <K extends keyof SettingsConfig>(key: K) => SettingsConfig[K]["presets"];
-    getConfig: () => SettingsConfig;
 }
 
 const getDefaultSettings = (): SettingsData => {
@@ -209,10 +112,11 @@ const getDefaultSettings = (): SettingsData => {
         smartOrder: settingsConfig.smartOrder.defaultValue,
         hideTrash: settingsConfig.hideTrash.defaultValue,
         quickPlay: settingsConfig.quickPlay.defaultValue,
+        haptics: settingsConfig.haptics.defaultValue,
+        shortcuts: settingsConfig.shortcuts.defaultValue,
         mediaPlayer: settingsConfig.mediaPlayer.defaultValue,
         downloadLinkMaxAge: settingsConfig.downloadLinkMaxAge.defaultValue,
         streaming: settingsConfig.streaming.defaultValue,
-        tmdbApiKey: settingsConfig.tmdbApiKey.defaultValue,
     };
 };
 
@@ -230,8 +134,34 @@ const deepMerge = <T extends Record<string, unknown>>(target: T, source: DeepPar
     return result;
 };
 
+const OLD_PROFILES: Record<string, StreamingSettings["quality"]> = {
+    "max-quality": "max",
+    "high-quality": "4k",
+    balanced: "1080p",
+    "data-saver": "720p",
+    "low-bandwidth": "720p",
+    custom: "custom",
+};
+
+/** Browsers and backup files may still have the quality profiles from before `quality` */
+function migrateStreaming(input: unknown): unknown {
+    const settings = input as { streaming?: Record<string, unknown> } | null | undefined;
+    const { profileId, customRange, ...rest } = settings?.streaming ?? {};
+    if (typeof profileId !== "string" || !Object.hasOwn(OLD_PROFILES, profileId)) return input;
+
+    const limit = (key: string) => {
+        const value = (customRange as Record<string, unknown> | undefined)?.[key];
+        return value === "any" ? null : value;
+    };
+    const custom = {
+        resolution: { min: limit("minResolution"), max: limit("maxResolution") },
+        release: { min: limit("minSourceQuality"), max: limit("maxSourceQuality") },
+    };
+    return { ...settings, streaming: { ...rest, quality: OLD_PROFILES[profileId], custom } };
+}
+
 export function normalizeSettings(input: unknown, base: SettingsData = getDefaultSettings()): SettingsData {
-    return deepMerge(base, pickValid(settingsSchema, input));
+    return deepMerge(base, pickValid(settingsSchema, migrateStreaming(input)));
 }
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -257,11 +187,6 @@ export const useSettingsStore = create<SettingsStore>()(
                     },
                 })),
 
-            reset: () =>
-                set({
-                    settings: getDefaultSettings(),
-                }),
-
             resetKey: (key) =>
                 set((state) => ({
                     settings: {
@@ -269,10 +194,6 @@ export const useSettingsStore = create<SettingsStore>()(
                         [key]: settingsConfig[key].defaultValue,
                     },
                 })),
-
-            getPresets: (key) => settingsConfig[key].presets,
-
-            getConfig: () => settingsConfig,
         }),
         {
             name: "debridui-settings",
@@ -281,6 +202,8 @@ export const useSettingsStore = create<SettingsStore>()(
                 ...current,
                 settings: normalizeSettings((persisted as { settings?: unknown })?.settings),
             }),
+            // Saves what was loaded, or a setting that is gone would stay on the device, as the TMDB key did
+            onRehydrateStorage: () => (state) => state?.setMultiple({}),
         }
     )
 );

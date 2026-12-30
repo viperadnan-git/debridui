@@ -1,82 +1,199 @@
 "use client";
 
-import { FolderOpen, HelpCircle, HomeIcon, Link2, Puzzle, SearchIcon, SettingsIcon, UsersIcon } from "lucide-react";
-import type * as React from "react";
-import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail } from "@/components/ui/sidebar";
-import { useSearch } from "@/features/search/components/search-provider";
-import { AccountSwitcher } from "./account-switcher";
-import { NavMain } from "./nav-main";
-import { NavUser } from "./nav-user";
+import { GearSixIcon, PlusIcon } from "@phosphor-icons/react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { ShortcutKeys } from "@/components/shortcut-keys";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+    Sidebar,
+    SidebarContent,
+    SidebarFooter,
+    SidebarHeader,
+    SidebarMenu,
+    SidebarMenuButton,
+    SidebarMenuItem,
+    SidebarProvider,
+} from "@/components/ui/sidebar";
+import { UserAvatar } from "@/components/user-avatar";
+import { PremiumMark } from "@/features/accounts/components/premium-mark";
+import { ServiceIcon } from "@/features/accounts/components/service-icon";
+import { useAuth } from "@/features/auth/components/auth-provider";
+import { haptic } from "@/lib/haptics";
+import { cn, formatAccountType } from "@/lib/utils";
+import { isTabActive, SETTINGS_TAB, TABS } from "./tabs";
 
-const data = {
-    navMain: [
-        {
-            title: "Dashboard",
-            url: "/dashboard",
-            icon: HomeIcon,
-        },
-        {
-            title: "Search",
-            url: "/search",
-            icon: SearchIcon,
-        },
-        {
-            title: "Files",
-            url: "/files",
-            icon: FolderOpen,
-        },
-        {
-            title: "Links",
-            url: "/links",
-            icon: Link2,
-        },
-        {
-            title: "Addons",
-            url: "/addons",
-            icon: Puzzle,
-        },
-        {
-            title: "Accounts",
-            url: "/accounts",
-            icon: UsersIcon,
-        },
-        {
-            title: "Settings",
-            url: "/settings",
-            icon: SettingsIcon,
-        },
-    ],
-    navSecondary: [
-        {
-            title: "Help",
-            url: "/help",
-            icon: HelpCircle,
-        },
-    ],
-};
+const RAIL_ITEM = "size-12 justify-center rounded-full p-0 text-muted-foreground data-active:text-foreground";
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-    const { toggle: toggleSearch } = useSearch();
-
-    const handleNavAction = (action?: string) => {
-        if (action === "search") {
-            toggleSearch();
-        }
-    };
+/** Icon rail from tablet up; phones use `BottomTabBar` */
+export function AppSidebar() {
+    const pathname = usePathname();
+    const { session } = useAuth();
 
     return (
-        <Sidebar collapsible={"icon"} {...props}>
-            <SidebarHeader className="border-b border-sidebar-border/50">
-                <AccountSwitcher />
-            </SidebarHeader>
-            <SidebarContent>
-                <NavMain items={data.navMain} onAction={handleNavAction} />
-                <NavMain items={data.navSecondary} className="mt-auto" variant="subtle" />
-            </SidebarContent>
-            <SidebarFooter className="border-t border-sidebar-border/50">
-                <NavUser />
-            </SidebarFooter>
-            <SidebarRail />
-        </Sidebar>
+        // Always collapsed, which is what makes the buttons show their names as tooltips
+        <SidebarProvider open={false} className="contents">
+            <Sidebar
+                collapsible="none"
+                role="navigation"
+                aria-label="Main"
+                className="fixed inset-y-0 left-0 z-40 box-content h-auto w-[calc(var(--spacing-sidebar)-1.5rem)] border-r border-hairline px-3 py-4 max-md:hidden">
+                <SidebarHeader className="p-0 pb-5">
+                    <SidebarMenu>
+                        <RailLink href="/dashboard" label="DebridUI">
+                            <Image src="/icon.svg" alt="" width={30} height={30} preload />
+                        </RailLink>
+                    </SidebarMenu>
+                </SidebarHeader>
+                <SidebarContent>
+                    <SidebarMenu className="gap-1.5">
+                        {TABS.map((tab) => {
+                            const active = isTabActive(tab, pathname);
+                            return (
+                                tab.icon && (
+                                    <RailLink
+                                        key={tab.href}
+                                        href={tab.href}
+                                        label={tab.label}
+                                        shortcut={tab.key}
+                                        active={active}>
+                                        <tab.icon weight={active ? tab.solid : "regular"} aria-hidden />
+                                    </RailLink>
+                                )
+                            );
+                        })}
+                    </SidebarMenu>
+                </SidebarContent>
+                <SidebarFooter className="p-0">
+                    <SidebarMenu className="gap-1.5">
+                        <AccountMenu />
+                        <RailLink
+                            href={SETTINGS_TAB.href}
+                            label={SETTINGS_TAB.label}
+                            shortcut={SETTINGS_TAB.key}
+                            active={isTabActive(SETTINGS_TAB, pathname)}>
+                            <UserAvatar user={session?.user} fallbackClassName="text-xs text-foreground" />
+                        </RailLink>
+                    </SidebarMenu>
+                </SidebarFooter>
+            </Sidebar>
+        </SidebarProvider>
+    );
+}
+
+function RailLink({
+    href,
+    label,
+    shortcut,
+    active,
+    children,
+}: {
+    href: string;
+    label: string;
+    shortcut?: string;
+    active?: boolean;
+    children: ReactNode;
+}) {
+    return (
+        <SidebarMenuItem>
+            <SidebarMenuButton
+                tooltip={{
+                    children: (
+                        <>
+                            {label}
+                            {shortcut && <ShortcutKeys keys={["G", shortcut]} />}
+                        </>
+                    ),
+                }}
+                isActive={active}
+                className={cn(RAIL_ITEM, "[&_svg]:size-6")}
+                render={
+                    <Link href={href} aria-label={label} aria-current={active ? "page" : undefined}>
+                        {children}
+                    </Link>
+                }
+            />
+        </SidebarMenuItem>
+    );
+}
+
+function AccountMenu() {
+    const { userAccounts, currentAccount, switchAccount } = useAuth();
+    if (!currentAccount) return null;
+
+    const label = `${formatAccountType(currentAccount.type)}, switch debrid`;
+
+    return (
+        <SidebarMenuItem>
+            <DropdownMenu>
+                <DropdownMenuTrigger
+                    render={
+                        <SidebarMenuButton
+                            tooltip={label}
+                            aria-label={label}
+                            className={cn(RAIL_ITEM, "[&_svg]:size-7")}>
+                            <ServiceIcon type={currentAccount.type} />
+                        </SidebarMenuButton>
+                    }
+                />
+                <DropdownMenuContent side="right" align="end" sideOffset={8} className="min-w-56">
+                    <DropdownMenuGroup>
+                        <DropdownMenuLabel>Debrid</DropdownMenuLabel>
+                        <DropdownMenuRadioGroup
+                            value={currentAccount.id}
+                            onValueChange={(id) => {
+                                if (id !== currentAccount.id) haptic("tick");
+                                switchAccount(id);
+                            }}>
+                            {userAccounts.map((account) => (
+                                <DropdownMenuRadioItem
+                                    closeOnClick
+                                    key={account.id}
+                                    value={account.id}
+                                    className="gap-3">
+                                    <ServiceIcon type={account.type} className="size-5" />
+                                    <span className="grid min-w-0">
+                                        <span className="flex items-center gap-1.5">
+                                            <span className="truncate">{formatAccountType(account.type)}</span>
+                                            <PremiumMark account={account} />
+                                        </span>
+                                        <span className="truncate text-xs text-muted-foreground">{account.name}</span>
+                                    </span>
+                                </DropdownMenuRadioItem>
+                            ))}
+                        </DropdownMenuRadioGroup>
+                    </DropdownMenuGroup>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                        render={
+                            <Link href="/settings/debrid/add">
+                                <PlusIcon weight="bold" />
+                                Add debrid
+                            </Link>
+                        }
+                    />
+                    <DropdownMenuItem
+                        render={
+                            <Link href="/settings/debrid">
+                                <GearSixIcon />
+                                Manage debrids
+                            </Link>
+                        }
+                    />
+                </DropdownMenuContent>
+            </DropdownMenu>
+        </SidebarMenuItem>
     );
 }
