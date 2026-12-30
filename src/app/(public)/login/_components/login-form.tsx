@@ -7,29 +7,38 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { FieldSeparator } from "@/components/ui/field";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
-import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
+import { SocialSignIn } from "@/features/auth/components/social-sign-in";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
 import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
 import { SERVER_UNREACHABLE } from "@/features/auth/utils/messages";
 import { authClient } from "@/lib/auth-client";
-import { GOOGLE_CLIENT_ID } from "@/lib/constants";
 
 const loginSchema = z.object({
     email: z.email("Invalid email address"),
     password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
+/** By the code Better Auth or the provider puts in the address */
+const SIGN_IN_ERRORS: Record<string, string> = {
+    access_denied: "You did not allow access. Try again, or sign in another way.",
+    email_not_found: "No verified email was shared. Verify your email there, or sign in another way.",
+    account_not_linked:
+        "An account with that email already exists. Sign in the way you usually do, then connect Trakt in Settings.",
+    signup_disabled: "New sign-ups are closed. Sign in to an account you already have.",
+};
+
 export default function LoginForm({ canResetPassword }: { canResetPassword: boolean }) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const callbackUrl = getCallbackUrl(searchParams) ?? "/dashboard";
+    const errorCode = searchParams.get("error");
     const [isRedirecting, setIsRedirecting] = useState(false);
     const { pendingEmail, setPendingEmail, codeJustSent } = usePendingVerification();
 
@@ -87,10 +96,15 @@ export default function LoginForm({ canResetPassword }: { canResetPassword: bool
             ) : (
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-                        <GoogleSignInButton callbackURL={callbackUrl} disabled={isDisabled} />
-
-                        {/* Runtime comparison for Docker env injection support */}
-                        {!!GOOGLE_CLIENT_ID && <FieldSeparator>Or continue with email</FieldSeparator>}
+                        {errorCode && (
+                            <Alert variant="destructive">
+                                <AlertTitle>You were not signed in</AlertTitle>
+                                <AlertDescription>
+                                    {SIGN_IN_ERRORS[errorCode] ?? "Something went wrong on the way back. Try again."}
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        <SocialSignIn callbackURL={callbackUrl} disabled={isDisabled} />
 
                         <div className="flex flex-col gap-6">
                             <FormField

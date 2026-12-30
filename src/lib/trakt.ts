@@ -1,4 +1,6 @@
 export interface MediaIds {
+    /** Not in addon catalogs */
+    trakt?: number;
     slug?: string;
     imdb?: string;
 }
@@ -218,6 +220,47 @@ const isMovieOrShow = (result: TraktSearchResult) =>
 
 export type MediaType = "movie" | "show";
 
+/** Trakt's own id: `POST` bodies find a title by it */
+type TraktId = number;
+
+export interface TraktUser {
+    username: string;
+}
+
+export interface TraktShowProgress {
+    seasons: { number: number; episodes: { number: number; completed: boolean }[] }[];
+}
+
+/** How much of a title the user has watched. A film counts as one; a series leaves out its specials */
+export interface WatchCount {
+    aired: number;
+    completed: number;
+}
+
+export interface TraktUpNextItem {
+    show: TraktMedia;
+    progress: { next_episode: TraktEpisode | null };
+}
+
+export interface SeasonEpisodes {
+    season: number;
+    episodes: number[];
+}
+
+/** What a write changes. Without `seasons`, a series stands for all its episodes */
+export type TraktTarget = { type: "movie"; id: TraktId } | { type: "show"; id: TraktId; seasons?: SeasonEpisodes[] };
+
+const toTraktBody = (target: TraktTarget, extra?: { rating: number } | { watched_at?: string }) => {
+    const ids = { trakt: target.id };
+    if (target.type === "movie") return { movies: [{ ids, ...extra }] };
+    if (!target.seasons) return { shows: [{ ids, ...extra }] };
+    const seasons = target.seasons.map(({ season, episodes }) => ({
+        number: season,
+        episodes: episodes.map((number) => ({ number, ...extra })),
+    }));
+    return { shows: [{ ids, seasons }] };
+};
+
 export interface TraktClientConfig {
     clientId: string;
     baseUrl?: string;
@@ -238,6 +281,17 @@ export class TraktError extends Error {
 /** Nothing at the address: 404, or 400 for an id it cannot read, such as `0`. Asking again changes nothing */
 export const isTraktRefusal = (error: unknown) =>
     error instanceof TraktError && (error.status === 404 || error.status === 400);
+
+/** What to tell people, for the answers they can do something about */
+const STATUS_MESSAGES: Record<number, string> = {
+    401: "Trakt signed you out. Reconnect it in Settings",
+    420: "This list is full on Trakt. Remove something from it first",
+    423: "Trakt has locked your account. Contact Trakt support",
+    429: "Trakt is getting too many requests. Wait a moment, then try again",
+};
+
+/** The most Trakt sends at once */
+const PAGE_LIMIT = 250;
 
 const MAX_CAST = 18;
 
@@ -261,7 +315,12 @@ export class TraktClient {
         this.apiVersion = config.apiVersion || "2";
     }
 
-    private async makeRequest<T>(endpoint: string, extended = "full,images"): Promise<T> {
+    /** With a `token` it acts for that user; with a `body` it is a `POST` */
+    private async makeRequest<T>(
+        endpoint: string,
+        extended = "full,images",
+        { token, body }: { token?: string; body?: object } = {}
+    ): Promise<T> {
         let url = `${this.baseUrl}${endpoint}`;
 
         if (extended) {
@@ -272,15 +331,21 @@ export class TraktClient {
         try {
             const response = await fetch(url, {
                 cache: "no-store",
+                ...(body && { method: "POST", body: JSON.stringify(body) }),
                 headers: {
                     "Content-Type": "application/json",
                     "trakt-api-version": this.apiVersion,
                     "trakt-api-key": this.clientId,
+                    ...(token && { Authorization: `Bearer ${token}` }),
                 },
             });
 
             if (!response.ok) {
-                throw new TraktError(`API request failed: ${response.statusText}`, response.status, endpoint);
+                throw new TraktError(
+                    STATUS_MESSAGES[response.status] ?? `API request failed: ${response.statusText}`,
+                    response.status,
+                    endpoint
+                );
             }
 
             // Handle empty responses (204 No Content)
@@ -446,6 +511,97 @@ export class TraktClient {
 
     public async getPersonShows(id: string): Promise<TraktPersonShowCredits> {
         return this.makeRequest<TraktPersonShowCredits>(`/people/${id}/shows`);
+    }
+
+    // For a connected user
+
+    private async getAllPages<T>(token: string, endpoint: string, extended?: string): Promise<T[]> {
+        const getPage = (page: number) =>
+            this.makeRequest<T[]>(`${endpoint}?limit=${PAGE_LIMIT}&page=${page}`, extended, { token });
+        const items: T[] = [];
+        // Trakt may send fewer than asked for, so only an empty page is the end: even a short list takes two
+        for (let page = 1; ; page += 2) {
+            const [first, second] = await Promise.all([getPage(page), getPage(page + 1)]);
+            items.push(...first, ...second);
+            if (second.length === 0) return items;
+        }
+    }
+
+    public async getUser(token: string): Promise<TraktUser> {
+        const { user } = await this.makeRequest<{ user: TraktUser }>("/users/settings", "", { token });
+        return { username: user.username };
+    }
+
+    /** Newest first */
+    public async getWatchlist(token: string): Promise<TraktMediaItem[]> {
+        return this.getAllPages<TraktMediaItem>(token, "/sync/watchlist/movie,show/added/desc");
+    }
+
+    /** From 1 to 10, by Trakt id */
+    public async getUserRatings(token: string, type: MediaType): Promise<Record<TraktId, number>> {
+        const items = await this.getAllPages<TraktMediaItem & { rating: number }>(token, `/sync/ratings/${type}s`, "");
+        return Object.fromEntries(items.map((item) => [item[type]?.ids?.trakt, item.rating]));
+    }
+
+    /** By Trakt id and by IMDb id, the only one addons send */
+    public async getWatched(token: string, type: MediaType): Promise<Record<string, WatchCount>> {
+        const items = await this.getAllPages<TraktMediaItem & { progress?: WatchCount }>(
+            token,
+            type === "movie" ? "/sync/watched/movies" : "/sync/progress/watched",
+            ""
+        );
+        return Object.fromEntries(
+            items.flatMap(({ movie, show, progress }) => {
+                const count = { aired: progress?.aired ?? 1, completed: progress?.completed ?? 1 };
+                const { trakt, imdb } = (movie ?? show)?.ids ?? {};
+                return [trakt, imdb].filter((id) => !!id).map((id) => [id, count]);
+            })
+        );
+    }
+
+    public async getShowProgress(token: string, id: TraktId): Promise<TraktShowProgress> {
+        const { seasons } = await this.makeRequest<TraktShowProgress>(
+            `/shows/${id}/progress/watched?specials=true&hidden=true`,
+            "",
+            { token }
+        );
+        return { seasons };
+    }
+
+    public async getUpNext(token: string, limit = 20): Promise<TraktUpNextItem[]> {
+        return this.makeRequest<TraktUpNextItem[]>(`/sync/progress/up_next?limit=${limit}`, undefined, { token });
+    }
+
+    public async getRecommendations(token: string, type: MediaType, limit = 20): Promise<TraktMediaItem[]> {
+        const items = await this.makeRequest<TraktMedia[]>(
+            `/recommendations/${type}s?limit=${limit}&ignore_watchlisted=true`,
+            undefined,
+            { token }
+        );
+        return items.map((media) => ({ [type]: media }));
+    }
+
+    private async write(token: string, endpoint: string, body: object): Promise<void> {
+        await this.makeRequest(endpoint, "", { token, body });
+    }
+
+    public async setWatchlisted(token: string, target: TraktTarget, listed: boolean): Promise<void> {
+        await this.write(token, `/sync/watchlist${listed ? "" : "/remove"}`, toTraktBody(target));
+    }
+
+    /**
+     * Marking adds a play each time; unmarking removes every play.
+     * Without `watchedAt` it was now. `released` is when an episode aired; Trakt does not promise it for films
+     */
+    public async setWatched(token: string, target: TraktTarget, watched: boolean, watchedAt?: string): Promise<void> {
+        const body = toTraktBody(target, { watched_at: watchedAt });
+        await this.write(token, `/sync/history${watched ? "" : "/remove"}`, body);
+    }
+
+    /** Null removes the rating */
+    public async setRating(token: string, target: TraktTarget, rating: number | null): Promise<void> {
+        if (rating === null) await this.write(token, "/sync/ratings/remove", toTraktBody(target));
+        else await this.write(token, "/sync/ratings", toTraktBody(target, { rating }));
     }
 }
 

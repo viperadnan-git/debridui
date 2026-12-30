@@ -18,8 +18,11 @@ export function useSaveUserSettings() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: (settings: Partial<ServerSettings>) => saveUserSettings(settings),
+        // One after the other, so the last choice is the one that stays
+        scope: { id: "user-settings" },
         // Not returned: the save is done, whether or not the refetch works
-        onSuccess: () => {
+        onSuccess: (_result, saved) => {
+            queryClient.setQueryData<ServerSettings>(USER_SETTINGS_KEY, (settings) => ({ ...settings, ...saved }));
             queryClient.invalidateQueries({ queryKey: USER_SETTINGS_KEY });
         },
     });

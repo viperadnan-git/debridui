@@ -12,7 +12,7 @@ interface UserAvatarProps {
 export function UserAvatar({ user, className, fallbackClassName = "text-xs" }: UserAvatarProps) {
     return (
         <Avatar className={className}>
-            <AvatarImage src={user?.image || ""} alt="" />
+            <AvatarImage src={user?.image || undefined} alt="" />
             <AvatarFallback className={fallbackClassName}>
                 {getInitials(user?.name || user?.email || "User")}
             </AvatarFallback>

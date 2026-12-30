@@ -38,7 +38,7 @@ export function MediaRow({ title, note, type, href, action, isLoading, error, sk
                 {href ? (
                     <Link
                         href={href}
-                        className="group/heading flex min-w-0 items-center gap-2 rounded-sm outline-none focus-ring">
+                        className="group/heading relative flex min-w-0 items-center gap-2 rounded-sm outline-none focus-ring after:absolute after:-inset-x-2 after:-inset-y-3">
                         {heading}
                         <CaretRightIcon
                             weight="bold"

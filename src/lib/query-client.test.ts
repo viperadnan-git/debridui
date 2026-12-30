@@ -1,4 +1,5 @@
 import { expect, jest, mock, test } from "bun:test";
+import { dehydrate, type MutationState, QueryClient } from "@tanstack/react-query";
 import type { PersistedClient } from "@tanstack/react-query-persist-client";
 import { DebridAuthError, DebridError, DebridRateLimitError } from "./debrid/types";
 import { debridRetry, persistOptions, retryDelay } from "./query-client";
@@ -34,4 +35,24 @@ test("saves the cache once for many changes, with the last one", () => {
     jest.advanceTimersByTime(1000);
     expect(set).toHaveBeenCalledTimes(2);
     jest.useRealTimers();
+});
+
+test("changes still waiting are not saved: they come back unable to run, and block later ones", () => {
+    const client = new QueryClient();
+    client.getMutationCache().build(client, { scope: { id: "x" } }, {
+        status: "pending",
+        isPaused: true,
+    } as MutationState);
+    expect(dehydrate(client, persistOptions.dehydrateOptions).mutations).toEqual([]);
+    expect(dehydrate(client).mutations).toHaveLength(1);
+});
+
+test("a query marked private is not saved", () => {
+    const client = new QueryClient();
+    client.setQueryDefaults(["token"], { meta: { persist: false } });
+    client.setQueryData(["token"], "secret");
+    client.setQueryData(["list"], []);
+    expect(dehydrate(client, persistOptions.dehydrateOptions).queries.map((query) => query.queryKey)).toEqual([
+        ["list"],
+    ]);
 });

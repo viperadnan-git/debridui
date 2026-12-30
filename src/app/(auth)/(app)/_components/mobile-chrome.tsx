@@ -35,10 +35,8 @@ export function MobileChrome() {
                     aria-label="Go back"
                     onClick={goBack}
                     className={cn(
-                        "md:hidden top-[calc(env(safe-area-inset-top)+0.5rem)] z-40 rounded-full bg-background/60 backdrop-blur-md hover:bg-background/80",
-                        overArtwork
-                            ? "fixed left-3"
-                            : "sticky -mb-14 -ml-3 text-muted-foreground after:absolute after:-inset-0.5"
+                        "md:hidden top-[calc(env(safe-area-inset-top)+0.5rem)] z-40 rounded-full bg-background/60 backdrop-blur-md after:absolute after:-inset-0.75 hover:bg-background/80",
+                        overArtwork ? "fixed left-3" : "sticky -mb-14 -ml-3 text-muted-foreground"
                     )}>
                     <CaretLeftIcon weight="bold" className="size-6" />
                 </Button>

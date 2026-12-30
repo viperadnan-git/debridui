@@ -9,13 +9,12 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { FieldSeparator } from "@/components/ui/field";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { AuthShell } from "@/features/auth/components/auth-shell";
 import { EmailOTPForm } from "@/features/auth/components/email-otp-form";
-import { GoogleSignInButton } from "@/features/auth/components/google-signin-button";
+import { SocialSignIn } from "@/features/auth/components/social-sign-in";
 import { usePendingVerification } from "@/features/auth/hooks/use-pending-verification";
 import { getCallbackUrl, withCallbackUrl } from "@/features/auth/utils/callback-url";
 import { SERVER_UNREACHABLE } from "@/features/auth/utils/messages";
@@ -38,6 +37,8 @@ export default function SignupForm() {
     // Placeholder strings are replaced at container startup, so comparisons must happen here
     const isGoogleOAuthEnabled = !!GOOGLE_CLIENT_ID;
     const isEmailSignupDisabled = DISABLE_EMAIL_SIGNUP === "true";
+
+    const socialCallbackUrl = callbackUrl ? withCallbackUrl("/onboarding", callbackUrl) : "/dashboard";
 
     const form = useForm<z.infer<typeof signupSchema>>({
         resolver: zodResolver(signupSchema),
@@ -91,14 +92,7 @@ export default function SignupForm() {
             ) : (
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-6">
-                        <GoogleSignInButton
-                            callbackURL={callbackUrl ? withCallbackUrl("/onboarding", callbackUrl) : "/dashboard"}
-                            disabled={isDisabled}
-                        />
-
-                        {!isEmailSignupDisabled && isGoogleOAuthEnabled && (
-                            <FieldSeparator>Or continue with email</FieldSeparator>
-                        )}
+                        <SocialSignIn callbackURL={socialCallbackUrl} disabled={isDisabled} isSignUp />
 
                         {!isEmailSignupDisabled && (
                             <div className="flex flex-col gap-6">

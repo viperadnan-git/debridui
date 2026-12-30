@@ -3,13 +3,15 @@ import { SkeletonText, SkeletonTile } from "@/components/skeletons";
 import type { MediaItem } from "@/lib/trakt";
 import { MediaCard } from "./media-card";
 
-/** How the titles of a row or grid look */
+/** How a row or grid shows its titles */
 export interface MediaTileOptions<T extends MediaItem> {
     hideRating?: boolean;
     /** Under each poster */
     caption?: (item: T) => ReactNode;
     /** Lines the caption takes, held while loading */
     captionLines?: 1 | 2;
+    /** For charts, and lists that are not there to browse: finished titles stay, whatever the user chose */
+    keepWatched?: boolean;
 }
 
 function Tile<T extends MediaItem>({

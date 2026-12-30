@@ -69,7 +69,7 @@ export function Filmography({ slug, person }: FilmographyProps) {
 
     return (
         <>
-            <MediaSection title="Known for" items={highlights} caption={creditCaption} />
+            <MediaSection title="Known for" items={highlights} caption={creditCaption} keepWatched />
 
             <section className="space-y-4">
                 <SectionDivider label="Filmography" />
@@ -89,7 +89,7 @@ export function Filmography({ slug, person }: FilmographyProps) {
                                 setFilter={setDepartment}
                             />
                         </div>
-                        <MediaGrid items={credits} caption={creditCaption} />
+                        <MediaGrid items={credits} caption={creditCaption} keepWatched />
                     </>
                 ) : (
                     failed.length === 0 && (

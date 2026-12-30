@@ -23,6 +23,7 @@ import { useInView } from "@/hooks/use-in-view";
 import type { TvSearchParams } from "@/lib/addons/types";
 import type { PlaybackHistory } from "@/lib/db/schema";
 import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
+import type { TraktEpisode } from "@/lib/trakt";
 import { MediaRow } from "./media-row";
 
 const episodeLabel = ({ season, episode }: TvSearchParams) => `S${season} E${episode}`;
@@ -56,17 +57,21 @@ function useNextEpisode(
 }
 
 /** The image is an episode still for series, landscape artwork for films */
-function useEntryDetails({ imdbId, type, season, episode }: PlaybackHistory, enabled: boolean) {
+function useEntryDetails(
+    { imdbId, type, season, episode }: ContinueWatchingEntryProps["entry"],
+    details: TraktEpisode | undefined,
+    enabled: boolean
+) {
     const { data: episodes } = useQuery({
         ...seasonEpisodesQuery(imdbId, season ?? 0),
-        enabled: enabled && type === "show" && !!season,
+        enabled: enabled && type === "show" && !!season && !details?.images?.screenshot?.length,
     });
     const { data: movie } = useQuery({
         ...mediaQuery(imdbId, "movie"),
         enabled: enabled && type === "movie",
     });
 
-    const current = episodes?.find((e) => e.number === episode);
+    const current = episodes?.find((e) => e.number === episode) ?? details;
     const still = current?.images?.screenshot?.[0];
     return {
         image: still ? resolveImageUrl(still) : getBackdropUrl(movie?.images),
@@ -77,21 +82,25 @@ function useEntryDetails({ imdbId, type, season, episode }: PlaybackHistory, ena
 }
 
 interface ContinueWatchingEntryProps {
-    entry: PlaybackHistory;
+    entry: Omit<PlaybackHistory, "id" | "userId" | "updatedAt">;
+    /** What is known of the episode already. The season is only fetched for a missing image */
+    details?: TraktEpisode;
     play: (request: StreamingRequest) => void;
-    onRemove: (imdbId: string) => void;
+    /** Without it, the entry is the next episode already, not one they played */
+    onRemove?: (imdbId: string) => void;
 }
 
-const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
+export const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     entry,
+    details,
     play,
     onRemove,
 }: ContinueWatchingEntryProps) {
     const tvParams = entry.season && entry.episode ? { season: entry.season, episode: entry.episode } : undefined;
 
     const { ref, inView } = useInView<HTMLElement>();
-    const { image, episodeTitle, runtime, episodes } = useEntryDetails(entry, inView);
-    const nextEpisode = useNextEpisode(entry.imdbId, entry.type, entry.season, entry.episode, inView);
+    const { image, episodeTitle, runtime, episodes } = useEntryDetails(entry, details, inView);
+    const nextEpisode = useNextEpisode(entry.imdbId, entry.type, entry.season, entry.episode, inView && !!onRemove);
     const isLoading = useStreamingStore((s) => isRequestMatch(s.activeRequest, { ...entry, tvParams }));
 
     const playRequest: StreamingRequest = {
@@ -123,7 +132,7 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                 variant="ghost"
                 disabled={isLoading}
                 onClick={() => play(playRequest)}
-                aria-label={`Resume ${entry.title}${label ? ` ${label}` : ""}`}
+                aria-label={`${onRemove ? "Resume" : "Play"} ${entry.title}${label ? ` ${label}` : ""}`}
                 className="group/play h-auto w-full overflow-hidden rounded-lg border-0 bg-card p-0">
                 <AspectRatio ratio={16 / 9} className="w-full">
                     {artwork ? (
@@ -166,18 +175,31 @@ const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                         <SkipForwardIcon />
                     </Button>
                 )}
-                <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="-mr-2 text-muted-foreground"
-                    onClick={() => onRemove(entry.imdbId)}
-                    aria-label={`Remove ${entry.title} from Continue watching`}>
-                    <XIcon weight="bold" />
-                </Button>
+                {onRemove && (
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        className="-mr-2 text-muted-foreground"
+                        onClick={() => onRemove(entry.imdbId)}
+                        aria-label={`Remove ${entry.title} from Continue watching`}>
+                        <XIcon weight="bold" />
+                    </Button>
+                )}
             </div>
         </article>
     );
 });
+
+export function ContinueWatchingEntrySkeleton() {
+    return (
+        <SkeletonTile aspect="aspect-video" className="w-60 sm:w-72 lg:w-80">
+            <div>
+                <SkeletonText className="w-3/5 leading-snug" />
+                <SkeletonText className="w-2/5 text-sm" />
+            </div>
+        </SkeletonTile>
+    );
+}
 
 export function ContinueWatching() {
     const { data: entries = [], isPending: isHistoryLoading } = usePlaybackHistory();
@@ -192,14 +214,7 @@ export function ContinueWatching() {
         <MediaRow
             title="Continue watching"
             isLoading={isHistoryLoading}
-            skeleton={
-                <SkeletonTile aspect="aspect-video" className="w-60 sm:w-72 lg:w-80">
-                    <div>
-                        <SkeletonText className="w-3/5 leading-snug" />
-                        <SkeletonText className="w-2/5 text-sm" />
-                    </div>
-                </SkeletonTile>
-            }
+            skeleton={<ContinueWatchingEntrySkeleton />}
             action={
                 !isHistoryLoading && (
                     <Button

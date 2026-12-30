@@ -111,6 +111,8 @@ export const removeSearchPickSchema = z.object({
 // `useSettingsStore`, which holds those of the device, would outlive the logout
 export const serverSettingsSchema = z.object({
     tmdb_api_key: z.string().trim().max(256).optional(),
+    /** How finished titles look; dim when not set. Charts never hide them */
+    watched_titles: z.enum(["show", "dim", "hide"]).optional(),
 });
 
 const rangeOf = <T extends z.ZodType>(value: T) => z.object({ min: value.nullable(), max: value.nullable() });

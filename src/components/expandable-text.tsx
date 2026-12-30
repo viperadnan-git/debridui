@@ -58,7 +58,7 @@ export function ExpandableText({ text, clamp = "line-clamp-3", className }: Expa
                     onClick={toggle}
                     aria-expanded={expanded}
                     // Sits in the gap below: whether it is needed is only known after layout
-                    className="absolute top-full left-0 px-0">
+                    className="absolute top-full left-0 px-0 after:absolute after:-inset-x-2 after:-inset-y-1.75">
                     {expanded ? "Less" : "More"}
                 </Button>
             )}

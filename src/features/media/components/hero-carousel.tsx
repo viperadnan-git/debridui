@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTraktTrendingMixed } from "@/features/media/hooks/use-trakt";
+import { useWatchCount } from "@/features/media/hooks/use-trakt-user";
 import { mediaKey } from "@/features/media/utils/media-key";
 import { getTitleHref } from "@/features/media/utils/title-href";
 import { getBackdropUrl, getPosterUrl, resolveImageUrl } from "@/lib/media/images";
@@ -29,6 +30,7 @@ import { HeroLogo } from "./hero-logo";
 import { MediaTitle } from "./media-title";
 import { Rating } from "./rating";
 import { WatchButton } from "./watch-button";
+import { WatchedFact } from "./watched-mark";
 
 /** Trakt links its `medium` artwork (1280px wide); `full` (1920px) and `thumb` (640px) sit beside it */
 const sized = (url: string, size: "full" | "thumb") => url.replace("/medium/", `/${size}/`);
@@ -69,14 +71,18 @@ function HeroArt({ media, index }: { media: TraktMedia; index: number }) {
 }
 
 function HeroFacts({ media, type }: HeroMediaProps) {
+    const count = useWatchCount(type, media.ids);
+    const watched = !!count?.completed && <WatchedFact count={count} />;
+
     return (
         <div className="flex items-center gap-x-2 text-sm font-medium whitespace-nowrap tabular-nums sm:gap-x-3">
             {media.year && <span>{media.year}</span>}
             <Rating imdb={media.imdbRating} fallback={media.rating} />
             {type === "movie"
                 ? !!media.runtime && <span>{formatRuntime(media.runtime)}</span>
-                : !!media.aired_episodes && <span>{plural(media.aired_episodes, "episode")}</span>}
+                : !!media.aired_episodes && (watched || <span>{plural(media.aired_episodes, "episode")}</span>)}
             {media.certification && <Badge variant="outline">{media.certification}</Badge>}
+            {type === "movie" && watched}
         </div>
     );
 }

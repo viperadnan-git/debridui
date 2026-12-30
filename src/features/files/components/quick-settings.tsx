@@ -27,7 +27,7 @@ export function QuickSettings() {
     const settings = useSettingsStore((s) => s.settings);
 
     return (
-        <Popover>
+        <Popover modal>
             <PopoverTrigger
                 render={
                     <Button

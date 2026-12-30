@@ -133,6 +133,10 @@ export const ACTIVE_REFETCH_INTERVAL = 3000;
 export const IDLE_REFETCH_INTERVAL = 30000;
 export const WEB_DOWNLOADS_PAGE_SIZE = 50;
 export const USER_AGENT = "DebridUI";
+/** Its id among the sign-in providers, also in the address Trakt sends people back to */
+export const TRAKT_PROVIDER = "trakt";
+/** A token is renewed this long before it expires. The browser and the server must agree */
+export const TRAKT_EXPIRY_MARGIN_MS = 60_000;
 /** The public site, also for copies hosted elsewhere, so search engines count them as one */
 export const SITE_URL = "https://debridui.viperadnan.com";
 export const REPO_URL = "https://github.com/viperadnan-git/debridui";
@@ -146,4 +150,5 @@ export const STREAMING_STORAGE_KEY = "debridui-streaming";
 // These values are stored as-is (not compared) so that sed can replace placeholders at container startup
 // Comparisons must happen at runtime in components, NOT here (otherwise they'd be evaluated at build time)
 export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+export const TRAKT_SIGN_IN = process.env.NEXT_PUBLIC_TRAKT_SIGN_IN ?? "";
 export const DISABLE_EMAIL_SIGNUP = process.env.NEXT_PUBLIC_DISABLE_EMAIL_SIGNUP ?? "";

@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDownIcon, PlayIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CheckCircleIcon, PlayIcon } from "@phosphor-icons/react";
 import { memo, type ReactNode, type Ref, useRef, useState } from "react";
 import { ArtPlaceholder } from "@/components/art-placeholder";
 import { ExpandableText } from "@/components/expandable-text";
@@ -9,15 +9,19 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Item, ItemDescription, ItemMedia } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMarkEpisodes } from "@/features/media/hooks/use-season-watched";
+import { useTraktShowProgress } from "@/features/media/hooks/use-trakt-user";
 import type { StreamingRequest } from "@/features/media/stores/streaming";
+import { countEpisodes, getUnwatched } from "@/features/media/utils/trakt-user";
 import { resolveImageUrl } from "@/lib/media/images";
 import type { TraktEpisode, TraktMedia } from "@/lib/trakt";
-import { cn, formatLocalizedDate, formatRuntime } from "@/lib/utils";
+import { cn, formatLocalizedDate, formatRuntime, plural } from "@/lib/utils";
 import { animateHeight } from "@/lib/utils/animate-height";
 import { NothingToPlay } from "./nothing-to-play";
 import { Rating } from "./rating";
 import { Sources } from "./sources";
 import { WatchButton } from "./watch-button";
+import { type WatchedChoice, WatchedMenu } from "./watched-menu";
 
 const EPISODE_ROW =
     "relative grid items-start grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-4 lg:grid-cols-[2rem_15rem_minmax(0,1fr)] lg:gap-x-5";
@@ -30,6 +34,8 @@ interface EpisodeCardProps {
     imdbId?: string;
     showMedia: TraktMedia;
     isLastPlayed?: boolean;
+    /** On Trakt; undefined while not known */
+    isWatched?: boolean;
 }
 
 interface EpisodeThumbnailProps {
@@ -91,32 +97,26 @@ function EpisodeDate({ firstAired, isUpcoming }: { firstAired?: string; isUpcomi
 
 interface EpisodeSummaryProps extends Pick<EpisodeCardProps, "episode" | "isLastPlayed"> {
     title: string;
-    isOpen: boolean;
     /** The date, where a closed row shows it */
     children: ReactNode;
 }
 
-function EpisodeSummary({ episode, title, isOpen, isLastPlayed, children }: EpisodeSummaryProps) {
+function EpisodeSummary({ episode, title, isLastPlayed, children }: EpisodeSummaryProps) {
     return (
         <>
-            <span className="flex items-start gap-2">
-                <span className="min-w-0 flex-1 text-base font-medium leading-snug sm:text-lg">
-                    <span className="lg:hidden">{episode.number}. </span>
-                    {title}
-                </span>
-                <CaretDownIcon
-                    weight="bold"
-                    className={cn(
-                        "mt-0.5 size-5 shrink-0 text-muted-foreground transition-transform duration-300",
-                        isOpen && "rotate-180"
-                    )}
-                    aria-hidden
-                />
+            <span className="block text-base font-medium leading-snug max-sm:pr-7 sm:pr-24 sm:text-lg">
+                <span className="lg:hidden">{episode.number}. </span>
+                {title}
             </span>
-            <span className={cn(EPISODE_FACTS, "flex-wrap")}>
-                {isLastPlayed && <span className="font-medium text-foreground dark:text-brand">Last played</span>}
+            <span className={cn(EPISODE_FACTS, "flex-wrap max-sm:pr-7")}>
                 {!!episode.runtime && <span>{formatRuntime(episode.runtime)}</span>}
                 {children}
+                {isLastPlayed && (episode.runtime || episode.first_aired) && (
+                    <span className="-mx-1 text-muted-foreground/60" aria-hidden>
+                        ·
+                    </span>
+                )}
+                {isLastPlayed && <span className="font-medium text-foreground dark:text-brand">Last played</span>}
             </span>
         </>
     );
@@ -132,11 +132,11 @@ interface EpisodeDetailsProps {
 
 function EpisodeDetails({ ref, episode: { overview }, isOpen, children }: EpisodeDetailsProps) {
     return (
-        <div ref={ref} className="group/overview max-sm:col-span-full">
+        <div ref={ref} className="group/overview max-sm:col-span-full sm:pr-8">
             {overview &&
                 (isOpen ? (
                     // Only More opens the text; taps on it go to the row. More shares a line with the facts
-                    <div className="pointer-events-none *:max-w-none [&_button]:pointer-events-auto [&_button]:after:absolute [&_button]:after:-inset-x-3 [&_button]:after:-inset-y-1.75 [&_button]:right-0 [&_button]:left-auto">
+                    <div className="pointer-events-none *:max-w-none [&_button]:pointer-events-auto [&_button]:after:-inset-x-3 [&_button]:right-0 [&_button]:left-auto">
                         <ExpandableText
                             text={overview}
                             clamp="line-clamp-2"
@@ -155,7 +155,64 @@ function EpisodeDetails({ ref, episode: { overview }, isOpen, children }: Episod
     );
 }
 
-export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedia, isLastPlayed }: EpisodeCardProps) {
+function EpisodeWatchedButton({
+    episode: { season, number, first_aired },
+    media,
+    isWatched,
+}: {
+    episode: TraktEpisode;
+    media: TraktMedia;
+    isWatched: boolean;
+}) {
+    const { data: progress } = useTraktShowProgress(media.ids?.trakt ?? 0);
+    const { mark, unmark } = useMarkEpisodes(media);
+    const own = [{ season, episodes: [number] }];
+    // Specials have no place in the order
+    const upToHere = season > 0 ? getUnwatched(progress, { season, number }) : [];
+    const count = countEpisodes(upToHere);
+    const hasEarlier = count > (isWatched ? 0 : 1);
+
+    const choices: WatchedChoice[] = [];
+    if (!isWatched) {
+        choices.push({
+            label: hasEarlier ? "This episode" : undefined,
+            releaseLabel: "On release date",
+            releaseDate: formatLocalizedDate(first_aired),
+            onMark: (onRelease) => mark(own, onRelease),
+        });
+    }
+    if (hasEarlier) {
+        choices.push({
+            label: `Up to here, ${plural(count, "episode")}`,
+            releaseLabel: "On release dates",
+            onMark: (onRelease) => mark(upToHere, onRelease),
+        });
+    }
+
+    return (
+        <WatchedMenu
+            size="sm"
+            className="absolute z-10 text-muted-foreground after:absolute after:-inset-x-3.25 after:-inset-y-1.75 max-sm:-top-1.5 max-sm:right-0 max-sm:col-start-2 max-sm:col-end-3 max-sm:row-start-1 max-sm:row-end-2 max-sm:w-5 max-sm:px-0 sm:top-3 sm:right-1"
+            choices={choices}
+            isWatched={isWatched}
+            onUnmark={() => unmark(own)}>
+            <CheckCircleIcon
+                weight={isWatched ? "fill" : "regular"}
+                className={cn("size-5", isWatched && "text-brand-text")}
+                aria-hidden
+            />
+            <span className="max-sm:sr-only">Watched</span>
+        </WatchedMenu>
+    );
+}
+
+export const EpisodeCard = memo(function EpisodeCard({
+    episode,
+    imdbId,
+    showMedia,
+    isLastPlayed,
+    isWatched,
+}: EpisodeCardProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [now] = useState(Date.now);
     const overviewRef = useRef<HTMLDivElement>(null);
@@ -197,10 +254,14 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
 
                 {/* The trigger covers the whole row; the thumbnail sits above it */}
                 <CollapsibleTrigger className="w-full space-y-1 self-center rounded-lg text-left outline-none after:absolute after:inset-0 focus-ring sm:self-start sm:pt-1">
-                    <EpisodeSummary episode={episode} title={title} isOpen={isOpen} isLastPlayed={isLastPlayed}>
+                    <EpisodeSummary episode={episode} title={title} isLastPlayed={isLastPlayed}>
                         {showsDate && date}
                     </EpisodeSummary>
                 </CollapsibleTrigger>
+
+                {isWatched !== undefined && (
+                    <EpisodeWatchedButton episode={episode} media={showMedia} isWatched={isWatched} />
+                )}
 
                 {(episode.overview || isOpen) && (
                     <EpisodeDetails ref={overviewRef} episode={episode} isOpen={isOpen}>
@@ -212,6 +273,16 @@ export const EpisodeCard = memo(function EpisodeCard({ episode, imdbId, showMedi
                         )}
                     </EpisodeDetails>
                 )}
+
+                {/* On phones beside the picture, as the text below it has the full width */}
+                <CaretDownIcon
+                    weight="bold"
+                    className={cn(
+                        "absolute size-5 text-muted-foreground transition-transform duration-300 max-sm:right-0 max-sm:bottom-0 max-sm:col-start-2 max-sm:col-end-3 max-sm:row-start-1 max-sm:row-end-2 sm:right-4 sm:bottom-4.5",
+                        isOpen && "rotate-180"
+                    )}
+                    aria-hidden
+                />
             </Item>
 
             {/* Moves one screen at most, as the rest of a long list is out of sight. The curve is that of `animateHeight` */}
@@ -242,7 +313,7 @@ export function EpisodeSkeleton() {
                 <SkeletonText className="w-3/4 text-base leading-snug sm:text-lg sm:leading-snug" />
                 <SkeletonText className="w-1/4 text-xs sm:text-sm" />
             </div>
-            <SkeletonText lines={2} className="leading-relaxed max-sm:col-span-full" />
+            <SkeletonText lines={2} className="leading-relaxed max-sm:col-span-full sm:pr-8" />
         </Item>
     );
 }
