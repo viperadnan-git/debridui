@@ -65,7 +65,7 @@ function layout({ appURL, subject, preheader, heading, intro, feature, note, why
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;font-family:${sans};">
   <tr><td style="padding-bottom:40px;">
     <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-      <td valign="middle"><img src="${new URL("/icon-96.png", appURL)}" width="32" height="32" alt="" style="display:block;border:0;border-radius:8px;"></td>
+      <td valign="middle"><img src="${new URL("/icon-96.png", appURL)}" width="32" height="32" alt="" style="display:block;border:0;"></td>
       <td valign="middle" class="ink" style="padding-left:10px;font-size:16px;font-weight:700;color:#0A0A0A;">DebridUI</td>
     </tr></table>
   </td></tr>

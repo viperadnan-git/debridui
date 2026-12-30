@@ -21,8 +21,6 @@ export function MediaSection<T extends MediaItem>({
     captionLines = 1,
     ...row
 }: MediaSectionProps<T>) {
-    if (!isLoading && !row.error && !items?.length) return null;
-
     return (
         <MediaRow
             isLoading={isLoading}

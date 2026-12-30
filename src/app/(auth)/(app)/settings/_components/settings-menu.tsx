@@ -4,6 +4,7 @@ import {
     CaretRightIcon,
     CircleHalfIcon,
     DatabaseIcon,
+    DownloadSimpleIcon,
     HardDrivesIcon,
     KeyboardIcon,
     type Icon as PhosphorIcon,
@@ -23,11 +24,15 @@ import { UserAvatar } from "@/components/user-avatar";
 import { useUserAddons } from "@/features/addons/hooks/use-addons";
 import { useAuth } from "@/features/auth/components/auth-provider";
 import { useUserSettings } from "@/features/settings/hooks/use-user-settings";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile, useMediaQuery } from "@/hooks/use-mobile";
+import { detectPlatform } from "@/lib/media/player";
 import { cn, formatAccountType, formatRelativeTime } from "@/lib/utils";
+import { installApp, useInstallStore } from "@/stores/install";
 import { settingsConfig, useSettingsStore } from "@/stores/settings";
 import { useShortcutsDialog } from "@/stores/shortcuts-dialog";
+import { Platform } from "@/types";
 import { AccountPicker } from "./account-picker";
+import { InstallGuide } from "./install-guide";
 
 // Injected at build time via next.config.ts; falls back to now in dev
 const BUILD_DATE = new Date(process.env.NEXT_PUBLIC_BUILD_TIME || Date.now());
@@ -48,6 +53,8 @@ export function SettingsMenu() {
     const players = settingsConfig.mediaPlayer.presets;
     const { data: userSettings } = useUserSettings();
     const showShortcuts = useShortcutsDialog((s) => s.setOpen);
+    const canInstall = useCanInstall();
+    const [guideOpen, setGuideOpen] = useState(false);
     const [confirmLogout, setConfirmLogout] = useState(false);
 
     const name = session?.user?.name || session?.user?.email || "User";
@@ -117,6 +124,18 @@ export function SettingsMenu() {
 
             <div className={MENU_GROUP}>
                 <MenuLink href="/help" icon={QuestionIcon} label="Help" />
+                {canInstall && (
+                    <Item
+                        variant="row"
+                        className={cn(MENU_ROW, "hover:bg-muted")}
+                        render={
+                            <button type="button" onClick={() => setGuideOpen(!installApp())}>
+                                <DownloadSimpleIcon className="size-5 text-muted-foreground md:size-4" />
+                                <span className="font-medium">Install app</span>
+                            </button>
+                        }
+                    />
+                )}
                 {/* Tablets may have a keyboard; phones hardly ever do */}
                 <Item
                     variant="row"
@@ -144,6 +163,7 @@ export function SettingsMenu() {
                 App updated {formatRelativeTime(BUILD_DATE)}
             </p>
 
+            <InstallGuide open={guideOpen} onOpenChange={setGuideOpen} />
             <ConfirmDialog
                 open={confirmLogout}
                 onOpenChange={setConfirmLogout}
@@ -155,6 +175,14 @@ export function SettingsMenu() {
             />
         </nav>
     );
+}
+
+/** False in the installed app, and in browsers that cannot install it */
+function useCanInstall() {
+    const inBrowser = useMediaQuery("(display-mode: browser)");
+    const hasPrompt = useInstallStore((s) => !!s.prompt);
+    // A full-screen window is not `browser`, so the display mode only decides where there is no prompt
+    return hasPrompt || (inBrowser && detectPlatform() === Platform.IOS);
 }
 
 function MenuLink({

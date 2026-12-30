@@ -1,6 +1,6 @@
 import { CaretRightIcon, WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { ScrollCarousel, ScrollCarouselItem } from "@/components/scroll-carousel";
 import { SkeletonRepeat } from "@/components/skeletons";
 import { Alert, AlertTitle } from "@/components/ui/alert";
@@ -17,11 +17,13 @@ interface MediaRowProps {
     error?: Error | null;
     /** Placeholder card with the same size and text lines as a loaded one */
     skeleton: ReactNode;
-    /** `ScrollCarouselItem`s */
+    /** `ScrollCarouselItem`s; without any, the row is left out */
     children: ReactNode;
 }
 
 export function MediaRow({ title, note, type, href, action, isLoading, error, skeleton, children }: MediaRowProps) {
+    if (!isLoading && !error && !Children.toArray(children).length) return null;
+
     const kind = type && (type === "movie" ? "Films" : "Series");
     const heading = (
         <h2 className="text-lg leading-tight font-semibold sm:text-xl">

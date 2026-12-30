@@ -11,6 +11,8 @@ import { ThemeColor } from "@/components/theme-color";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { persistOptions, queryClient } from "@/lib/query-client";
+// Loaded on every page: the browser offers to install once, soon after the first one opens
+import "@/stores/install";
 
 // Solid icons everywhere; marks such as arrows and ticks ask for `bold` themselves
 const ICONS = { weight: "fill" } as const;
