@@ -8,25 +8,27 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { MediaGrid } from "@/features/media/components/media-grid";
 import { useTraktAccount, useTraktWatchlist } from "@/features/media/hooks/use-trakt-user";
+import { isTraktSignedOut } from "@/lib/trakt";
 
 function WatchlistContent() {
     const account = useTraktAccount();
-    const { status, isConnected } = account;
-    const { data, isError, isFetching, refetch } = useTraktWatchlist();
+    const { data, error, isError, isFetching, refetch } = useTraktWatchlist();
 
-    if (status && !isConnected) {
+    const needsReconnect = !data && isTraktSignedOut(error);
+
+    if (needsReconnect || (account.isKnown && !account.isConnected)) {
         return (
             <EmptyState
                 icon={<BookmarkSimpleIcon />}
-                title={status === "expired" ? "Reconnect Trakt" : "Connect Trakt"}
+                title={needsReconnect ? "Reconnect Trakt" : "Connect Trakt"}
                 description="Your watchlist is kept on Trakt.">
-                <Link href="/settings/trakt" className={buttonVariants()}>
-                    Open Trakt settings
+                <Link href="/settings/connections" className={buttonVariants()}>
+                    Open Connections
                 </Link>
             </EmptyState>
         );
     }
-    if ((isError || account.isError) && !data) {
+    if ((isError || (account.error && !account.isKnown)) && !data) {
         return (
             <EmptyState
                 icon={<WarningCircleIcon />}

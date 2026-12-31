@@ -28,7 +28,7 @@ export function PageHeader({ title, info, actions }: PageHeaderProps) {
                         title
                     )}
                     {info && (
-                        <Popover modal>
+                        <Popover>
                             <PopoverTrigger
                                 openOnHover
                                 aria-label="About this page"

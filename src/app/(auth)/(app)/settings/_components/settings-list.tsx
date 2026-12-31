@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { SaveStatus } from "./save-status";
 
 export function SettingsPage({
     title,
@@ -19,7 +20,16 @@ export function SettingsPage({
 }) {
     return (
         <div className="space-y-3 max-md:animate-in max-md:fade-in-0 max-md:slide-in-from-right-6 max-md:duration-200 md:space-y-4">
-            <PageHeader title={title} info={info} actions={actions} />
+            <PageHeader
+                title={title}
+                info={info}
+                actions={
+                    <>
+                        <SaveStatus />
+                        {actions}
+                    </>
+                }
+            />
             <div className="space-y-8">{children}</div>
         </div>
     );

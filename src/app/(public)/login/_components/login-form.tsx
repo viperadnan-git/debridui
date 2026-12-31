@@ -30,7 +30,7 @@ const SIGN_IN_ERRORS: Record<string, string> = {
     access_denied: "You did not allow access. Try again, or sign in another way.",
     email_not_found: "No verified email was shared. Verify your email there, or sign in another way.",
     account_not_linked:
-        "An account with that email already exists. Sign in the way you usually do, then connect Trakt in Settings.",
+        "An account with that email already exists. Sign in the way you usually do, then connect Google or Trakt in Settings.",
     signup_disabled: "New sign-ups are closed. Sign in to an account you already have.",
 };
 

@@ -6,7 +6,7 @@ import {
     useQuery,
     useQueryClient,
 } from "@tanstack/react-query";
-import { getTraktConnection } from "@/features/media/actions/trakt-account";
+import { authAccountsQuery, useSignInMethods } from "@/features/auth/hooks/use-sign-in-methods";
 import { isRepeated, TRAKT_USER_KEY, traktMutationOptions } from "@/features/media/utils/trakt-mutation";
 import {
     getWatchCount,
@@ -18,8 +18,10 @@ import {
     setUserRating,
 } from "@/features/media/utils/trakt-user";
 import { useUserSettings } from "@/features/settings/hooks/use-user-settings";
-import { QUERY_CACHE_STALE_TIME, TRAKT_EXPIRY_MARGIN_MS } from "@/lib/constants";
+import { authClient } from "@/lib/auth-client";
+import { QUERY_CACHE_STALE_TIME, TRAKT_PROVIDER } from "@/lib/constants";
 import {
+    isTraktSignedOut,
     type MediaIds,
     type MediaItem,
     type MediaType,
@@ -30,71 +32,66 @@ import {
 } from "@/lib/trakt";
 import { askToConfirm } from "@/stores/confirm";
 
-export const TRAKT_CONNECTION_KEY = ["trakt-connection"];
 const WATCHLIST_KEY = [...TRAKT_USER_KEY, "watchlist"];
 
 export const forgetTraktUser = (queryClient: QueryClient) => queryClient.removeQueries({ queryKey: TRAKT_USER_KEY });
 
 const STALE_TIME = 5 * 60 * 1000;
 
-class RenewingError extends Error {}
+/** Better Auth renews a token this close to its end */
+const RENEWAL_MARGIN_MS = 5000;
 
-const connectionQuery = (rejected?: string) =>
+/** `refused` is a token that Trakt turned down before it was due to expire */
+const tokenQuery = (refused?: string) =>
     queryOptions({
-        queryKey: TRAKT_CONNECTION_KEY,
+        queryKey: [...TRAKT_USER_KEY, "token"],
         // The token stays in memory
         meta: { persist: false },
         queryFn: async ({ client }) => {
-            const connection = await getTraktConnection(rejected);
-            if (connection.status === "disconnected") forgetTraktUser(client);
-            if (connection.status === "renewing") throw new RenewingError("Trakt is still reconnecting. Try again");
-            return connection;
+            const accounts = client.getQueryData(authAccountsQuery.queryKey) ?? [];
+            // Connecting again updates the row, so this is the one they connected last
+            const [account] = accounts
+                .filter(({ providerId }) => providerId === TRAKT_PROVIDER)
+                .sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
+            if (!account) throw new TraktError("Connect Trakt in Settings", 401);
+
+            const request = { accountId: account.id };
+            const latest = await authClient.getAccessToken(request);
+            const { data, error } =
+                latest.data && latest.data.accessToken === refused ? await authClient.refreshToken(request) : latest;
+            // Better Auth answers 400 when Trakt will not renew it
+            if (!data?.accessToken)
+                throw new TraktError("Reconnect Trakt in Settings", error?.status === 400 ? 401 : error?.status);
+            return { accessToken: data.accessToken, accessTokenExpiresAt: data.accessTokenExpiresAt };
         },
-        // Another tab or device is renewing the token, which takes a second or two
-        retry: (failureCount, error) => failureCount < 4 && error instanceof RenewingError,
-        staleTime: ({ state: { data, dataUpdatedAt } }) => {
-            if (rejected) return 0;
-            if (data?.status !== "connected") return STALE_TIME;
-            return Math.max(0, data.expiresAt - TRAKT_EXPIRY_MARGIN_MS - dataUpdatedAt);
-        },
+        // A renewal works once and takes seconds: when another tab or device was first, its token is there by the second retry
+        retry: 2,
+        staleTime: ({ state: { data, dataUpdatedAt } }) =>
+            data?.accessTokenExpiresAt
+                ? Math.max(0, +new Date(data.accessTokenExpiresAt) - RENEWAL_MARGIN_MS - dataUpdatedAt)
+                : 0,
     });
 
 /** Runs a request with the user's token, and once more with a new one if Trakt refuses it */
-async function asUser<T>(queryClient: QueryClient, request: (token: string) => Promise<T>): Promise<T> {
-    const getToken = async (rejected?: string) => {
-        const connection = await queryClient.query(connectionQuery(rejected));
-        if (connection.status !== "connected") throw new TraktError("Reconnect Trakt in Settings", 401);
-        return connection.token;
-    };
-
-    const token = await getToken();
+export async function asUser<T>(queryClient: QueryClient, request: (token: string) => Promise<T>): Promise<T> {
+    const { accessToken } = await queryClient.query(tokenQuery());
     try {
-        return await request(token);
+        return await request(accessToken);
     } catch (error) {
-        if (!(error instanceof TraktError) || error.status !== 401) throw error;
-        return request(await getToken(token));
+        if (!isTraktSignedOut(error)) throw error;
+        const latest = await queryClient.query({ ...tokenQuery(accessToken), staleTime: 0 });
+        return request(latest.accessToken);
     }
 }
 
-/** `isConnected` is known at once on a device that has seen the profile before */
+/** Off until known, so that nothing waits for it */
 export function useTraktAccount() {
-    const queryClient = useQueryClient();
-    const connection = useQuery(connectionQuery());
-    const status = connection.data?.status;
-    const profile = useQuery({
-        queryKey: [...TRAKT_USER_KEY, "profile"],
-        queryFn: () => asUser(queryClient, (token) => traktClient.getUser(token)),
-        staleTime: 24 * 60 * 60 * 1000,
-        enabled: status === "connected",
-    });
-
+    const { accounts, error, refetch } = useSignInMethods();
     return {
-        status,
-        isConnected: status ? status === "connected" : !!profile.data,
-        username: profile.data?.username,
-        /** Nothing is known of the connection. A failed check of a known one does not count */
-        isError: connection.isLoadingError,
-        refetch: connection.refetch,
+        isConnected: !!accounts?.some(({ providerId }) => providerId === TRAKT_PROVIDER),
+        isKnown: !!accounts,
+        error,
+        refetch,
     };
 }
 
@@ -131,11 +128,12 @@ function useTraktUserQuery<T>(
     return useQuery({ ...traktUserQuery(key, request, options), enabled: isConnected && enabled });
 }
 
+export const useTraktProfile = () => useTraktUserQuery(["profile"], (token) => traktClient.getUser(token));
+
 export const useTraktWatchlist = (enabled = true) =>
     useTraktUserQuery(["watchlist"], (token) => traktClient.getWatchlist(token), { enabled });
 
-export const useTraktUpNext = (enabled: boolean) =>
-    useTraktUserQuery(["up-next"], (token) => traktClient.getUpNext(token), { enabled });
+export const useTraktUpNext = () => useTraktUserQuery(["up-next"], (token) => traktClient.getUpNext(token));
 
 export const useTraktRecommendations = (type: MediaType, enabled: boolean) =>
     useTraktUserQuery(["recommendations", type], (token) => traktClient.getRecommendations(token, type), {
@@ -162,7 +160,8 @@ export const useWatchCount = (type: MediaType, ids?: MediaIds) =>
 
 /** A list without the titles the user finished, if they chose to hide those */
 export function useShownItems<T extends MediaItem>(items?: T[], keepWatched?: boolean) {
-    const isHiding = useUserSettings().data?.watched_titles === "hide";
+    const { isConnected } = useTraktAccount();
+    const isHiding = useUserSettings(isConnected).data?.watched_titles === "hide";
     const { data: movies } = useQuery({ ...watchedQuery("movie"), enabled: false });
     const { data: shows } = useQuery({ ...watchedQuery("show"), enabled: false });
     if (!isHiding || keepWatched) return items;
@@ -173,8 +172,12 @@ export function useShownItems<T extends MediaItem>(items?: T[], keepWatched?: bo
     });
 }
 
-export const useTraktShowProgress = (id: number) =>
-    useTraktUserQuery(["show-progress", id], (token) => traktClient.getShowProgress(token, id), { enabled: !!id });
+export const useTraktShowProgress = (show?: TraktMedia) => {
+    const id = show?.ids?.trakt ?? 0;
+    return useTraktUserQuery(["show-progress", id], (token) => traktClient.getShowProgress(token, id), {
+        enabled: !!id,
+    });
+};
 
 function useTraktUserMutation<TData, TVariables>({
     queryKey: key,
@@ -194,7 +197,7 @@ function useTraktUserMutation<TData, TVariables>({
             queryKey,
             update,
             request: (variables) => asUser(queryClient, (token) => request(token, variables)),
-            refresh: () => refresh?.(queryClient) ?? [],
+            refresh,
         })
     );
 

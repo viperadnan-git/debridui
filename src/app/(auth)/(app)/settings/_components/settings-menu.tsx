@@ -9,11 +9,10 @@ import {
     KeyboardIcon,
     type Icon as PhosphorIcon,
     PlayIcon,
+    PlugsConnectedIcon,
     PuzzlePieceIcon,
     QuestionIcon,
     SignOutIcon,
-    TagIcon,
-    TelevisionSimpleIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -24,8 +23,6 @@ import { Item, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/i
 import { UserAvatar } from "@/components/user-avatar";
 import { useUserAddons } from "@/features/addons/hooks/use-addons";
 import { useAuth } from "@/features/auth/components/auth-provider";
-import { useTraktAccount } from "@/features/media/hooks/use-trakt-user";
-import { useUserSettings } from "@/features/settings/hooks/use-user-settings";
 import { useIsMobile, useMediaQuery } from "@/hooks/use-mobile";
 import { detectPlatform } from "@/lib/media/player";
 import { cn, formatAccountType, formatRelativeTime } from "@/lib/utils";
@@ -53,8 +50,6 @@ export function SettingsMenu() {
     const { data: addons } = useUserAddons();
     const mediaPlayer = useSettingsStore((s) => s.settings.mediaPlayer);
     const players = settingsConfig.mediaPlayer.presets;
-    const { data: userSettings } = useUserSettings();
-    const trakt = useTraktAccount();
     const showShortcuts = useShortcutsDialog((s) => s.setOpen);
     const canInstall = useCanInstall();
     const [guideOpen, setGuideOpen] = useState(false);
@@ -116,22 +111,7 @@ export function SettingsMenu() {
                     label="Addons"
                     value={addons?.filter((addon) => addon.enabled).length}
                 />
-                <MenuLink
-                    href="/settings/trakt"
-                    icon={TelevisionSimpleIcon}
-                    label="Trakt"
-                    value={
-                        trakt.isConnected
-                            ? trakt.username
-                            : trakt.status && (trakt.status === "expired" ? "Reconnect" : "Not connected")
-                    }
-                />
-                <MenuLink
-                    href="/settings/tmdb"
-                    icon={TagIcon}
-                    label="TMDB"
-                    value={userSettings && (userSettings.tmdb_api_key ? "Key added" : "Not set up")}
-                />
+                <MenuLink href="/settings/connections" icon={PlugsConnectedIcon} label="Connections" />
                 <MenuLink href="/settings/data" icon={DatabaseIcon} label="Data & backup" />
             </div>
 

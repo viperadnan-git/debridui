@@ -1,11 +1,11 @@
 "use client";
 
+import { useSignInMethods } from "@/features/auth/hooks/use-sign-in-methods";
 import { SettingsRow, SettingsSection } from "../../_components/settings-list";
 import { PasswordDialog } from "./password-dialog";
-import { useHasPassword } from "./use-has-password";
 
 export function SecuritySection() {
-    const { hasPassword, error } = useHasPassword();
+    const { hasPassword, error } = useSignInMethods();
 
     return (
         <SettingsSection title="Security">

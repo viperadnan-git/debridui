@@ -135,8 +135,6 @@ export const WEB_DOWNLOADS_PAGE_SIZE = 50;
 export const USER_AGENT = "DebridUI";
 /** Its id among the sign-in providers, also in the address Trakt sends people back to */
 export const TRAKT_PROVIDER = "trakt";
-/** A token is renewed this long before it expires. The browser and the server must agree */
-export const TRAKT_EXPIRY_MARGIN_MS = 60_000;
 /** The public site, also for copies hosted elsewhere, so search engines count them as one */
 export const SITE_URL = "https://debridui.viperadnan.com";
 export const REPO_URL = "https://github.com/viperadnan-git/debridui";

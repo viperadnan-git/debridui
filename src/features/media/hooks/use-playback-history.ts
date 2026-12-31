@@ -82,7 +82,8 @@ export function useClearPlaybackHistory() {
 export const confirmClearPlaybackHistory = () =>
     askToConfirm({
         title: "Clear watch history?",
-        description: "This removes every title from Continue watching. It can’t be undone.",
+        description:
+            "This removes everything you played in DebridUI from Continue watching. Series from Trakt stay. It can’t be undone.",
         confirmText: "Clear",
         variant: "destructive",
     });

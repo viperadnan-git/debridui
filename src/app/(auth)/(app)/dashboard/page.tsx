@@ -6,7 +6,7 @@ import { MediaFooter } from "@/features/media/components/media-footer";
 import { AddonCatalogs } from "./_components/addon-catalogs";
 import { BoxOffice } from "./_components/box-office";
 import { TraktRow } from "./_components/trakt-row";
-import { RecommendedRow, UpNextRow, WatchlistRow } from "./_components/trakt-user-rows";
+import { RecommendedRow, WatchlistRow } from "./_components/trakt-user-rows";
 
 export default function DashboardPage() {
     return (
@@ -16,7 +16,6 @@ export default function DashboardPage() {
 
             <div className="space-y-9 pb-6 lg:space-y-12 lg:pt-3 lg:px-6 lg:[--row-bleed:--spacing(10)]">
                 <ContinueWatching />
-                <UpNextRow />
                 <WatchlistRow />
                 <AddonCatalogs />
                 <RecommendedRow type="show" title="Recommended series for you" />

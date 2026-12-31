@@ -1,7 +1,7 @@
-import { setTimeout } from "node:timers/promises";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { decryptOAuthToken } from "better-auth/oauth2";
 import { emailOTP, genericOAuth } from "better-auth/plugins";
 import { after } from "next/server";
 import type { Transporter } from "nodemailer";
@@ -92,32 +92,18 @@ const trakt = genericOAuth({
     ],
 });
 
-async function revokeAccount(accountId: string, userId: string): Promise<boolean> {
+/** Takes the app off the user's list of connected ones at Trakt */
+async function revokeTrakt(token: string): Promise<void> {
     try {
-        const { accessToken } = await auth.api.getAccessToken({ body: { accountId, userId } });
         const response = await fetch("https://auth.trakt.tv/oauth/revoke", {
             method: "POST",
             headers: { "Content-Type": "application/json", "User-Agent": USER_AGENT },
-            body: JSON.stringify({ token: accessToken, client_id: NEXT_PUBLIC_TRAKT_CLIENT_ID }),
+            body: JSON.stringify({ token, client_id: NEXT_PUBLIC_TRAKT_CLIENT_ID }),
         });
-        return response.ok;
+        if (!response.ok) throw new Error(`Trakt answered ${response.status}`);
     } catch (error) {
         console.error("Failed to revoke the Trakt token:", error);
-        return false;
     }
-}
-
-/** Takes the app off the user's list of connected ones at Trakt. False when Trakt still has it there */
-export async function revokeTrakt(userId: string): Promise<boolean> {
-    const { internalAdapter } = await auth.$context;
-    const accounts = (await internalAdapter.findAccounts(userId)).filter(
-        ({ providerId }) => providerId === TRAKT_PROVIDER
-    );
-    const revoked = await Promise.all(
-        // The limit also covers renewing an expired token, which has none of its own
-        accounts.map(({ id }) => Promise.race([revokeAccount(id, userId), setTimeout(5000, false)]))
-    );
-    return revoked.every(Boolean);
 }
 
 const email = mailer ? emailFeatures(mailer) : null;
@@ -140,9 +126,18 @@ export const auth = betterAuth({
     user: {
         deleteUser: {
             enabled: true,
-            async beforeDelete({ id }) {
-                // An error here would stop the deletion
-                await revokeTrakt(id).catch(console.error);
+        },
+    },
+    databaseHooks: {
+        account: {
+            delete: {
+                // For disconnecting it and for deleting the user
+                async after({ providerId, accessToken, refreshToken }, request) {
+                    if (providerId !== TRAKT_PROVIDER || !request) return;
+                    // The access token may have expired, which leaves the other one in use
+                    for (const token of [accessToken, refreshToken])
+                        if (token) after(async () => revokeTrakt(await decryptOAuthToken(token, request.context)));
+                },
             },
         },
     },

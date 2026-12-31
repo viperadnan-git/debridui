@@ -228,6 +228,8 @@ export interface TraktUser {
 }
 
 export interface TraktShowProgress {
+    last_watched_at?: string | null;
+    last_episode?: { season: number; number: number } | null;
     seasons: { number: number; episodes: { number: number; completed: boolean }[] }[];
 }
 
@@ -239,7 +241,7 @@ export interface WatchCount {
 
 export interface TraktUpNextItem {
     show: TraktMedia;
-    progress: { next_episode: TraktEpisode | null };
+    progress: Pick<TraktShowProgress, "last_watched_at" | "last_episode"> & { next_episode: TraktEpisode | null };
 }
 
 export interface SeasonEpisodes {
@@ -282,6 +284,9 @@ export class TraktError extends Error {
 export const isTraktRefusal = (error: unknown) =>
     error instanceof TraktError && (error.status === 404 || error.status === 400);
 
+/** Only the user can connect again. Any other error may pass */
+export const isTraktSignedOut = (error: unknown) => error instanceof TraktError && error.status === 401;
+
 /** What to tell people, for the answers they can do something about */
 const STATUS_MESSAGES: Record<number, string> = {
     401: "Trakt signed you out. Reconnect it in Settings",
@@ -318,9 +323,17 @@ export class TraktClient {
     /** With a `token` it acts for that user; with a `body` it is a `POST` */
     private async makeRequest<T>(
         endpoint: string,
+        extended?: string,
+        options?: { token?: string; body?: object }
+    ): Promise<T> {
+        return (await this.requestPage<T>(endpoint, extended, options)).data;
+    }
+
+    private async requestPage<T>(
+        endpoint: string,
         extended = "full,images",
         { token, body }: { token?: string; body?: object } = {}
-    ): Promise<T> {
+    ): Promise<{ data: T; pageCount: number }> {
         let url = `${this.baseUrl}${endpoint}`;
 
         if (extended) {
@@ -350,11 +363,11 @@ export class TraktClient {
 
             // Handle empty responses (204 No Content)
             if (response.status === 204) {
-                return {} as T;
+                return { data: {} as T, pageCount: 1 };
             }
 
-            const data = await response.json();
-            return data as T;
+            const pageCount = Number(response.headers.get("X-Pagination-Page-Count") ?? 1);
+            return { data: await response.json(), pageCount };
         } catch (error) {
             if (error instanceof TraktError) {
                 throw error;
@@ -517,14 +530,10 @@ export class TraktClient {
 
     private async getAllPages<T>(token: string, endpoint: string, extended?: string): Promise<T[]> {
         const getPage = (page: number) =>
-            this.makeRequest<T[]>(`${endpoint}?limit=${PAGE_LIMIT}&page=${page}`, extended, { token });
-        const items: T[] = [];
-        // Trakt may send fewer than asked for, so only an empty page is the end: even a short list takes two
-        for (let page = 1; ; page += 2) {
-            const [first, second] = await Promise.all([getPage(page), getPage(page + 1)]);
-            items.push(...first, ...second);
-            if (second.length === 0) return items;
-        }
+            this.requestPage<T[]>(`${endpoint}?limit=${PAGE_LIMIT}&page=${page}`, extended, { token });
+        const { data, pageCount } = await getPage(1);
+        const others = await Promise.all(Array.from({ length: pageCount - 1 }, (_, index) => getPage(index + 2)));
+        return [data, ...others.map((page) => page.data)].flat();
     }
 
     public async getUser(token: string): Promise<TraktUser> {
@@ -560,12 +569,12 @@ export class TraktClient {
     }
 
     public async getShowProgress(token: string, id: TraktId): Promise<TraktShowProgress> {
-        const { seasons } = await this.makeRequest<TraktShowProgress>(
+        const { seasons, last_watched_at, last_episode } = await this.makeRequest<TraktShowProgress>(
             `/shows/${id}/progress/watched?specials=true&hidden=true`,
             "",
             { token }
         );
-        return { seasons };
+        return { seasons, last_watched_at, last_episode };
     }
 
     public async getUpNext(token: string, limit = 20): Promise<TraktUpNextItem[]> {

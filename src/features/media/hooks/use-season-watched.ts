@@ -10,7 +10,7 @@ export function useSeasonWatched(episodes: TraktEpisode[], media: TraktMedia) {
     const season = episodes[0]?.season ?? 0;
     const [now] = useState(Date.now);
     const { isConnected } = useTraktAccount();
-    const { data: progress } = useTraktShowProgress(media.ids?.trakt ?? 0);
+    const { data: progress } = useTraktShowProgress(media);
 
     const watched = getWatchedEpisodes(progress, season);
     const aired = episodes

@@ -26,7 +26,7 @@ export function MediaGrid<T extends MediaItem>({
             <EmptyState
                 icon={<EyeSlashIcon />}
                 title="You’ve watched everything here"
-                description="Finished titles are hidden. To see them, choose Show or Dim in the Trakt settings."
+                description="Finished titles are hidden. To see them, choose Show or Dim under Trakt in Settings → Connections."
             />
         );
     }

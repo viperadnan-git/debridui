@@ -49,6 +49,14 @@ test("a refused change is taken back, and those behind it still show", async () 
     expect(seen).toEqual([{ 2: 3 }]);
 });
 
+test("two refused changes are both taken back", async () => {
+    const send = setup(async () => {
+        throw new TraktError("down", 503);
+    });
+    await Promise.all([send({ id: 1, rating: 8 }), send({ id: 2, rating: 3 })]);
+    expect(shown()).toEqual({});
+});
+
 for (const refused of [0, 1, 3]) {
     test(`three changes fetch each list once, after the last (refused: ${refused || "none"})`, async () => {
         const events: string[] = [];

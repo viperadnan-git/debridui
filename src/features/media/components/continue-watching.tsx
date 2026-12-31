@@ -17,11 +17,12 @@ import {
     useRemoveFromPlaybackHistory,
 } from "@/features/media/hooks/use-playback-history";
 import { mediaQuery, seasonEpisodesQuery, showSeasonsQuery } from "@/features/media/hooks/use-trakt";
+import { useTraktAccount, useTraktUpNext } from "@/features/media/hooks/use-trakt-user";
 import { isRequestMatch, type StreamingRequest, useStreamingStore } from "@/features/media/stores/streaming";
+import { type ContinueWatchingItem, mergeContinueWatching } from "@/features/media/utils/continue-watching";
 import { getRegularSeasons } from "@/features/media/utils/seasons";
 import { useInView } from "@/hooks/use-in-view";
 import type { TvSearchParams } from "@/lib/addons/types";
-import type { PlaybackHistory } from "@/lib/db/schema";
 import { getBackdropUrl, resolveImageUrl } from "@/lib/media/images";
 import type { TraktEpisode } from "@/lib/trakt";
 import { MediaRow } from "./media-row";
@@ -81,18 +82,14 @@ function useEntryDetails(
     };
 }
 
-interface ContinueWatchingEntryProps {
-    entry: Omit<PlaybackHistory, "id" | "userId" | "updatedAt">;
-    /** What is known of the episode already. The season is only fetched for a missing image */
-    details?: TraktEpisode;
+interface ContinueWatchingEntryProps extends ContinueWatchingItem {
     play: (request: StreamingRequest) => void;
-    /** Without it, the entry is the next episode already, not one they played */
-    onRemove?: (imdbId: string) => void;
+    onRemove: (imdbId: string) => void;
 }
 
-export const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
+const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     entry,
-    details,
+    next: details,
     play,
     onRemove,
 }: ContinueWatchingEntryProps) {
@@ -100,7 +97,7 @@ export const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
 
     const { ref, inView } = useInView<HTMLElement>();
     const { image, episodeTitle, runtime, episodes } = useEntryDetails(entry, details, inView);
-    const nextEpisode = useNextEpisode(entry.imdbId, entry.type, entry.season, entry.episode, inView && !!onRemove);
+    const nextEpisode = useNextEpisode(entry.imdbId, entry.type, entry.season, entry.episode, inView && !details);
     const isLoading = useStreamingStore((s) => isRequestMatch(s.activeRequest, { ...entry, tvParams }));
 
     const playRequest: StreamingRequest = {
@@ -132,7 +129,7 @@ export const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                 variant="ghost"
                 disabled={isLoading}
                 onClick={() => play(playRequest)}
-                aria-label={`${onRemove ? "Resume" : "Play"} ${entry.title}${label ? ` ${label}` : ""}`}
+                aria-label={`${details ? "Play" : "Resume"} ${entry.title}${label ? ` ${label}` : ""}`}
                 className="group/play h-auto w-full overflow-hidden rounded-lg border-0 bg-card p-0">
                 <AspectRatio ratio={16 / 9} className="w-full">
                     {artwork ? (
@@ -175,7 +172,8 @@ export const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
                         <SkipForwardIcon />
                     </Button>
                 )}
-                {onRemove && (
+                {/* A series from Trakt would come back */}
+                {!details && (
                     <Button
                         variant="ghost"
                         size="icon-sm"
@@ -190,7 +188,7 @@ export const ContinueWatchingEntry = memo(function ContinueWatchingEntry({
     );
 });
 
-export function ContinueWatchingEntrySkeleton() {
+function ContinueWatchingEntrySkeleton() {
     return (
         <SkeletonTile aspect="aspect-video" className="w-60 sm:w-72 lg:w-80">
             <div>
@@ -201,22 +199,31 @@ export function ContinueWatchingEntrySkeleton() {
     );
 }
 
+/** What they played here and the next episodes on Trakt, in one row */
 export function ContinueWatching() {
-    const { data: entries = [], isPending: isHistoryLoading } = usePlaybackHistory();
+    const { data: history, isPending } = usePlaybackHistory();
+    const { isConnected } = useTraktAccount();
+    const { data: upNext, error } = useTraktUpNext();
     const play = useStreamingStore((s) => s.play);
     const { mutate: removeEntry } = useRemoveFromPlaybackHistory();
     const { mutate: clearAll } = useClearPlaybackHistory();
     const handleRemove = (imdbId: string) => removeEntry({ imdbId });
 
-    if (!isHistoryLoading && entries.length === 0) return null;
+    const traktError = isConnected && !upNext ? error : null;
+    const items = mergeContinueWatching(history, isConnected ? upNext : undefined).slice(0, 20);
+    // What they played here does not wait for Trakt
+    const isLoading = isPending || (!items.length && isConnected && !upNext && !error);
 
     return (
         <MediaRow
             title="Continue watching"
-            isLoading={isHistoryLoading}
+            note={traktError && items.length ? "Trakt could not be loaded" : undefined}
+            isLoading={isLoading}
+            error={traktError}
             skeleton={<ContinueWatchingEntrySkeleton />}
             action={
-                !isHistoryLoading && (
+                !isLoading &&
+                !!history?.length && (
                     <Button
                         variant="ghost"
                         size="sm"
@@ -226,9 +233,9 @@ export function ContinueWatching() {
                     </Button>
                 )
             }>
-            {entries.map((entry) => (
-                <ScrollCarouselItem key={entry.id}>
-                    <ContinueWatchingEntry entry={entry} play={play} onRemove={handleRemove} />
+            {items.map(({ entry, next }) => (
+                <ScrollCarouselItem key={entry.imdbId}>
+                    <ContinueWatchingEntry entry={entry} next={next} play={play} onRemove={handleRemove} />
                 </ScrollCarouselItem>
             ))}
         </MediaRow>

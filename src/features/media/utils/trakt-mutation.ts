@@ -14,7 +14,7 @@ interface TraktMutation<TData, TVariables> {
     update: (data: TData, variables: TVariables) => TData;
     request: (variables: TVariables) => Promise<void>;
     /** What only Trakt knows after it. A list it refuses to change is always fetched again */
-    refresh?: () => QueryKey[];
+    refresh?: (queryClient: QueryClient) => QueryKey[];
 }
 
 const findPending = (queryClient: QueryClient, mutationKey: QueryKey) =>
@@ -38,17 +38,19 @@ export const traktMutationOptions = <TData, TVariables>(
     },
     onError: (error, _variables, context) => {
         if (context?.previous !== undefined) {
-            // The first is this one; those behind it still show
-            const data = findPending(queryClient, queryKey)
-                .slice(1)
-                .reduce<TData>((shown, { state }) => update(shown, state.variables as TVariables), context.previous);
-            queryClient.setQueryData<TData>(queryKey, data);
+            let shown: TData = context.previous;
+            // The first is this one; those behind it still show, but must not bring it back if they fail too
+            for (const { state } of findPending(queryClient, queryKey).slice(1)) {
+                if (state.context) (state.context as { previous?: TData }).previous = shown;
+                shown = update(shown, state.variables as TVariables);
+            }
+            queryClient.setQueryData<TData>(queryKey, shown);
         }
         toast.error("Trakt was not updated", { description: getErrorMessage(error) });
     },
     onSettled: (_data, error) => {
         // While others wait their turn, Trakt's answer would undo them on screen; the last one refreshes
-        for (const key of error ? [queryKey] : refresh()) {
+        for (const key of error ? [queryKey] : refresh(queryClient)) {
             const own = hashKey(key) === hashKey(queryKey) ? 1 : 0;
             if (findPending(queryClient, key).length === own)
                 queryClient.invalidateQueries({ queryKey: key, refetchType: "none" });

@@ -211,10 +211,10 @@ function SeasonEpisodes({ media, mediaId }: ShowEpisodesProps) {
     const [{ season: seasonParam }, setParams] = useQueryStates(PARAMS);
     const { data: seasons, isLoading: seasonsLoading } = useTraktShowSeasons(mediaId);
 
-    const { played, next, isPending } = useResumePoint(media);
+    const { played, next, isPending, isTraktKnown } = useResumePoint(media);
     // Kept as it was first known, or marking the last episode of a season would jump to the next one
     const [nextSeason, setNextSeason] = useState<number>();
-    if (!isPending && media && nextSeason === undefined) setNextSeason(next?.season ?? 1);
+    if (!isPending && isTraktKnown && nextSeason === undefined) setNextSeason(played?.season ?? next?.season ?? 1);
     const watching = played?.season ?? nextSeason;
     // Until the seasons arrive, guess, so the episodes can load alongside them
     const selectedSeason =

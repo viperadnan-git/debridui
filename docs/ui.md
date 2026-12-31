@@ -48,10 +48,11 @@ Every colour, line and fill comes from a token, never a hex value. Palette colou
 - Never nest a button in a row that is itself a button; lay it beside the row.
 - Everything in a context menu is also reachable elsewhere.
 - Write one `Dialog`; on phones it opens as a drawer by itself, so never branch on `useIsMobile` for it. Only media the person watches or looks at sets `drawerOnMobile={false}`, as swiping to close would clash with seeking and panning.
-- What people open a page for is on the page, never behind a dialog. Settings whose effect shows on the page go in a `Popover`. Give a `Popover` `modal`, so the tap that closes it does nothing to the page.
+- What people open a page for is on the page, never behind a dialog. Settings whose effect shows on the page go in a `Popover`.
 - Ask with `ConfirmDialog` or `askToConfirm` before anything that cannot be undone, with the number of items in the title.
 - Page chrome stays under `z-50`, the layer of dialogs and menus.
 - Chips that filter or pick one of several are a `ToggleGroup` with `variant="pill"`. Leave 4px above and below for their touch area.
+- Settings that sync save through `useSaveUserSettings`; the page header then shows "Saving…" and "Saved". A setting never shows its own.
 - A bare `Switch` needs a settings row to name it.
 - After an action, deselect only the items it finished with; failed ones stay selected, to try again.
 
@@ -93,6 +94,7 @@ Every colour, line and fill comes from a token, never a hex value. Palette colou
 
 - Name things by what people know: "Signed-in devices", not "Sessions". Sentence case.
 - A connected debrid account is a "debrid"; "account" means the DebridUI login, and "debrid service" the company. Code, the database and backup files keep the name `accounts`.
+- An outside service people link, such as Google, Trakt or TMDB, is a "connection", and all of them are on one settings page.
 - What an addon adds to Home is a "catalog".
 - A button and its message use the same word: "Delete", then "Deleted".
 - Say what a setting does, including what it hides or removes.

@@ -50,7 +50,7 @@ export function WatchedMark({ type, ids }: { type: MediaType; ids?: MediaIds }) 
                     <WatchedCheck className="absolute top-1.5 right-1.5 size-5 sm:top-2 sm:right-2 sm:size-6" />
                 </>
             ) : (
-                <span className="absolute inset-x-0 bottom-0 h-1 bg-black/70">
+                <span className="absolute inset-x-0 bottom-0 h-1 bg-neutral-700">
                     <span className="block h-full bg-brand" style={{ width: `${(completed / aired) * 100}%` }} />
                 </span>
             )}

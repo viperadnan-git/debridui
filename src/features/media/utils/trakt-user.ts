@@ -106,6 +106,7 @@ export const setEpisodesWatched = (
     progress: TraktShowProgress,
     { seasons, watched }: EpisodesChange
 ): TraktShowProgress => ({
+    ...progress,
     seasons: progress.seasons.map((entry) => {
         const changed = seasons.find(({ season }) => season === entry.number)?.episodes;
         if (!changed) return entry;

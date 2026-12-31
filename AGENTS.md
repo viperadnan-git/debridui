@@ -4,7 +4,7 @@ An open-source debrid client: manage files across debrid accounts, discover movi
 
 - Stack: Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui, React Query, Zustand, Drizzle with PostgreSQL, Better Auth
 - Use `bun` for installs and scripts
-- Call Trakt, TMDB and addons from the browser, not the server; server actions in `src/features/<name>/actions/` handle the app's own data
+- Call Trakt, TMDB and addons from the browser, not the server; server actions in `src/features/<name>/actions/` handle the app's own data. The exception is Trakt's OAuth in `src/lib/auth.ts`
 
 ## Commands
 

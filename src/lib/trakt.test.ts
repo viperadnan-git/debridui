@@ -1,5 +1,5 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
-import { traktClient } from "./trakt";
+import { isTraktSignedOut, TraktError, traktClient } from "./trakt";
 
 const fetchMock = spyOn(globalThis, "fetch");
 afterEach(() => fetchMock.mockReset());
@@ -26,20 +26,22 @@ test("a title without credits has an empty cast", async () => {
     expect((await traktClient.getPeople("title", "show")).cast).toEqual([]);
 });
 
-test("a personal list is read to the empty page, however few titles each page has", async () => {
-    const item = { movie: { title: "T", year: 2020 } };
-    fetchMock.mockResolvedValueOnce(Response.json([item, item]));
-    fetchMock.mockResolvedValueOnce(Response.json([item]));
-    fetchMock.mockResolvedValueOnce(Response.json([]));
-    fetchMock.mockResolvedValueOnce(Response.json([]));
+const listPage = (count: number, pages: number) =>
+    Response.json(Array(count).fill({ movie: { title: "T", year: 2020 } }), {
+        headers: { "X-Pagination-Page-Count": String(pages) },
+    });
 
-    expect(await traktClient.getWatchlist("secret")).toHaveLength(3);
-    expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams.get("page"))).toEqual([
-        "1",
-        "2",
-        "3",
-        "4",
-    ]);
+test("an empty personal list takes one request", async () => {
+    fetchMock.mockResolvedValueOnce(listPage(0, 0));
+    expect(await traktClient.getWatchlist("secret")).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test("a personal list is read to its last page, however few titles each page has", async () => {
+    for (const count of [2, 1, 1]) fetchMock.mockResolvedValueOnce(listPage(count, 3));
+
+    expect(await traktClient.getWatchlist("secret")).toHaveLength(4);
+    expect(fetchMock.mock.calls.map(([url]) => new URL(String(url)).searchParams.get("page"))).toEqual(["1", "2", "3"]);
     expect(new Headers(fetchMock.mock.calls[0][1]?.headers).get("authorization")).toBe("Bearer secret");
 });
 
@@ -102,11 +104,18 @@ test("a full list says so", async () => {
 test("watched titles are listed by both ids, a series with how far along it is", async () => {
     const page = (items: object[]) => fetchMock.mockResolvedValueOnce(Response.json(items));
     page([{ plays: 3, movie: { title: "F", ids: { trakt: 1, imdb: "tt1" } } }]);
-    page([]);
     const film = { aired: 1, completed: 1 };
     expect(await traktClient.getWatched("secret", "movie")).toEqual({ 1: film, tt1: film });
 
     page([{ show: { title: "S", ids: { trakt: 2 } }, progress: { aired: 16, completed: 10, stats: {} } }]);
-    page([]);
     expect(await traktClient.getWatched("secret", "show")).toEqual({ 2: { aired: 16, completed: 10 } });
+});
+
+test("only a refusal asks to reconnect", () => {
+    expect([401, 429, 503, undefined].map((status) => isTraktSignedOut(new TraktError("x", status)))).toEqual([
+        true,
+        false,
+        false,
+        false,
+    ]);
 });

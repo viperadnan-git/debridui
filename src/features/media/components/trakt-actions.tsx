@@ -85,8 +85,8 @@ function MovieWatchedButton({ media }: { media: TraktMedia }) {
     );
 }
 
-function ShowWatchedButton({ id, media }: { id: number; media: TraktMedia }) {
-    const { data: progress } = useTraktShowProgress(id);
+function ShowWatchedButton({ media }: { media: TraktMedia }) {
+    const { data: progress } = useTraktShowProgress(media);
     const { mark, unmark } = useMarkEpisodes(media);
     const seasons = getRegularSeasons(progress?.seasons ?? []);
     const aired = seasons.map(({ number, episodes }) => ({ season: number, episodes: episodes.map((e) => e.number) }));
@@ -130,7 +130,7 @@ function RateButton({ id, type }: { id: number; type: MediaType }) {
     };
 
     return (
-        <Popover modal open={open} onOpenChange={setOpen}>
+        <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger
                 render={
                     <Button
@@ -159,7 +159,7 @@ export function TraktActions({ media, type }: { media: TraktMedia; type: MediaTy
         // Lines the first icon up with the text above
         <div className="-ml-2.5 flex sm:-ml-4">
             <WatchlistButton media={media} type={type} />
-            {type === "movie" ? <MovieWatchedButton media={media} /> : <ShowWatchedButton id={id} media={media} />}
+            {type === "movie" ? <MovieWatchedButton media={media} /> : <ShowWatchedButton media={media} />}
             <RateButton id={id} type={type} />
         </div>
     );

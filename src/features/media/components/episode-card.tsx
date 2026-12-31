@@ -164,11 +164,10 @@ function EpisodeWatchedButton({
     media: TraktMedia;
     isWatched: boolean;
 }) {
-    const { data: progress } = useTraktShowProgress(media.ids?.trakt ?? 0);
+    const { data: progress } = useTraktShowProgress(media);
     const { mark, unmark } = useMarkEpisodes(media);
     const own = [{ season, episodes: [number] }];
-    // Specials have no place in the order
-    const upToHere = season > 0 ? getUnwatched(progress, { season, number }) : [];
+    const upToHere = getUnwatched(progress, { season, number });
     const count = countEpisodes(upToHere);
     const hasEarlier = count > (isWatched ? 0 : 1);
 

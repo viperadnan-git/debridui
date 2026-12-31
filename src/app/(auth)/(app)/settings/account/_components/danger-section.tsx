@@ -1,11 +1,11 @@
 "use client";
 
+import { useSignInMethods } from "@/features/auth/hooks/use-sign-in-methods";
 import { SettingsRow, SettingsSection } from "../../_components/settings-list";
 import { DeleteAccountDialog } from "./delete-account-dialog";
-import { useHasPassword } from "./use-has-password";
 
 export function DangerSection() {
-    const { hasPassword, error } = useHasPassword();
+    const { hasPassword, error } = useSignInMethods();
 
     return (
         <SettingsSection title="Danger zone">
