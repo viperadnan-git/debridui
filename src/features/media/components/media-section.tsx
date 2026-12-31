@@ -1,4 +1,5 @@
 import { ScrollCarouselItem } from "@/components/scroll-carousel";
+import { useShownItems } from "@/features/media/hooks/use-trakt-user";
 import { mediaKey } from "@/features/media/utils/media-key";
 import type { MediaItem } from "@/lib/trakt";
 import { MediaRow } from "./media-row";
@@ -19,8 +20,11 @@ export function MediaSection<T extends MediaItem>({
     hideRating,
     caption,
     captionLines = 1,
+    keepWatched,
     ...row
 }: MediaSectionProps<T>) {
+    const shown = useShownItems(items, keepWatched);
+
     return (
         <MediaRow
             isLoading={isLoading}
@@ -30,7 +34,7 @@ export function MediaSection<T extends MediaItem>({
                 </div>
             }
             {...row}>
-            {items?.map((item) => (
+            {shown?.map((item) => (
                 <ScrollCarouselItem key={mediaKey(item)}>
                     <div className="poster-width">
                         <MediaTile item={item} caption={caption} hideRating={hideRating} />

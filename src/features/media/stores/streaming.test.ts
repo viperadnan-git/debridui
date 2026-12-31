@@ -17,6 +17,9 @@ const { manifestQueryOptions, sourcesQueryOptions, USER_ADDONS_KEY } = await imp
 );
 const { useStreamingStore } = await import("./streaming");
 
+// Toasts close on a timer that outlives this file
+globalThis.requestAnimationFrame = () => 0;
+
 const playSource = mock((_source: AddonSource) => {});
 useStreamingStore.setState({ playSource });
 const { settings } = useSettingsStore.getState();

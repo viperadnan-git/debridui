@@ -5,6 +5,7 @@ import { ConfirmHost } from "@/components/confirm-dialog";
 import { SplashScreen } from "@/components/splash-screen";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useAuth } from "@/features/auth/components/auth-provider";
+import { TraktWatchedLoader } from "@/features/media/components/trakt-watched-loader";
 import { PreviewDialog } from "@/features/preview/components/preview-dialog";
 import { SearchProvider } from "@/features/search/components/search-provider";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <PreviewDialog />
                 <ConfirmHost />
                 <AppShortcuts />
+                <TraktWatchedLoader />
             </SearchProvider>
         </HotkeysProvider>
     );

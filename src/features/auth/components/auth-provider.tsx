@@ -1,6 +1,6 @@
 "use client";
 
-import { useIsRestoring } from "@tanstack/react-query";
+import { useIsRestoring, useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { ErrorScreen } from "@/components/error-screen";
@@ -8,6 +8,7 @@ import { SplashScreen } from "@/components/splash-screen";
 import { Button } from "@/components/ui/button";
 import { useUserAccounts } from "@/features/accounts/hooks/use-user-accounts";
 import { useLogout } from "@/features/auth/hooks/use-logout";
+import { authAccountsQuery } from "@/features/auth/hooks/use-sign-in-methods";
 import { getCallbackUrl, getLoginUrl } from "@/features/auth/utils/callback-url";
 import { useSelectionStore } from "@/features/files/stores/selection";
 import { authClient } from "@/lib/auth-client";
@@ -56,6 +57,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const searchParams = useSearchParams();
     const { data: session, isPending: isSessionPending, error: sessionError } = authClient.useSession();
     const { data: userAccounts = [], isLoading: isAccountsLoading } = useUserAccounts();
+    // Nothing here waits for it
+    useQuery({ ...authAccountsQuery, refetchOnMount: "always" });
     const isRestoring = useIsRestoring();
 
     const accountsLength = userAccounts.length;

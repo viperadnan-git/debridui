@@ -52,6 +52,7 @@ Every colour, line and fill comes from a token, never a hex value. Palette colou
 - Ask with `ConfirmDialog` or `askToConfirm` before anything that cannot be undone, with the number of items in the title.
 - Page chrome stays under `z-50`, the layer of dialogs and menus.
 - Chips that filter or pick one of several are a `ToggleGroup` with `variant="pill"`. Leave 4px above and below for their touch area.
+- Settings that sync save through `useSaveUserSettings`; the page header then shows "Saving…" and "Saved". A setting never shows its own.
 - A bare `Switch` needs a settings row to name it.
 - After an action, deselect only the items it finished with; failed ones stay selected, to try again.
 
@@ -81,9 +82,11 @@ Every colour, line and fill comes from a token, never a hex value. Palette colou
 - Titles are posters (2:3) and people are squarish cards (4:5). For a person use the headshot, not Trakt's `fanart`, which is mostly one film's poster.
 - Missing artwork uses `ArtPlaceholder`, never an outside placeholder service.
 - Only movie and show pages may request ratings. Lists use the score they came with.
+- What the user has watched on Trakt is marked with `WatchedMark` wherever a title has artwork (an episode has the check on its button instead): a check when finished, dimmed unless the user turned that off, a bar when part-way. Unwatched has no mark. Lists to browse leave finished titles out when the user chose to hide them (`useShownItems`); charts such as trending, and lists they open to find something, pass `keepWatched`. Yellow in a title's header means the user did it: rated, watched, listed.
+- Everything that marks a title or episode watched opens `WatchedMenu`, which asks when. Its entries say how many episodes they mark. Marking more than one asks to confirm, and so does unmarking. A title's header shows progress only in its Watched button.
 - Trakt gives every search result the same score, so keep its order.
 - Nobody controls what an addon sends. Build buttons, tabs and filters from what arrived, never from a fixed list.
-- Show addon entries as the addon wrote them, in its order. Home shows every addon catalog, in the order of the addons and of each manifest, then the Trakt rows.
+- Show addon entries as the addon wrote them, in its order. Home shows what the user is watching and their Trakt watchlist, every addon catalog in the order of the addons and of each manifest, Trakt's recommendations for them, then the other Trakt rows.
 - Never rewrite or split a release name, and never show less per file row to look cleaner. File and settings rows are flat (`Item variant="row"`): no cards, no gaps.
 - The landing page shows only Blender Studio's open films, which CC BY allows, credited in the footer. Never other films or someone's real files, also not in its screenshots.
 
@@ -91,6 +94,7 @@ Every colour, line and fill comes from a token, never a hex value. Palette colou
 
 - Name things by what people know: "Signed-in devices", not "Sessions". Sentence case.
 - A connected debrid account is a "debrid"; "account" means the DebridUI login, and "debrid service" the company. Code, the database and backup files keep the name `accounts`.
+- An outside service people link, such as Google, Trakt or TMDB, is a "connection", and all of them are on one settings page.
 - What an addon adds to Home is a "catalog".
 - A button and its message use the same word: "Delete", then "Deleted".
 - Say what a setting does, including what it hides or removes.

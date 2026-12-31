@@ -34,7 +34,7 @@ export function PageHeader({ title, info, actions }: PageHeaderProps) {
                                 aria-label="About this page"
                                 className={cn(
                                     buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                                    "relative my-1 text-muted-foreground after:absolute after:-inset-1.5"
+                                    "relative my-1 text-muted-foreground after:absolute after:-inset-1.75"
                                 )}>
                                 <InfoIcon weight="fill" className="size-5" />
                             </PopoverTrigger>

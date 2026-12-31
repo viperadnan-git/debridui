@@ -32,6 +32,7 @@ export function TraktRow({ list, title, ranked }: TraktRowProps) {
                     items={upcoming ? soonestFirst(data) : data}
                     caption={caption}
                     hideRating={upcoming}
+                    keepWatched
                     {...row}
                 />
             )}

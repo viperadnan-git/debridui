@@ -30,7 +30,6 @@ const DETAIL_ROUTES: Record<string, string> = {
 
 /** Where the segment itself does not make a good label */
 const ROUTE_LABELS: Record<string, string> = {
-    tmdb: "TMDB",
     data: "Data & backup",
 };
 

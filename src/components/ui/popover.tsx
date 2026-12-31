@@ -4,8 +4,9 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
 import type * as React from "react";
 
-function Popover({ ...props }: PopoverPrimitive.Root.Props) {
-    return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+/** Modal, so the tap that closes it does nothing to the page */
+function Popover(props: PopoverPrimitive.Root.Props) {
+    return <PopoverPrimitive.Root data-slot="popover" modal {...props} />;
 }
 
 function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {

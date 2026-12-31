@@ -74,10 +74,13 @@ const SECTIONS: Record<
         summary: ({ accounts }) => (accounts?.length ? plural(accounts.length, "debrid") : null),
     },
     integrations: {
-        label: "API keys",
+        label: "Account settings",
         icon: <KeyIcon />,
         sensitive: true,
-        summary: ({ integrations }) => (integrations?.tmdb_api_key ? "TMDB" : null),
+        summary: ({ integrations }) =>
+            [integrations?.tmdb_api_key && "TMDB key", integrations?.watched_titles && "Watched titles"]
+                .filter(Boolean)
+                .join(", ") || null,
     },
 };
 

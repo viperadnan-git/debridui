@@ -14,6 +14,7 @@ interface MediaRowProps {
     href?: string;
     action?: ReactNode;
     isLoading?: boolean;
+    /** Shown only while there is nothing else to show */
     error?: Error | null;
     /** Placeholder card with the same size and text lines as a loaded one */
     skeleton: ReactNode;
@@ -22,7 +23,8 @@ interface MediaRowProps {
 }
 
 export function MediaRow({ title, note, type, href, action, isLoading, error, skeleton, children }: MediaRowProps) {
-    if (!isLoading && !error && !Children.toArray(children).length) return null;
+    const isEmpty = !Children.toArray(children).length;
+    if (!isLoading && !error && isEmpty) return null;
 
     const kind = type && (type === "movie" ? "Films" : "Series");
     const heading = (
@@ -38,7 +40,7 @@ export function MediaRow({ title, note, type, href, action, isLoading, error, sk
                 {href ? (
                     <Link
                         href={href}
-                        className="group/heading flex min-w-0 items-center gap-2 rounded-sm outline-none focus-ring">
+                        className="group/heading relative flex min-w-0 items-center gap-2 rounded-sm outline-none focus-ring after:absolute after:-inset-x-2 after:-inset-y-3">
                         {heading}
                         <CaretRightIcon
                             weight="bold"
@@ -57,7 +59,7 @@ export function MediaRow({ title, note, type, href, action, isLoading, error, sk
                 )}
                 {action}
             </div>
-            {error ? (
+            {error && isEmpty ? (
                 <Alert>
                     <WarningCircleIcon weight="fill" />
                     <AlertTitle>This row could not be loaded</AlertTitle>

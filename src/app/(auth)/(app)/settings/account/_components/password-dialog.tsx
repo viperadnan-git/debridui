@@ -20,9 +20,9 @@ import {
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { PasswordInput } from "@/components/ui/password-input";
 import { setPassword } from "@/features/auth/actions/user";
+import { authAccountsQuery } from "@/features/auth/hooks/use-sign-in-methods";
 import { authClient } from "@/lib/auth-client";
 import { getErrorMessage } from "@/lib/utils/error-handling";
-import { AUTH_ACCOUNTS_KEY } from "./use-has-password";
 
 const passwordSchema = (hasPassword: boolean) =>
     z
@@ -76,7 +76,7 @@ export function PasswordDialog({ hasPassword }: { hasPassword?: boolean }) {
                     toast.error(`Failed to set password: ${result.error}`, { id: toastId });
                     return;
                 }
-                queryClient.invalidateQueries({ queryKey: AUTH_ACCOUNTS_KEY });
+                queryClient.invalidateQueries({ queryKey: authAccountsQuery.queryKey });
             }
             toast.success("Password saved", { id: toastId });
             onOpenChange(false);

@@ -9,6 +9,7 @@ import { getTitleHref } from "@/features/media/utils/title-href";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media } from "@/lib/trakt";
 import { Rating } from "./rating";
+import { WatchedMark } from "./watched-mark";
 
 interface MediaCardProps {
     media: Media;
@@ -44,6 +45,8 @@ export const MediaCard = memo(function MediaCard({ media, type, hideRating, onCl
                 ) : (
                     <ArtPlaceholder text={media.title} />
                 )}
+
+                <WatchedMark type={type} ids={media.ids} />
 
                 <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300" />
 

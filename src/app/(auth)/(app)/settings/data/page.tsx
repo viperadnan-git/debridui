@@ -70,7 +70,7 @@ export default function DataPage() {
             </SettingsSection>
 
             <SettingsSection title="History">
-                <SettingsRow label="Watch history" description="Everything in Continue watching">
+                <SettingsRow label="Watch history" description="What you played in DebridUI">
                     <Button
                         size="sm"
                         variant="destructive"

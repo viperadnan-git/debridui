@@ -20,6 +20,7 @@ import { HeroTextSkeleton } from "./hero-text-skeleton";
 import { MediaTitle } from "./media-title";
 import { MoviePlayButton, ShowPlayButton } from "./play-button";
 import { Rating } from "./rating";
+import { TraktActions } from "./trakt-actions";
 import { VideoDialog } from "./video-dialog";
 
 interface MediaHeaderProps {
@@ -202,6 +203,8 @@ export function MediaHeader({ media, mediaId, type }: MediaHeaderProps) {
                     {type === "show" && <ShowStatus mediaId={mediaId} status={media.status} />}
 
                     <HeaderActions media={media} mediaId={mediaId} type={type} />
+
+                    <TraktActions media={media} type={type} />
 
                     {media.overview && <ExpandableText text={media.overview} className="min-h-[3lh]" />}
                 </div>

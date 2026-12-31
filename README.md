@@ -29,6 +29,7 @@ DebridUI is a free, open-source web app for debrid services. Use the [live app](
 - **Multi-account:** manage several debrid accounts from one dashboard.
 - **File explorer:** browse, search, preview, download, and delete your files.
 - **Discover:** find movies and shows through Trakt, with ratings, cast, and trailers.
+- **Trakt account:** connect yours, or let people sign in with it, to keep a watchlist, mark what you watched, rate titles, and get the next episode and recommendations on Home.
 - **Stremio addons:** install Stremio-compatible addons for more catalogues and sources.
 - **Auto playback:** start streaming from the best source, picked for you.
 - **Link unlocker:** paste links from file hosts and download them through your debrid.

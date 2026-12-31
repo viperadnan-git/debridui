@@ -61,8 +61,10 @@ export const persistOptions = {
     persister,
     maxAge: QUERY_CACHE_IDB_MAX_AGE,
     dehydrateOptions: {
-        // Each text searched may hold the whole library, too much to keep on the device
+        // Saved without their functions, they could never run, and would hold up later ones
+        shouldDehydrateMutation: () => false,
+        // Each text searched may hold the whole library, too much to keep on the device.
         shouldDehydrateQuery: (query: Query) =>
-            defaultShouldDehydrateQuery(query) && query.queryKey[1] !== "findTorrents",
+            defaultShouldDehydrateQuery(query) && query.queryKey[1] !== "findTorrents" && query.meta?.persist !== false,
     },
 };

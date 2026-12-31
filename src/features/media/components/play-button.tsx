@@ -4,7 +4,7 @@ import { LightningIcon, PlayIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useAddonSources } from "@/features/addons/hooks/use-addons";
-import { usePlaybackHistory } from "@/features/media/hooks/use-playback-history";
+import { useResumePoint } from "@/features/media/hooks/use-resume-point";
 import { useTraktSeasonEpisodes } from "@/features/media/hooks/use-trakt";
 import type { StreamingRequest } from "@/features/media/stores/streaming";
 import { getResolutionLabel } from "@/features/media/utils/source-groups";
@@ -72,13 +72,11 @@ export function MoviePlayButton({ media, imdbId }: Omit<PlayButtonProps, "mediaI
     );
 }
 
-/** Starts the episode they were watching, or the first */
+/** Starts the episode they are at, or the first */
 export function ShowPlayButton({ media, mediaId, imdbId }: PlayButtonProps) {
-    const { data: history, isPending } = usePlaybackHistory();
-    const last = history?.find((entry) => entry.imdbId === imdbId);
-    const resumes = !!(last?.season && last.episode);
-    const season = (resumes && last?.season) || 1;
-    const episode = (resumes && last?.episode) || 1;
+    const { played, next, isPending } = useResumePoint(media);
+    const resume = played ?? next;
+    const { season, episode } = resume ?? { season: 1, episode: 1 };
     const { data: episodes } = useTraktSeasonEpisodes(mediaId, season);
     const runtime = episodes?.find((e) => e.number === episode)?.runtime;
     const request = { imdbId, type: "show", media, tvParams: { season, episode }, runtime } as const;
@@ -87,7 +85,7 @@ export function ShowPlayButton({ media, mediaId, imdbId }: PlayButtonProps) {
         <WatchButton request={request}>
             <PlayFace
                 disabled={isPending}
-                label={`${resumes ? "Resume" : "Watch"} S${season} E${episode}`}
+                label={`${resume ? "Resume" : "Watch"} S${season} E${episode}`}
                 detail={!isPending && <FileDetail request={request} />}
             />
         </WatchButton>

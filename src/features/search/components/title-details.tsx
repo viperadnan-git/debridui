@@ -5,6 +5,7 @@ import { ArtPlaceholder } from "@/components/art-placeholder";
 import { SkeletonText } from "@/components/skeletons";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { WatchedMark } from "@/features/media/components/watched-mark";
 import { getPosterUrl } from "@/lib/media/images";
 import type { Media, TraktMedia } from "@/lib/trakt";
 import { cn, plural } from "@/lib/utils";
@@ -44,6 +45,7 @@ export function TitleDetails({ media, type }: { media: TitleMedia; type: "movie"
                 ) : (
                     <ArtPlaceholder />
                 )}
+                <WatchedMark type={type} ids={media.ids} />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
                 <h3 className="line-clamp-2 text-base leading-snug sm:text-lg">{media.title}</h3>

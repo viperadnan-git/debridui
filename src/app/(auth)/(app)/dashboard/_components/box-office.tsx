@@ -5,6 +5,7 @@ import { SkeletonText } from "@/components/skeletons";
 import { AspectRatio } from "@/components/ui/aspect-ratio";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MediaRow } from "@/features/media/components/media-row";
+import { WatchedMark } from "@/features/media/components/watched-mark";
 import { useTraktBoxOfficeMovies } from "@/features/media/hooks/use-trakt";
 import { mediaKey } from "@/features/media/utils/media-key";
 import { getTitleHref } from "@/features/media/utils/title-href";
@@ -71,6 +72,7 @@ export function BoxOffice() {
                                         ) : (
                                             <ArtPlaceholder />
                                         )}
+                                        <WatchedMark type="movie" ids={movie.ids} />
                                     </AspectRatio>
                                     <div className={cn(STUB, "bg-secondary")}>
                                         <p className="font-heading text-2xl leading-7 font-semibold tabular-nums">
